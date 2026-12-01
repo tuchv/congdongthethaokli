@@ -1,13 +1,19 @@
 ---
+import brand from '../content/settings/brand.json';
+
 interface Props {
   title?: string;
   description?: string;
 }
 
 const { 
-  title = "Cộng Đồng Thể Thao KLI | Tìm Sân Bãi & Phòng Tập Uy Tín Toàn Quốc", 
-  description = "Nền tảng tra cứu phòng tập Gym, Studio Group X, Yoga, Sân Pickleball & Cầu lông uy tín. Hỗ trợ quyền lợi và chuyển đổi linh hoạt cho hội viên."
+  title = `${brand.brandName} | Tìm Sân Bãi & Phòng Tập Uy Tín Toàn Quốc`, 
+  description = brand.subTagline
 } = Astro.props;
+
+const shortParts = (brand.shortName || 'KLI SPORTS').split(' ');
+const brandPrefix = shortParts[0] || 'KLI';
+const brandSuffix = shortParts.slice(1).join(' ') || 'SPORTS';
 ---
 
 <!DOCTYPE html>
@@ -213,7 +219,7 @@ const {
       display: grid;
       grid-template-columns: 2fr 1fr 1fr;
       gap: 40px;
-      margin-bottom: 40px;
+      margin-bottom: 32px;
     }
 
     .footer-brand h4 {
@@ -224,9 +230,20 @@ const {
     }
 
     .footer-brand p {
-      max-width: 400px;
+      max-width: 460px;
       line-height: 1.6;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
+    }
+
+    .footer-disclaimer {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.55;
+      margin-bottom: 24px;
     }
 
     .footer-links h5 {
@@ -268,7 +285,7 @@ const {
     <div class="container nav-container">
       <a href="/" class="brand-logo">
         <div class="brand-icon">⚡</div>
-        <div class="brand-text">KLI <span>SPORTS</span></div>
+        <div class="brand-text">{brandPrefix} <span>{brandSuffix}</span></div>
       </a>
 
       <ul class="nav-links">
@@ -283,7 +300,7 @@ const {
         <a href="/keystatic" class="btn-nav-cms" title="Trang quản trị nội dung CMS">
           <span>⚙️ Quản Trị</span>
         </a>
-        <a href="https://zalo.me/g/klisports" target="_blank" class="btn-nav-cta">
+        <a href={brand.zaloGroup} target="_blank" rel="noopener noreferrer" class="btn-nav-cta">
           <span>Nhóm Zalo KLI</span>
         </a>
       </div>
@@ -298,9 +315,9 @@ const {
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <h4>⚡ CỘNG ĐỒNG THỂ THAO KLI</h4>
-          <p>Nền tảng kết nối thể thao, hỗ trợ chuyển đổi quyền lợi hội viên và thẩm định địa điểm tập luyện uy tín tại Việt Nam.</p>
-          <p style="color: var(--primary); font-weight: 600;">Hotline Hỗ Trợ: 0988.123.456</p>
+          <h4>⚡ {brand.brandName.toUpperCase()}</h4>
+          <p>{brand.subTagline}</p>
+          <p style="color: var(--primary); font-weight: 600;">Hotline Hỗ Trợ: {brand.hotline}</p>
         </div>
 
         <div class="footer-links">
@@ -315,14 +332,20 @@ const {
         <div class="footer-links">
           <h5>Cộng Đồng</h5>
           <ul>
-            <li><a href="https://zalo.me/g/klisports" target="_blank">Nhóm Zalo Hỗ Trợ Cali</a></li>
-            <li><a href="https://facebook.com/groups/congdongthethaokli" target="_blank">Facebook Group Kli</a></li>
+            <li><a href={brand.zaloGroup} target="_blank" rel="noopener noreferrer">Nhóm Zalo Hỗ Trợ Hội Viên</a></li>
+            <li><a href={brand.fbGroup} target="_blank" rel="noopener noreferrer">Facebook Group Cộng Đồng Kli</a></li>
           </ul>
         </div>
       </div>
 
+      {brand.disclaimerText && (
+        <div class="footer-disclaimer">
+          <strong>Lưu ý minh bạch & Miễn trừ trách nhiệm:</strong> {brand.disclaimerText}
+        </div>
+      )}
+
       <div class="footer-bottom">
-        <p>&copy; 2026 Cộng Đồng Thể Thao Kli (KLI Sports Community). All rights reserved. Vận hành bởi Astro & Keystatic CMS.</p>
+        <p>&copy; 2026 {brand.brandName} ({brand.shortName}). Vận hành bởi Astro 5 & Keystatic Cloud CMS.</p>
       </div>
     </div>
   </footer>

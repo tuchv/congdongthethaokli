@@ -1,0 +1,133 @@
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <meta charset="UTF-8">
+  <title>File Master - Nhật ký Toàn bộ Trao đổi Dự án Cộng đồng Thể thao Kli</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #1e293b;
+      line-height: 1.55;
+      font-size: 11pt;
+    }
+    h1 { color: #be123c; font-size: 18pt; border-bottom: 2px solid #be123c; padding-bottom: 6px; margin-bottom: 10px; }
+    h2 { color: #0f172a; font-size: 13.5pt; margin-top: 18px; margin-bottom: 8px; border-left: 4px solid #be123c; padding-left: 8px; }
+    h3 { color: #334155; font-size: 11.5pt; margin-top: 12px; margin-bottom: 6px; }
+    p, li { margin-bottom: 5px; }
+    ul { padding-left: 18px; }
+    .meta-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 10pt;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px;
+      font-size: 9.5pt;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #f1f5f9;
+      color: #0f172a;
+      font-weight: 700;
+    }
+    code {
+      background: #f1f5f9;
+      padding: 1px 4px;
+      font-family: Consolas, monospace;
+      font-size: 9pt;
+    }
+  </style>
+</head>
+<body>
+  <h1>FILE MASTER: NHẬT KÝ TOÀN BỘ TRAO ĐỔI &amp; TỔNG HỢP DỰ ÁN CỘNG ĐỒNG THỂ THAO KLI</h1>
+  <div class="meta-box">
+    <strong>Mã tài liệu:</strong> KLI-MASTER-2026-12-01 |
+    <strong>Ngày báo cáo:</strong> 01/12/2026 (Cập nhật triển khai: 02/12/2026)<br>
+    <strong>Chủ trì:</strong> PO/PM (tuchv) |
+    <strong>Nhân sự:</strong> Anh Trô (CMS), Anh Giang (Brand Governance), Em Phong (DEV), Chị Đông (Đóng gói dự án)<br>
+    <strong>Nguồn dữ liệu:</strong> NotebookLM <em>Cộng đồng thể thao Kli</em> (15 nguồn) &bull; GitHub <code>tuchv/congdongthethaokli</code> &bull; Vercel <code>congdongthethaokli.vercel.app</code>
+  </div>
+
+  <h2>PHẦN 1: TỔNG HỢP DỰ ÁN THEO MÔ HÌNH 5W1H</h2>
+  <h3>1. WHAT — Dự án là gì &amp; Kết quả đã đạt được</h3>
+  <ul>
+    <li><strong>Định vị:</strong> Cộng Đồng Thể Thao Kli (KLI Sports Community) là nền tảng phi lợi nhuận giúp hội viên California Fitness (và người yêu thể thao) tra cứu phòng tập Gym, studio Group X, Yoga, sân Pickleball, Cầu lông, Bơi lội, Tennis uy tín cùng chính sách hỗ trợ chuyển đổi minh bạch.</li>
+    <li><strong>V1.0 (24/11/2026):</strong> Thiết kế lại giao diện <em>Athletic Dark</em> với bộ lọc nhanh đa tiêu chí.</li>
+    <li><strong>V0.2 (25–26/11/2026):</strong> Nâng cấp kiến trúc lên <strong>Astro 5 + Keystatic CMS</strong>, bổ sung trang tin tức <code>/bai-viet</code>, hộp đánh giá xếp hạng phòng tập <code>venueReview</code>, sửa lỗi Vercel Adapter và kích hoạt Keystatic Cloud.</li>
+    <li><strong>Bản nâng cấp 02/12/2026:</strong> Nạp <strong>15 cơ sở</strong> từ nguồn NotebookLM vào CMS (<code>src/content/locations/</code>), kết nối 100% trang chủ &amp; thương hiệu đọc động từ CMS, hiển thị nút <code>Chi tiết xem tại nhóm tập</code> cho cơ sở thiếu SĐT, cấu hình <code>vercel.json</code> phân tầng Cache-Control, xuất File Skills (2C) và File Master (5W1H).</li>
+  </ul>
+
+  <h3>2. WHY — Lý do triển khai &amp; Chuyển đổi CMS</h3>
+  <ul>
+    <li>Giải quyết sự gián đoạn tập luyện của hàng nghìn hội viên California Fitness bằng thông tin minh bạch, xác thực.</li>
+    <li>Trao quyền tự chủ 100% cho PO/PM và Ban Biên Tập quản lý bài viết, ảnh thật, SĐT, link Zalo/FB ngay trên <code>/keystatic</code> (chi phí hạ tầng 0 VNĐ) mà không cần nhờ IT sửa code.</li>
+  </ul>
+
+  <h3>3. WHO — Phân vai nhân sự</h3>
+  <ul>
+    <li><strong>PO/PM (tuchv):</strong> Kiểm duyệt mục tiêu ưu tiên, quản lý NotebookLM và nghiệm thu trên Vercel.</li>
+    <li><strong>Anh Trô - CMS:</strong> Chuẩn hóa 15 cơ sở từ NotebookLM, sửa lỗi mất số 0 đầu SĐT, cảnh báo ưu đãi hết hạn 30/11/2026.</li>
+    <li><strong>Anh Giang - Brand Governance:</strong> Đưa toàn bộ biến thương hiệu, hotline, Zalo/FB, số liệu &amp; disclaimer vào <code>brandSettings</code> CMS.</li>
+    <li><strong>Em Phong - DEV:</strong> Tích hợp dữ liệu động Astro, kiểm chứng cơ chế Build-time SSG, cấu hình Cache-Control phân tầng và quy trình kiểm tra Header.</li>
+    <li><strong>Chị Đông - Đóng gói dự án:</strong> Đổi tên nguồn cũ trên NotebookLM, đóng gói File Skills (2C) và File Master (5W1H) dạng Markdown &amp; Word (.doc).</li>
+  </ul>
+
+  <h3>4. WHEN — Dòng thời gian chi tiết</h3>
+  <table>
+    <thead>
+      <tr><th>Thời gian</th><th>Mốc triển khai</th><th>Nội dung chính</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Trước 19/11/2026</td><td>Khởi tạo &amp; Kho nội dung</td><td>Hoàn thiện <code>Docs - MÔ TẢ DỰ ÁN</code>, 30 bài SEO, 30 bài Group X, bảng 13 CLB, tạo repo GitHub.</td></tr>
+      <tr><td>24/11/2026</td><td>Nâng cấp UX/UI V1.0</td><td>Thiết kế giao diện Athletic Dark (<code>index.html</code>, <code>data.js</code>).</td></tr>
+      <tr><td>25/11/2026</td><td>Chuyển đổi Astro + Keystatic</td><td>Chọn Phương án 2; tạo <code>venueReview</code>; Fix Vercel adapter (<code>ed89ba4</code>); Connect Keystatic Cloud (<code>10ae784</code>).</td></tr>
+      <tr><td>26/11/2026</td><td>Kích hoạt Cloud CMS</td><td>Gắn <code>Primary URL: https://congdongthethaokli.vercel.app</code> trên Keystatic Cloud.</td></tr>
+      <tr><td>29/11/2026</td><td>Bài viết CMS đầu tiên</td><td>PO/PM xuất bản bài <code>loi-ich-cua-viec-da-dang-hoa-mo-hinh-tap-luyen</code>.</td></tr>
+      <tr><td>01–02/12/2026</td><td>Kiểm toán &amp; Đồng bộ toàn diện</td><td>Bổ sung 15 nguồn NotebookLM; chuẩn hóa S.M.A.R.T/5M; triển khai 4 vai trò và xuất Master/Skills.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>5. WHERE — Hệ sinh thái</h3>
+  <p>NotebookLM (<code>f8a68e63-58f0-41a5-8482-2d501da25c23</code>) &bull; GitHub (<code>tuchv/congdongthethaokli</code>) &bull; Vercel (<code>congdongthethaokli.vercel.app</code>) &bull; Keystatic Admin (<code>/keystatic</code>).</p>
+
+  <h3>6. HOW — Cơ chế vận hành &amp; Cache</h3>
+  <p>Web dùng cơ chế <strong>Build-time SSG</strong> của Astro 5: bài mới hoặc giao diện mới cần 1 lần Vercel Build/Deploy (30–60 giây) để xuất bản. Chính sách Cache trên <code>vercel.json</code> phân tách rõ: <strong>HTML</strong> dùng <code>public, max-age=0, must-revalidate</code> để luôn nhận bản build mới; tài nguyên tĩnh có hash <code>/_astro/*</code> dùng <code>public, max-age=31536000, immutable</code>; ảnh CMS <code>/images/*</code> dùng <code>max-age=3600</code>.</p>
+
+  <h2>PHẦN 2: CHUẨN HÓA S.M.A.R.T &amp; GIẢI PHÁP 5M</h2>
+  <table>
+    <thead>
+      <tr><th>Hạng mục S.M.A.R.T</th><th>Chuẩn hóa cụ thể</th><th>Hạn chót</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>1. Chuẩn hóa 15 phòng tập lên CMS</strong></td><td>Chuyển 13 CLB từ Sheet + 2 cơ sở Yoga (<code>0989913039</code>) vào CMS; xóa dữ liệu giả định; nối trang chủ đọc 100% từ CMS.</td><td>02/12/2026 (Code xong)</td></tr>
+      <tr><td><strong>2. Brand Governance &amp; Zalo/FB thật</strong></td><td>Toàn bộ link Zalo/FB/Hotline/Disclaimer chỉnh trực tiếp tại <code>brandSettings</code>; 6 sân trống SĐT hiện nút <em>Chi tiết xem tại nhóm tập</em>.</td><td>04/12/2026 (Nhập link thật)</td></tr>
+      <tr><td><strong>3. Tối ưu hiển thị &amp; Kiểm soát Cache</strong></td><td>Kích hoạt bộ lọc thật, ảnh bìa <code>coverImage</code>, <code>vercel.json</code> &amp; quy trình kiểm tra Header/Cache trong <code>SKILL.md</code>.</td><td>02/12/2026 (Hoàn tất)</td></tr>
+      <tr><td><strong>4. Xuất bản kho 60 bài SEO &amp; Group X</strong></td><td>Xuất bản 15 bài đợt 1 (SEO + Group X + Review 5 sao + Dinh dưỡng) và 30+ bài đợt 2 trên CMS.</td><td>15/12 &amp; 31/12/2026</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Mô hình 5M:</strong> <em>Man</em> (4 nhân sự + PO/PM) &bull; <em>Machine</em> (Astro 5, Keystatic Cloud, GitHub, Vercel, NotebookLM) &bull; <em>Material</em> (15 nguồn NotebookLM) &bull; <em>Method</em> (Workflow 2C trong <code>SKILL.md</code>) &bull; <em>Measurement</em> (15+ cơ sở xác thực, 15–30+ bài viết, 0 lỗi 404/500, Header chuẩn).</p>
+
+  <h2>PHẦN 3: BẢNG MỤC TIÊU ƯU TIÊN KIỂM DUYỆT</h2>
+  <table>
+    <thead>
+      <tr><th>Ưu tiên</th><th>Việc cần thực hiện</th><th>Phụ trách</th><th>Trạng thái</th><th>Hạn chót</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>P0</strong></td><td>Pull code (nếu có bài 29/11 trên GitHub) &amp; Push bản cập nhật 02/12/2026 lên GitHub</td><td>PO/PM</td><td>Chờ bấm Push</td><td>02/12/2026</td></tr>
+      <tr><td><strong>P0</strong></td><td>Kiểm tra HTTP Response Headers thực tế sau deploy (HTML vs <code>/_astro/*</code>)</td><td>Em Phong - DEV</td><td>Sau deploy</td><td>02/12/2026</td></tr>
+      <tr><td><strong>P0</strong></td><td>Nhập link Zalo, Facebook Group &amp; Hotline thật vào <code>Cấu Hình Chung Thương Hiệu</code> trên CMS</td><td>Anh Giang / PO</td><td>Chờ nhập link</td><td>04/12/2026</td></tr>
+      <tr><td><strong>P1</strong></td><td>Xác minh gia hạn T12 của MVP &amp; Golden Fitness; bổ sung SĐT 6 sân trống &amp; ảnh thật CLB</td><td>Anh Trô - CMS</td><td>Đang theo dõi</td><td>10/12/2026</td></tr>
+      <tr><td><strong>P1</strong></td><td>Biên tập và xuất bản 15 bài viết đầu tiên từ kho 60 bài SEO/Group X lên CMS</td><td>Ban Biên Tập</td><td>Sẵn sàng nguồn</td><td>15/12/2026</td></tr>
+      <tr><td><strong>P2</strong></td><td>Kiểm tra file Word/Markdown Master &amp; upload bổ sung vào NotebookLM</td><td>Chị Đông / PO</td><td>Đã đổi tên nguồn cũ</td><td>02/12/2026</td></tr>
+    </tbody>
+  </table>
+</body>
+</html>

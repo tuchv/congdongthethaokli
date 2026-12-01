@@ -1,0 +1,23 @@
+{
+  "name": "Bể bơi bốn mùa Times City",
+  "region": "ha-noi",
+  "area": "hai-ba-trung",
+  "areaName": "Minh Khai, Hai Bà Trưng",
+  "sport": "swimming",
+  "address": "KĐT Times City, 458 Minh Khai, Hai Bà Trưng, Hà Nội",
+  "phone": "",
+  "priceRange": "Vé lẻ / Vé tháng",
+  "rating": "4.8",
+  "reviewsCount": 120,
+  "badge": "Bơi Bốn Mùa",
+  "supportCali": "Không (Địa điểm bơi thay thế)",
+  "specialOffer": "Bơi quanh năm với nhiệt độ nước ổn định, phù hợp duy trì thể lực và phục hồi xương khớp đều đặn.",
+  "description": "Bể bơi bốn mùa tại khu đô thị Times City đáp ứng nhu cầu bơi lội quanh năm cho hội viên yêu thích vận động dưới nước.",
+  "notes": "Chưa có SĐT quầy vé trên bảng nguồn; hội viên bấm 'Chi tiết xem tại nhóm tập' để hỏi kinh nghiệm mua vé tháng từ cộng đồng.",
+  "facilities": [
+    "Bể bơi nước ấm 4 mùa",
+    "Phù hợp tập luyện quanh năm",
+    "Khu vực Times City"
+  ],
+  "isFeatured": false
+}

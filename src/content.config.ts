@@ -12,7 +12,7 @@ const posts = defineCollection({
     status: z.enum(['published', 'draft']).default('published'),
     category: z.string().default('gym'),
     tags: z.array(z.string()).default([]),
-    coverImage: z.string().optional(),
+    coverImage: z.string().optional().nullable(),
     isFeatured: z.boolean().default(false),
     featuredPosition: z.string().default('1'),
     venueReview: z.object({
@@ -31,24 +31,27 @@ const posts = defineCollection({
   }),
 });
 
-// 2. Bộ sưu tập Phòng tập & Sân bãi
+// 2. Bộ sưu tập Phòng tập & Sân bãi (Đồng bộ schema Anh Trô - CMS)
 const locations = defineCollection({
   loader: glob({ pattern: '**/*.json', base: './src/content/locations' }),
   schema: z.object({
     name: z.string(),
-    region: z.string(),
-    areaName: z.string(),
-    sport: z.string(),
-    address: z.string(),
-    phone: z.string(),
-    priceRange: z.string().default('Từ 450.000đ/tháng'),
-    rating: z.string().default('4.9'),
-    reviewsCount: z.number().default(100),
+    region: z.string().default('ha-noi'),
+    area: z.string().default('other'),
+    areaName: z.string().default('Hà Nội'),
+    sport: z.string().default('gym'),
+    address: z.string().default(''),
+    phone: z.string().optional().default(''),
+    priceRange: z.string().default('Liên hệ / Cập nhật tại CLB'),
+    rating: z.string().default('4.8'),
+    reviewsCount: z.number().default(50),
     badge: z.string().default('Hỗ trợ Cali'),
-    specialOffer: z.string().optional(),
-    description: z.string().optional(),
+    supportCali: z.string().optional().default(''),
+    specialOffer: z.string().optional().default(''),
+    description: z.string().optional().default(''),
+    notes: z.string().optional().default(''),
     facilities: z.array(z.string()).default([]),
-    image: z.string().optional(),
+    image: z.string().optional().nullable(),
     isFeatured: z.boolean().default(true),
   }),
 });

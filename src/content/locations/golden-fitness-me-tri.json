@@ -1,0 +1,24 @@
+{
+  "name": "Golden Fitness Mễ Trì",
+  "region": "ha-noi",
+  "area": "nam-tu-liem",
+  "areaName": "Mễ Trì, Nam Từ Liêm",
+  "sport": "gym",
+  "address": "Tầng 4, tháp AB, tòa Golden Palace, 99 Mễ Trì, Nam Từ Liêm, Hà Nội",
+  "phone": "0987862015",
+  "priceRange": "Golden Pass đến 31/12/2026",
+  "rating": "4.8",
+  "reviewsCount": 82,
+  "badge": "Golden Pass Cali",
+  "supportCali": "Có - Miễn phí đến 31/12/2026 (Hạn đăng ký gốc 30/11)",
+  "specialOffer": "THE GOLDEN PASS: Tập miễn phí đến hết ngày 31/12/2026 cho hội viên California (không bắt buộc đăng ký thêm gói). Lưu ý: Hạn đăng ký thẻ gốc đến 30/11/2026 — gọi 0987862015 hỏi mở bổ sung.",
+  "description": "Golden Fitness & Yoga (Gym, Yoga, Pool) tọa lạc tại tháp AB Golden Palace 99 Mễ Trì với không gian rộng rãi và đầy đủ tiện ích tập luyện.",
+  "notes": "Mang theo thẻ hội viên Cali hoặc xác nhận hội viên trên app đến quầy lễ tân đăng ký Golden Pass. Đã khôi phục số 0 đầu SĐT.",
+  "facilities": [
+    "Gym & Yoga",
+    "Bể bơi (Pool)",
+    "Không bắt buộc mua gói thêm",
+    "Vị trí khu Mễ Trì - Mỹ Đình"
+  ],
+  "isFeatured": true
+}

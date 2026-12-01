@@ -1,0 +1,23 @@
+{
+  "name": "Sân Pickleball Long Biên",
+  "region": "ha-noi",
+  "area": "long-bien",
+  "areaName": "Long Biên",
+  "sport": "indoor",
+  "address": "Khu vực Long Biên, Hà Nội",
+  "phone": "",
+  "priceRange": "Theo giờ / Ghép kèo",
+  "rating": "4.8",
+  "reviewsCount": 64,
+  "badge": "Pickleball Hot",
+  "supportCali": "Không (Sân thể thao thay thế)",
+  "specialOffer": "Nhiều sân pickleball, dễ đặt lịch — bộ môn vận động tim mạch nhẹ nhàng, dễ làm quen cho hội viên Gym/Group X.",
+  "description": "Cụm sân Pickleball tại khu vực Long Biên với số lượng sân nhiều, linh hoạt khung giờ chơi sáng và chiều tối.",
+  "notes": "Chưa có SĐT chi tiết trên bảng nguồn; tham gia nhóm tập Kli để xem địa chỉ cụ thể từng cụm sân và lịch ghép trận.",
+  "facilities": [
+    "Nhiều sân tiêu chuẩn",
+    "Dễ đặt lịch chơi",
+    "Phù hợp người mới & ghép nhóm"
+  ],
+  "isFeatured": false
+}

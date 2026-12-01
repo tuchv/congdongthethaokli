@@ -1,14 +1,94 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { getCollection } from 'astro:content';
+import brand from '../content/settings/brand.json';
 
-// Lấy danh sách bài viết đã xuất bản
+// 1. Lấy bài viết đã xuất bản, ưu tiên bài ghim (isFeatured + featuredPosition) rồi tới ngày mới nhất
 const allPosts = await getCollection('posts', ({ data }) => data.status === 'published');
-allPosts.sort((a, b) => new Date(b.data.publishedDate).getTime() - new Date(a.data.publishedDate).getTime());
+allPosts.sort((a, b) => {
+  const featDiff = (b.data.isFeatured ? 1 : 0) - (a.data.isFeatured ? 1 : 0);
+  if (featDiff !== 0) return featDiff;
+  if (a.data.isFeatured && b.data.isFeatured) {
+    const posDiff = Number(a.data.featuredPosition || '9') - Number(b.data.featuredPosition || '9');
+    if (posDiff !== 0) return posDiff;
+  }
+  return new Date(b.data.publishedDate).getTime() - new Date(a.data.publishedDate).getTime();
+});
 const latestReviews = allPosts.slice(0, 3);
 
-// Lấy danh sách phòng tập từ Content Collection
-const allLocations = await getCollection('locations');
+// 2. Lấy toàn bộ phòng tập & sân bãi từ Keystatic Content Collection
+const rawLocations = await getCollection('locations');
+
+const sportNames: Record<string, string> = {
+  'gym': 'Gym & Fitness',
+  'group-x': 'Group X & Dance',
+  'yoga': 'Yoga & Pilates',
+  'indoor': 'Thể thao trong nhà',
+  'swimming': 'Bơi lội bốn mùa',
+  'outdoor': 'Thể thao ngoài trời',
+};
+
+const regionNames: Record<string, string> = {
+  'ha-noi': 'Hà Nội',
+  'hcm': 'TP. Hồ Chí Minh',
+  'da-nang': 'Đà Nẵng',
+  'bien-hoa': 'Đồng Nai (Biên Hòa)',
+};
+
+const fallbackImages: Record<string, string> = {
+  'gym': 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=800&q=80',
+  'group-x': 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=800&q=80',
+  'yoga': 'https://images.unsplash.com/photo-1545205597-3d9d02c29597?auto=format&fit=crop&w=800&q=80',
+  'indoor': 'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&w=800&q=80',
+  'swimming': 'https://images.unsplash.com/photo-1576610616656-d3aa5d1f4534?auto=format&fit=crop&w=800&q=80',
+  'outdoor': 'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=800&q=80',
+};
+
+const locationsList = rawLocations
+  .map(entry => {
+    const d = entry.data;
+    return {
+      id: entry.id.replace(/\.json$/, ''),
+      name: d.name,
+      region: d.region,
+      regionName: regionNames[d.region] || d.region,
+      area: d.area,
+      areaName: d.areaName,
+      sport: d.sport,
+      sportName: sportNames[d.sport] || d.sport,
+      address: d.address,
+      phone: (d.phone || '').trim(),
+      priceRange: d.priceRange,
+      rating: d.rating,
+      reviewsCount: d.reviewsCount,
+      badge: d.badge,
+      supportCali: d.supportCali || '',
+      specialOffer: d.specialOffer || '',
+      description: d.description || '',
+      notes: d.notes || '',
+      facilities: d.facilities || [],
+      image: d.image || fallbackImages[d.sport] || fallbackImages['gym'],
+      isFeatured: d.isFeatured,
+    };
+  })
+  .sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0));
+
+const noPhoneBtnText = brand.noPhoneButtonText || 'Chi tiết xem tại nhóm tập';
+const zaloGroupUrl = brand.zaloGroup || 'https://zalo.me/g/klisports';
+
+const areaOptions = [
+  { id: 'le-van-luong', name: 'Lê Văn Lương / Thanh Xuân', region: 'ha-noi' },
+  { id: 'cau-giay', name: 'Cầu Giấy', region: 'ha-noi' },
+  { id: 'dong-da', name: 'Đống Đa', region: 'ha-noi' },
+  { id: 'hai-ba-trung', name: 'Hai Bà Trưng', region: 'ha-noi' },
+  { id: 'tay-ho', name: 'Tây Hồ', region: 'ha-noi' },
+  { id: 'long-bien', name: 'Long Biên', region: 'ha-noi' },
+  { id: 'nam-tu-liem', name: 'Mỹ Đình / Nam Từ Liêm', region: 'ha-noi' },
+  { id: 'ha-dong', name: 'Hà Đông', region: 'ha-noi' },
+  { id: 'nguyen-khuyen', name: 'Nguyễn Thị Định / Trung Hòa', region: 'ha-noi' },
+  { id: 'ba-dinh', name: 'Ba Đình', region: 'ha-noi' },
+  { id: 'quan-7', name: 'Quận 7 (Phú Mỹ Hưng)', region: 'hcm' },
+];
 ---
 
 <Layout>
@@ -18,32 +98,30 @@ const allLocations = await getCollection('locations');
     <div class="container">
       <div class="hero-content">
         <div class="badge-alert">
-          <span>🔔</span> Hỗ Trợ Chuyển Đổi Quyền Lợi Hội Viên California Toàn Quốc
+          <span>{brand.heroBadgeText}</span>
         </div>
         <h1 class="hero-title">
           CỘNG ĐỒNG THỂ THAO <span class="highlight">KLI</span>
         </h1>
-        <p class="hero-subtitle">
-          Nền tảng tra cứu phòng Gym, studio Group X, Yoga, sân Pickleball & Cầu lông uy tín. Giữ vững ngọn lửa thể thao và tìm kiếm không gian tập luyện lý tưởng cùng hàng ngàn đồng đội.
-        </p>
+        <p class="hero-subtitle">{brand.subTagline}</p>
 
-        <!-- Stats Ribbon -->
+        <!-- Stats Ribbon (Đọc 100% từ CMS brandSettings) -->
         <div class="stats-ribbon">
           <div class="stat-item">
-            <div class="stat-number">15,000+</div>
-            <div class="stat-label">Hội viên Kli năng động</div>
+            <div class="stat-number">{brand.statsHoiVien}</div>
+            <div class="stat-label">{brand.statsHoiVienLabel}</div>
           </div>
           <div class="stat-item">
-            <div class="stat-number">180+</div>
-            <div class="stat-label">Phòng tập & Sân bãi liên kết</div>
+            <div class="stat-number">{brand.statsDiaDiem}</div>
+            <div class="stat-label">{brand.statsDiaDiemLabel}</div>
           </div>
           <div class="stat-item">
-            <div class="stat-number">95+</div>
-            <div class="stat-label">HLV & Chuyên gia đối tác</div>
+            <div class="stat-number">{brand.statsHLV}</div>
+            <div class="stat-label">{brand.statsHLVLabel}</div>
           </div>
           <div class="stat-item">
-            <div class="stat-number">100%</div>
-            <div class="stat-label">Hỗ trợ hội viên Cali chuyển đổi</div>
+            <div class="stat-number">{brand.statsHoTro}</div>
+            <div class="stat-label">{brand.statsHoTroLabel}</div>
           </div>
         </div>
       </div>
@@ -55,14 +133,14 @@ const allLocations = await getCollection('locations');
             <svg viewBox="0 0 256 256" fill="currentColor">
               <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
             </svg>
-            <input type="text" id="keywordInput" class="search-input" placeholder="Tìm theo tên phòng, đường phố, HLV (ví dụ: Paul Kent, Nova, Cầu Giấy...)">
+            <input type="text" id="keywordInput" class="search-input" placeholder="Tìm tên phòng, đường phố, HLV (vd: Nova, Paul Kent, Mỹ Đình, Yoga...)">
           </div>
 
           <div>
             <select id="regionSelect" class="search-select">
               <option value="all">📍 Tất cả Tỉnh / Thành phố</option>
               <option value="ha-noi">📍 Hà Nội</option>
-              <option value="hcm">📍 Hồ Chí Minh</option>
+              <option value="hcm">📍 TP. Hồ Chí Minh</option>
               <option value="da-nang">📍 Đà Nẵng</option>
               <option value="bien-hoa">📍 Đồng Nai (Biên Hòa)</option>
             </select>
@@ -71,16 +149,13 @@ const allLocations = await getCollection('locations');
           <div>
             <select id="areaSelect" class="search-select">
               <option value="all">🏢 Tất cả Khu vực / Quận</option>
-              <option value="le-van-luong">Lê Văn Lương / Thanh Xuân</option>
-              <option value="cau-giay">Cầu Giấy</option>
-              <option value="dong-da">Đống Đa</option>
-              <option value="tay-ho">Tây Hồ</option>
-              <option value="long-bien">Long Biên</option>
-              <option value="quan-7">Quận 7 (Phú Mỹ Hưng)</option>
+              {areaOptions.map(a => (
+                <option value={a.id} data-region={a.region}>{a.name}</option>
+              ))}
             </select>
           </div>
 
-          <button class="btn-search-main" onclick="executeSearch()">
+          <button type="button" class="btn-search-main" id="btnSearchNow">
             <span>Tìm Kiếm Ngay</span>
           </button>
         </div>
@@ -88,13 +163,13 @@ const allLocations = await getCollection('locations');
 
       <!-- Category Filter Pills -->
       <div class="category-pills" id="categoryPills">
-        <button class="pill-btn active" onclick="setCategoryFilter('all')">🔥 Tất cả</button>
-        <button class="pill-btn" onclick="setCategoryFilter('gym')">🏋️ Gym & Fitness</button>
-        <button class="pill-btn" onclick="setCategoryFilter('group-x')">💃 Group X & Dance</button>
-        <button class="pill-btn" onclick="setCategoryFilter('yoga')">🧘 Yoga & Pilates</button>
-        <button class="pill-btn" onclick="setCategoryFilter('indoor')">🏸 Pickleball & Cầu lông</button>
-        <button class="pill-btn" onclick="setCategoryFilter('swimming')">🏊 Bơi lội</button>
-        <button class="pill-btn" onclick="setCategoryFilter('outdoor')">🎾 Tennis & Ngoài trời</button>
+        <button type="button" class="pill-btn active" data-cat="all">🔥 Tất cả</button>
+        <button type="button" class="pill-btn" data-cat="gym">🏋️ Gym & Fitness</button>
+        <button type="button" class="pill-btn" data-cat="group-x">💃 Group X & Dance</button>
+        <button type="button" class="pill-btn" data-cat="yoga">🧘 Yoga & Pilates</button>
+        <button type="button" class="pill-btn" data-cat="indoor">🏸 Thể thao trong nhà</button>
+        <button type="button" class="pill-btn" data-cat="swimming">🏊 Bơi lội</button>
+        <button type="button" class="pill-btn" data-cat="outdoor">🎾 Ngoài trời</button>
       </div>
     </div>
   </header>
@@ -121,7 +196,7 @@ const allLocations = await getCollection('locations');
             return (
               <div class="review-mini-card">
                 <div class="mini-card-thumb">
-                  <img src={post.data.coverImage || "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=800&q=80"} alt={post.data.title} />
+                  <img src={post.data.coverImage || fallbackImages[post.data.category] || fallbackImages['gym']} alt={post.data.title} />
                   {review && review.isReviewPost && (
                     <span class="mini-rating-badge">★ {review.overallRating} - {review.rankBadge}</span>
                   )}
@@ -145,14 +220,52 @@ const allLocations = await getCollection('locations');
     <div class="container">
       <div class="section-header-bar">
         <div class="results-count-badge">
-          <span>Danh Sách Phòng Tập & Sân Bãi</span>
-          <div id="resultsCount">Đang hiển thị {allLocations.length} địa điểm</div>
+          <span>Danh Sách Phòng Tập & Sân Bãi (Nguồn CMS)</span>
+          <div id="resultsCount">Tìm thấy {locationsList.length} địa điểm phù hợp</div>
+        </div>
+
+        <div class="sort-control">
+          <label for="sortSelect">Sắp xếp:</label>
+          <select id="sortSelect" class="sort-select">
+            <option value="featured">Đề xuất nổi bật</option>
+            <option value="rating">Đánh giá cao nhất</option>
+            <option value="name">Tên A - Z</option>
+          </select>
         </div>
       </div>
 
-      <!-- Results Grid -->
+      <!-- Results Grid (Render sẵn từ SSR/SSG + Cập nhật động khi lọc) -->
       <div class="cards-grid" id="cardsGrid">
-        <!-- Rendered dynamically from script or server -->
+        {locationsList.map(item => (
+          <div class="place-card">
+            <div class="card-thumb">
+              <img src={item.image} alt={item.name} loading="lazy" />
+              <div class={`card-badge ${item.badge.includes('Cali') ? 'badge-cali' : 'badge-verified'}`}>{item.badge}</div>
+              <div class="card-sport-tag">{item.sportName}</div>
+              <div class="card-rating">★ {item.rating}</div>
+            </div>
+            <div class="card-body">
+              <div class="card-location-meta">📍 {item.areaName} • {item.regionName}</div>
+              <h3 class="card-title">{item.name}</h3>
+              <div class="card-offer-box"><strong>Chính sách / Ưu đãi:</strong> {item.specialOffer}</div>
+              <div class="card-address">📍 {item.address}</div>
+              <div class="card-facilities">
+                {item.facilities.slice(0, 3).map(f => <span class="facility-chip">{f}</span>)}
+              </div>
+              <div class="card-footer">
+                <div class="card-price"><span>Mức giá</span><strong>{item.priceRange}</strong></div>
+                <div class="card-actions">
+                  <button type="button" class="btn-card-detail" data-loc-id={item.id}>Chi tiết</button>
+                  {item.phone ? (
+                    <a href={`tel:${item.phone}`} class="btn-card-call">📞 Gọi</a>
+                  ) : (
+                    <a href={zaloGroupUrl} target="_blank" rel="noopener noreferrer" class="btn-card-group">{noPhoneBtnText}</a>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   </main>
@@ -162,7 +275,7 @@ const allLocations = await getCollection('locations');
     <div class="container">
       <div class="section-title-wrap">
         <span class="section-tag">Đặc Quyền Hội Viên</span>
-        <h2 class="section-title">Tại Sao Nên Đồng Hành Cùng Cộng Đồng Kli?</h2>
+        <h2 class="section-title">Tại Sao Nên Đồng Hành Cùng {brand.brandName}?</h2>
         <p class="section-desc">Chúng tôi là tổ chức cộng đồng độc lập, hoạt động vì quyền lợi chính đáng của những người đam mê rèn luyện thể chất.</p>
       </div>
 
@@ -175,7 +288,7 @@ const allLocations = await getCollection('locations');
         <div class="benefit-card">
           <div class="benefit-icon">⭐</div>
           <h3 class="benefit-title">Thông Tin Thực Tế & Minh Bạch</h3>
-          <p class="benefit-desc">Mọi thông tin về giá cả, cơ sở vật chất và hợp đồng đều được đội ngũ Kli thẩm định trực tiếp trước khi chia sẻ tới cộng đồng.</p>
+          <p class="benefit-desc">Mọi thông tin về giá cả, cơ sở vật chất và SĐT liên hệ đều được đội ngũ biên tập xác minh và cập nhật trực tiếp qua CMS.</p>
         </div>
         <div class="benefit-card">
           <div class="benefit-icon">🤝</div>
@@ -185,7 +298,7 @@ const allLocations = await getCollection('locations');
         <div class="benefit-card">
           <div class="benefit-icon">🎾</div>
           <h3 class="benefit-title">Kết Nối Bạn Tập & Giao Lưu</h3>
-          <p class="benefit-desc">Tham gia các nhóm giao lưu Pickleball, chạy bộ, cầu lông theo từng khu vực tại Hà Nội, TP.HCM, Đà Nẵng hàng tuần.</p>
+          <p class="benefit-desc">Tham gia các nhóm giao lưu Pickleball, Cầu lông, Bơi lội, Chạy bộ theo từng khu vực tại Hà Nội, TP.HCM hàng tuần.</p>
         </div>
       </div>
     </div>
@@ -196,24 +309,21 @@ const allLocations = await getCollection('locations');
     <div class="container">
       <div class="about-wrap">
         <div class="about-text">
-          <span class="section-tag">Sứ Mệnh Kli Sports</span>
-          <h2>Duy Trì Thói Quen Tập Luyện Bền Vững</h2>
-          <p>
-            Trước biến động của thị trường thể hình và sự gián đoạn dịch vụ tại một số chuỗi lớn như California Fitness, Cộng đồng Thể thao Kli ra đời với mục tiêu bảo vệ quyền lợi người tập và giữ vững ngọn lửa thể thao.
-          </p>
+          <span class="section-tag">Sứ Mệnh {brand.shortName}</span>
+          <h2>{brand.aboutTitle}</h2>
+          <p>{brand.aboutDescription}</p>
           <ul class="check-list">
-            <li><span class="check-icon">✓</span> <span>Tổng hợp thông tin địa điểm phòng tập, studio, sân thể thao được xác minh thực tế.</span></li>
-            <li><span class="check-icon">✓</span> <span>Cầu nối độc quyền giữa các đối tác thể hình uy tín và hội viên cần chuyển đổi.</span></li>
-            <li><span class="check-icon">✓</span> <span>Không gian sinh hoạt trực tuyến và offline lành mạnh, minh bạch và gắn kết.</span></li>
-            <li><span class="check-icon">✓</span> <span>Tư vấn pháp lý và giải pháp bảo vệ quyền lợi hội viên hoàn toàn miễn phí.</span></li>
+            {(brand.aboutPoints || []).map(point => (
+              <li><span class="check-icon">✓</span> <span>{point}</span></li>
+            ))}
           </ul>
-          <a href="https://zalo.me/g/klisports" target="_blank" class="btn-nav-cta">
+          <a href={zaloGroupUrl} target="_blank" rel="noopener noreferrer" class="btn-nav-cta">
             <span>Tham Gia Cộng Đồng Zalo Ngay</span>
           </a>
         </div>
 
         <div class="about-image">
-          <img src="https://images.unsplash.com/photo-1517838277536-f5f99be501cd?auto=format&fit=crop&w=800&q=80" alt="Cộng đồng thể thao Kli">
+          <img src="https://images.unsplash.com/photo-1517838277536-f5f99be501cd?auto=format&fit=crop&w=800&q=80" alt={brand.brandName}>
         </div>
       </div>
     </div>
@@ -223,13 +333,13 @@ const allLocations = await getCollection('locations');
   <section class="cta-banner-section">
     <div class="container">
       <div class="cta-banner">
-        <h2>Đừng Để Nhịp Tập Của Bạn Bị Gián Đoạn!</h2>
-        <p>Tham gia ngay các nhóm thảo luận Zalo & Facebook của Cộng Đồng Thể Thao Kli để cập nhật danh sách phòng tập đối tác và nhận vé tập ưu đãi độc quyền.</p>
+        <h2>{brand.ctaTitle}</h2>
+        <p>{brand.ctaDescription}</p>
         <div class="cta-btns">
-          <a href="https://zalo.me/g/klisports" target="_blank" class="btn-zalo-big">
+          <a href={zaloGroupUrl} target="_blank" rel="noopener noreferrer" class="btn-zalo-big">
             <span>💬 Tham Gia Nhóm Zalo Kli</span>
           </a>
-          <a href="https://facebook.com/groups/congdongthethaokli" target="_blank" class="btn-fb-big">
+          <a href={brand.fbGroup} target="_blank" rel="noopener noreferrer" class="btn-fb-big">
             <span>👥 Tham Gia Group Facebook</span>
           </a>
         </div>
@@ -237,46 +347,279 @@ const allLocations = await getCollection('locations');
     </div>
   </section>
 
-  <!-- LOAD SCRIPT TƯƠNG TÁC TÌM KIẾM -->
-  <script is:inline src="/data.js"></script>
+  <!-- ==================== MODAL CHI TIẾT ĐỊA ĐIỂM ==================== -->
+  <div class="modal-backdrop" id="detailModal">
+    <div class="modal-card">
+      <button type="button" class="btn-close-modal" id="btnCloseModal">✕</button>
+      <div class="modal-banner">
+        <img id="modalImage" src="" alt="Địa điểm">
+      </div>
+      <div class="modal-content-inner">
+        <h3 id="modalName">Tên địa điểm</h3>
+        <div class="modal-address-line">
+          <span>📍</span>
+          <span id="modalAddress">Địa chỉ chi tiết</span>
+        </div>
+
+        <div class="modal-offer-callout">
+          <h4>🎁 CHÍNH SÁCH HỖ TRỢ & ƯU ĐÃI:</h4>
+          <p id="modalOffer">Nội dung ưu đãi</p>
+        </div>
+
+        <div class="modal-desc-box" id="modalDesc"></div>
+        <div class="modal-notes-box" id="modalNotes" style="display:none;"></div>
+
+        <div class="modal-facilities-title">Tiện ích & Thông tin nổi bật:</div>
+        <div class="modal-chips" id="modalFacilities"></div>
+
+        <div class="modal-actions">
+          <a id="modalPrimaryAction" href="#" class="btn-modal-call">
+            <span>📞 Gọi Điện Tư Vấn</span>
+          </a>
+          <a id="modalMapBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn-modal-map">
+            <span>🗺️ Xem Bản Đồ</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NHÚNG DỮ LIỆU ĐỘNG TỪ KEYSTATIC CMS CHO BỘ LỌC CLIENT-SIDE -->
+  <script id="kliLocationsData" type="application/json" set:html={JSON.stringify(locationsList)}></script>
+  <script id="kliBrandData" type="application/json" set:html={JSON.stringify({ zaloGroup: zaloGroupUrl, noPhoneBtnText })}></script>
+
   <script is:inline>
-    // Xử lý tìm kiếm client-side
-    document.addEventListener("DOMContentLoaded", () => {
-      if (typeof KLI_CONFIG !== 'undefined' && KLI_CONFIG.locations) {
-        renderLocationsGrid(KLI_CONFIG.locations);
-      }
-    });
+    (() => {
+      const locScript = document.getElementById('kliLocationsData');
+      const brandScript = document.getElementById('kliBrandData');
+      const allLocations = locScript ? JSON.parse(locScript.textContent || '[]') : [];
+      const brandInfo = brandScript ? JSON.parse(brandScript.textContent || '{}') : { zaloGroup: '#', noPhoneBtnText: 'Chi tiết xem tại nhóm tập' };
 
-    function renderLocationsGrid(list) {
-      const grid = document.getElementById("cardsGrid");
-      if (!grid) return;
+      let activeCategory = 'all';
+      let currentKeyword = '';
+      let selectedRegion = 'all';
+      let selectedArea = 'all';
+      let activeSort = 'featured';
 
-      grid.innerHTML = list.map(item => `
-        <div class="place-card">
-          <div class="card-thumb">
-            <img src="${item.image}" alt="${item.name}">
-            <div class="card-badge ${item.badge.includes('Cali') ? 'badge-cali' : 'badge-verified'}">${item.badge}</div>
-            <div class="card-sport-tag">${item.sportName || item.sport}</div>
-            <div class="card-rating">★ ${item.rating}</div>
-          </div>
-          <div class="card-body">
-            <div class="card-location-meta">📍 ${item.areaName} • ${item.regionName}</div>
-            <h3 class="card-title">${item.name}</h3>
-            <div class="card-offer-box"><strong>Ưu đãi Kli:</strong> ${item.specialOffer}</div>
-            <div class="card-address">${item.address}</div>
-            <div class="card-footer">
-              <div class="card-price"><span>Mức giá</span><strong>${item.priceRange}</strong></div>
-              <a href="tel:${item.phone}" class="btn-card-call"><span>Gọi</span></a>
+      const keywordInput = document.getElementById('keywordInput');
+      const regionSelect = document.getElementById('regionSelect');
+      const areaSelect = document.getElementById('areaSelect');
+      const sortSelect = document.getElementById('sortSelect');
+      const btnSearchNow = document.getElementById('btnSearchNow');
+      const cardsGrid = document.getElementById('cardsGrid');
+      const resultsCount = document.getElementById('resultsCount');
+      const pillButtons = document.querySelectorAll('.pill-btn');
+
+      const detailModal = document.getElementById('detailModal');
+      const btnCloseModal = document.getElementById('btnCloseModal');
+
+      function filterAndRender() {
+        let filtered = [...allLocations];
+
+        if (activeCategory !== 'all') {
+          filtered = filtered.filter(i => i.sport === activeCategory);
+        }
+        if (selectedRegion !== 'all') {
+          filtered = filtered.filter(i => i.region === selectedRegion);
+        }
+        if (selectedArea !== 'all') {
+          filtered = filtered.filter(i => i.area === selectedArea);
+        }
+        if (currentKeyword) {
+          filtered = filtered.filter(i => {
+            const haystack = `${i.name} ${i.address} ${i.areaName} ${i.description} ${i.specialOffer} ${i.notes}`.toLowerCase();
+            return haystack.includes(currentKeyword);
+          });
+        }
+
+        if (activeSort === 'rating') {
+          filtered.sort((a, b) => parseFloat(b.rating || '0') - parseFloat(a.rating || '0'));
+        } else if (activeSort === 'name') {
+          filtered.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+        } else {
+          filtered.sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0));
+        }
+
+        resultsCount.textContent = `Tìm thấy ${filtered.length} địa điểm phù hợp`;
+
+        if (filtered.length === 0) {
+          cardsGrid.innerHTML = `
+            <div class="empty-state">
+              <div style="font-size: 42px; margin-bottom: 12px;">🔍</div>
+              <h3>Không tìm thấy địa điểm phù hợp</h3>
+              <p>Vui lòng thử chọn khu vực khác hoặc đặt lại bộ lọc.</p>
+              <button type="button" class="btn-reset-filter" id="btnResetFilters">Đặt lại bộ lọc</button>
+            </div>
+          `;
+          const resetBtn = document.getElementById('btnResetFilters');
+          if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+              activeCategory = 'all';
+              selectedRegion = 'all';
+              selectedArea = 'all';
+              currentKeyword = '';
+              if (keywordInput) keywordInput.value = '';
+              if (regionSelect) regionSelect.value = 'all';
+              if (areaSelect) areaSelect.value = 'all';
+              updateAreaOptions();
+              pillButtons.forEach(b => b.classList.toggle('active', b.dataset.cat === 'all'));
+              filterAndRender();
+            });
+          }
+          return;
+        }
+
+        cardsGrid.innerHTML = filtered.map(item => `
+          <div class="place-card">
+            <div class="card-thumb">
+              <img src="${item.image}" alt="${item.name}" loading="lazy" />
+              <div class="card-badge ${item.badge.includes('Cali') ? 'badge-cali' : 'badge-verified'}">${item.badge}</div>
+              <div class="card-sport-tag">${item.sportName}</div>
+              <div class="card-rating">★ ${item.rating}</div>
+            </div>
+            <div class="card-body">
+              <div class="card-location-meta">📍 ${item.areaName} • ${item.regionName}</div>
+              <h3 class="card-title">${item.name}</h3>
+              <div class="card-offer-box"><strong>Chính sách / Ưu đãi:</strong> ${item.specialOffer}</div>
+              <div class="card-address">📍 ${item.address}</div>
+              <div class="card-facilities">
+                ${(item.facilities || []).slice(0, 3).map(f => `<span class="facility-chip">${f}</span>`).join('')}
+              </div>
+              <div class="card-footer">
+                <div class="card-price"><span>Mức giá</span><strong>${item.priceRange}</strong></div>
+                <div class="card-actions">
+                  <button type="button" class="btn-card-detail" data-loc-id="${item.id}">Chi tiết</button>
+                  ${item.phone
+                    ? `<a href="tel:${item.phone}" class="btn-card-call">📞 Gọi</a>`
+                    : `<a href="${brandInfo.zaloGroup}" target="_blank" rel="noopener noreferrer" class="btn-card-group">${brandInfo.noPhoneBtnText}</a>`
+                  }
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      `).join("");
-    }
+        `).join('');
+      }
+
+      function updateAreaOptions() {
+        if (!areaSelect) return;
+        const options = areaSelect.querySelectorAll('option[data-region]');
+        options.forEach(opt => {
+          const match = selectedRegion === 'all' || opt.dataset.region === selectedRegion;
+          opt.hidden = !match;
+          opt.disabled = !match;
+        });
+        selectedArea = 'all';
+        areaSelect.value = 'all';
+      }
+
+      function openModal(locId) {
+        const item = allLocations.find(l => l.id === locId);
+        if (!item || !detailModal) return;
+
+        document.getElementById('modalImage').src = item.image;
+        document.getElementById('modalName').textContent = item.name;
+        document.getElementById('modalAddress').textContent = item.address;
+        document.getElementById('modalOffer').textContent = item.specialOffer || item.supportCali;
+        document.getElementById('modalDesc').textContent = item.description;
+
+        const notesBox = document.getElementById('modalNotes');
+        if (item.notes) {
+          notesBox.style.display = 'block';
+          notesBox.textContent = `📌 Ghi chú: ${item.notes}`;
+        } else {
+          notesBox.style.display = 'none';
+        }
+
+        document.getElementById('modalFacilities').innerHTML = (item.facilities || [])
+          .map(f => `<span class="modal-chip">✓ ${f}</span>`).join('');
+
+        const primaryAction = document.getElementById('modalPrimaryAction');
+        if (item.phone) {
+          primaryAction.href = `tel:${item.phone}`;
+          primaryAction.removeAttribute('target');
+          primaryAction.className = 'btn-modal-call';
+          primaryAction.textContent = `📞 Gọi Tư Vấn: ${item.phone}`;
+        } else {
+          primaryAction.href = brandInfo.zaloGroup;
+          primaryAction.setAttribute('target', '_blank');
+          primaryAction.setAttribute('rel', 'noopener noreferrer');
+          primaryAction.className = 'btn-modal-group';
+          primaryAction.textContent = `💬 ${brandInfo.noPhoneBtnText}`;
+        }
+
+        document.getElementById('modalMapBtn').href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.name + ' ' + item.address)}`;
+
+        detailModal.classList.add('show');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeModal() {
+        if (!detailModal) return;
+        detailModal.classList.remove('show');
+        document.body.style.overflow = '';
+      }
+
+      // Event Listeners
+      if (keywordInput) {
+        keywordInput.addEventListener('input', e => {
+          currentKeyword = e.target.value.trim().toLowerCase();
+          filterAndRender();
+        });
+      }
+      if (regionSelect) {
+        regionSelect.addEventListener('change', e => {
+          selectedRegion = e.target.value;
+          updateAreaOptions();
+          filterAndRender();
+        });
+      }
+      if (areaSelect) {
+        areaSelect.addEventListener('change', e => {
+          selectedArea = e.target.value;
+          filterAndRender();
+        });
+      }
+      if (sortSelect) {
+        sortSelect.addEventListener('change', e => {
+          activeSort = e.target.value;
+          filterAndRender();
+        });
+      }
+      if (btnSearchNow) {
+        btnSearchNow.addEventListener('click', filterAndRender);
+      }
+
+      pillButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeCategory = btn.dataset.cat || 'all';
+          pillButtons.forEach(b => b.classList.toggle('active', b === btn));
+          filterAndRender();
+        });
+      });
+
+      if (cardsGrid) {
+        cardsGrid.addEventListener('click', e => {
+          const btn = e.target.closest('.btn-card-detail');
+          if (btn && btn.dataset.locId) {
+            openModal(btn.dataset.locId);
+          }
+        });
+      }
+
+      if (btnCloseModal) btnCloseModal.addEventListener('click', closeModal);
+      if (detailModal) {
+        detailModal.addEventListener('click', e => {
+          if (e.target === detailModal) closeModal();
+        });
+      }
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeModal();
+      });
+    })();
   </script>
 </Layout>
 
 <style>
-  /* Hero */
   .hero-section {
     position: relative;
     padding: 60px 0 40px;
@@ -335,7 +678,6 @@ const allLocations = await getCollection('locations');
     margin-right: auto;
   }
 
-  /* Stats Ribbon */
   .stats-ribbon {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -364,7 +706,6 @@ const allLocations = await getCollection('locations');
     font-weight: 600;
   }
 
-  /* Search */
   .search-panel {
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
@@ -410,6 +751,10 @@ const allLocations = await getCollection('locations');
     color: #fff;
     outline: none;
   }
+  .search-select option {
+    background: var(--bg-surface);
+    color: #fff;
+  }
   .btn-search-main {
     height: 54px;
     padding: 0 28px;
@@ -422,7 +767,6 @@ const allLocations = await getCollection('locations');
     white-space: nowrap;
   }
 
-  /* Pills */
   .category-pills {
     display: flex;
     gap: 10px;
@@ -440,6 +784,7 @@ const allLocations = await getCollection('locations');
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
+    transition: var(--transition-smooth);
   }
   .pill-btn.active {
     background: var(--primary);
@@ -447,7 +792,6 @@ const allLocations = await getCollection('locations');
     color: #fff;
   }
 
-  /* Latest Reviews Section */
   .latest-reviews-section {
     padding: 50px 0 30px;
     border-top: 1px solid var(--border-color);
@@ -460,6 +804,36 @@ const allLocations = await getCollection('locations');
     flex-wrap: wrap;
     gap: 16px;
   }
+  .results-count-badge {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-weight: 700;
+  }
+  .results-count-badge span {
+    background: rgba(255, 42, 84, 0.15);
+    color: var(--primary);
+    padding: 4px 12px;
+    border-radius: var(--radius-full);
+    font-size: 13px;
+  }
+  .sort-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+  .sort-select {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: #fff;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
   .section-tag {
     font-size: 13px;
     font-weight: 800;
@@ -569,10 +943,19 @@ const allLocations = await getCollection('locations');
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: var(--transition-smooth);
+  }
+  :global(.place-card:hover) {
+    transform: translateY(-4px);
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-lg);
   }
   :global(.card-thumb) {
     position: relative;
-    height: 200px;
+    height: 195px;
+    background: #1a2030;
   }
   :global(.card-thumb img) {
     width: 100%;
@@ -594,7 +977,7 @@ const allLocations = await getCollection('locations');
     position: absolute;
     bottom: 12px;
     left: 12px;
-    background: rgba(0,0,0,0.7);
+    background: rgba(0,0,0,0.75);
     color: #fff;
     padding: 3px 8px;
     font-size: 11px;
@@ -604,7 +987,7 @@ const allLocations = await getCollection('locations');
     position: absolute;
     top: 12px;
     right: 12px;
-    background: rgba(0,0,0,0.7);
+    background: rgba(0,0,0,0.75);
     color: #fbbf24;
     padding: 3px 8px;
     font-size: 12px;
@@ -613,6 +996,9 @@ const allLocations = await getCollection('locations');
   }
   :global(.card-body) {
     padding: 20px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
   }
   :global(.card-location-meta) {
     font-size: 13px;
@@ -633,26 +1019,232 @@ const allLocations = await getCollection('locations');
     font-size: 13px;
     color: #fda4af;
     margin-bottom: 12px;
+    line-height: 1.45;
   }
   :global(.card-address) {
     font-size: 13px;
     color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+  :global(.card-facilities) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
     margin-bottom: 16px;
+    margin-top: auto;
+  }
+  :global(.facility-chip) {
+    font-size: 11px;
+    padding: 3px 8px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 6px;
+    color: #cbd5e1;
   }
   :global(.card-footer) {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 10px;
     border-top: 1px solid var(--border-color);
     padding-top: 14px;
+  }
+  :global(.card-price span) {
+    font-size: 11px;
+    color: var(--text-dim);
+    display: block;
+  }
+  :global(.card-price strong) {
+    font-size: 13.5px;
+    color: #fff;
+  }
+  :global(.card-actions) {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  :global(.btn-card-detail) {
+    padding: 8px 12px;
+    background: var(--bg-surface-elevated);
+    color: #fff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
   }
   :global(.btn-card-call) {
     background: var(--primary);
     color: #fff;
-    padding: 8px 16px;
+    padding: 8px 14px;
     border-radius: var(--radius-md);
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 700;
+    white-space: nowrap;
+  }
+  :global(.btn-card-group) {
+    background: #0068ff;
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: var(--radius-md);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  :global(.empty-state) {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 50px 20px;
+    background: var(--bg-surface);
+    border-radius: var(--radius-xl);
+    border: 1px dashed var(--border-color);
+  }
+  :global(.btn-reset-filter) {
+    margin-top: 16px;
+    padding: 10px 20px;
+    background: var(--primary);
+    border: none;
+    border-radius: var(--radius-full);
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.78);
+    backdrop-filter: blur(8px);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .modal-backdrop.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .modal-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hover);
+    border-radius: var(--radius-xl);
+    max-width: 660px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    position: relative;
+  }
+  .btn-close-modal {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 36px;
+    height: 36px;
+    background: rgba(0,0,0,0.65);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-full);
+    color: #fff;
+    cursor: pointer;
+    z-index: 10;
+  }
+  .modal-banner {
+    height: 230px;
+    background: #131722;
+  }
+  .modal-banner img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .modal-content-inner {
+    padding: 26px;
+  }
+  .modal-content-inner h3 {
+    font-size: 23px;
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+  .modal-address-line {
+    display: flex;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-bottom: 18px;
+  }
+  .modal-offer-callout {
+    background: rgba(255, 42, 84, 0.1);
+    border-left: 4px solid var(--primary);
+    padding: 14px 16px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+  }
+  .modal-offer-callout h4 {
+    color: #ff6b8b;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .modal-desc-box {
+    font-size: 14px;
+    color: #cbd5e1;
+    line-height: 1.6;
+    margin-bottom: 14px;
+  }
+  .modal-notes-box {
+    font-size: 13px;
+    color: #fcd34d;
+    background: rgba(245, 158, 11, 0.08);
+    border: 1px solid rgba(245, 158, 11, 0.25);
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    margin-bottom: 18px;
+  }
+  .modal-facilities-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .modal-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+  .modal-chip {
+    padding: 5px 12px;
+    background: var(--bg-surface-elevated);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    font-size: 12.5px;
+    color: #cbd5e1;
+  }
+  .modal-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .btn-modal-call, .btn-modal-group {
+    flex: 1;
+    padding: 13px 18px;
+    color: #fff;
+    border-radius: var(--radius-md);
+    font-weight: 700;
+    font-size: 14.5px;
+    text-align: center;
+  }
+  .btn-modal-call { background: var(--primary); }
+  .btn-modal-group { background: #0068ff; }
+  .btn-modal-map {
+    padding: 13px 18px;
+    background: var(--bg-surface-elevated);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    color: #fff;
+    font-weight: 600;
+    font-size: 14px;
   }
 
   /* Benefits */
@@ -785,5 +1377,6 @@ const allLocations = await getCollection('locations');
     .search-row { grid-template-columns: 1fr; }
     .about-wrap { grid-template-columns: 1fr; }
     .stats-ribbon { grid-template-columns: 1fr 1fr; }
+    .cards-grid { grid-template-columns: 1fr; }
   }
 </style>

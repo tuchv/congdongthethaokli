@@ -1,0 +1,108 @@
+# FILE MASTER: NHẬT KÝ TOÀN BỘ TRAO ĐỔI & TỔNG HỢP DỰ ÁN CỘNG ĐỒNG THỂ THAO KLI
+
+- **Mã tài liệu:** `KLI-MASTER-2026-12-01`
+- **Ngày báo cáo:** `01/12/2026` *(Cập nhật nghiệm thu triển khai: `02/12/2026`)*
+- **Người chủ trì:** PO/PM (`tuchv`)
+- **Đội ngũ thực hiện:** Anh Trô (CMS), Anh Giang (Brand Governance), Em Phong (DEV), Chị Đông (Đóng gói dự án)
+- **Nguồn trích dẫn đối chiếu:**
+  1. Kho tri thức **NotebookLM — Cộng đồng thể thao Kli** (`https://notebook.google.com/notebook/f8a68e63-58f0-41a5-8482-2d501da25c23`, gồm 15 nguồn: `CONTENT WRITING - Danh_sach_Phong_tap_danh cho Cong dong the thao Kli`, `Docs - MÔ TẢ DỰ ÁN`, `GIAO DIỆN WEB`, `Công ty công nghệ P2.pdf`, `Phac_thao_giao_dien.pdf`, `30_Bai_Viet_SEO_Hoi_Vien_California.docx`, `File_master_Nhat_ky_Toan_bo_Trao_doi_Du_an_Kli`, 5 hồ sơ CLB `NOVA FITNESS`, `MVP Fitness`, `VINAFIT`, `GOLDEN FITNESS`, `Royal Fitness`, và 2 cơ sở `YOGA 82 MỸ ĐÌNH`, `YOGA NGUYỄN VĂN LỘC`).
+  2. Kho mã nguồn **GitHub:** `https://github.com/tuchv/congdongthethaokli`
+  3. Môi trường chạy thực tế **Vercel:** `https://congdongthethaokli.vercel.app` & **Keystatic Cloud:** `tuchv/congdongthethaokli`
+
+---
+
+## PHẦN 1: TỔNG HỢP DỰ ÁN THEO MÔ HÌNH 5W1H
+
+### 1.1. WHAT — Dự án là gì & Đã xây dựng được những gì?
+**Cộng Đồng Thể Thao Kli (KLI Sports Community)** là nền tảng web phi lợi nhuận giúp hội viên California Fitness (và người yêu thể thao) tra cứu phòng tập Gym, studio Group X, Yoga, sân Pickleball, Cầu lông, Bơi lội, Tennis uy tín cùng chính sách hỗ trợ chuyển đổi minh bạch.
+
+**Các sản phẩm đã hoàn thiện từ khởi tạo đến hiện tại:**
+- **Phiên bản V1.0 (Nền tảng tĩnh):** Trang HTML/CSS/JS thuần (`backup_legacy/index.html`, `backup_legacy/data.js`), giao diện Dark Mode thể thao hiện đại, tìm kiếm đa bộ lọc.
+- **Phiên bản V0.2 (Chuyển đổi CMS):** Nâng cấp lên **Astro 5 + React + Keystatic CMS**, xây dựng chuyên mục bài viết (`/bai-viet`), trang chi tiết tích hợp **Hộp Đánh Giá & Xếp Hạng Phòng Tập (`venueReview`)** và tích hợp kết nối **Vercel + Keystatic Cloud**.
+- **Phiên bản nâng cấp 02/12/2026 (Đồng bộ CMS 100% & Chuẩn hóa dữ liệu):**
+  - Chuẩn hóa **15 địa điểm thực tế** từ nguồn NotebookLM vào `src/content/locations/*.json` (bao gồm 13 địa điểm từ bảng Google Sheets của Content + 2 cơ sở Yoga `82 Mỹ Đình` và `Nguyễn Văn Lộc` của Lĩnh Hoàng).
+  - Đấu nối 100% trang chủ (`index.astro`), khung trang (`Layout.astro`) và trang bài viết (`[slug].astro`) đọc dữ liệu trực tiếp từ Keystatic CMS (`locations`, `posts`, `brandSettings`), xóa phụ thuộc vào file tĩnh rời rạc.
+  - Bổ sung nút **`Chi tiết xem tại nhóm tập`** tự động cho các sân bãi chưa có SĐT liên hệ trực tiếp.
+  - Cấu hình `vercel.json` phân tách chính sách `Cache-Control` cho HTML và tài nguyên tĩnh có hash.
+
+### 1.2. WHY — Tại sao triển khai và nâng cấp lên CMS?
+1. **Nhu cầu cộng đồng cấp thiết:** Theo tài liệu `Docs - MÔ TẢ DỰ ÁN`, khi một số trung tâm California Fitness tạm ngưng hoạt động, hàng nghìn hội viên cần nguồn thông tin minh bạch để chuyển đổi gói tập, tìm lại HLV Group X quen thuộc hoặc chuyển sang các bộ môn thay thế (Cầu lông, Pickleball, Bơi, Yoga, Dinh dưỡng tiết kiệm).
+2. **Nhu cầu tự chủ của PO/PM (Non-tech):** Ở phiên bản HTML/JS cũ, mỗi lần thêm phòng tập, sửa SĐT hay đăng bài viết đều phải sửa code thủ công trong `data.js`. Việc chuyển sang **Astro + Keystatic Cloud** giúp PO/PM và Biên tập viên quản trị trực quan như Notion (tạo bài nháp, xuất bản, tải ảnh, chấm điểm đánh giá, sửa hotline/Zalo/FB) với chi phí hạ tầng **0 VNĐ**.
+
+### 1.3. WHO — Ai tham gia & Phân công vai trò
+- **PO/PM (`tuchv`):** Định hướng sản phẩm, kiểm duyệt dữ liệu nguồn, quản lý NotebookLM, phê duyệt ưu tiên và nghiệm thu sản phẩm trên Vercel.
+- **Anh Trô - CMS (`Content Research & CMS Control`):** Kiểm toán dữ liệu từ NotebookLM, chuẩn hóa 15 trường phòng tập, khắc phục lỗi mất số `0` đầu SĐT, cảnh báo ưu đãi hết hạn (`30/11/2026`).
+- **Anh Giang - Brand Governance (`Content & Brand Governance`):** Quản lý tính minh bạch thương hiệu, đưa toàn bộ hotline, link Zalo/FB, số liệu thống kê, khối giới thiệu và văn bản miễn trừ trách nhiệm vào `brandSettings` trên CMS.
+- **Em Phong - DEV (`Developer Fullstack`):** Xây dựng kiến trúc Astro 5 + Vercel Adapter, đấu nối bộ lọc động từ CMS, thiết kế chiến lược `Cache-Control` phân tầng và quy trình kiểm tra Deploy/Header.
+- **Chị Đông - Đóng gói dự án (`Knowledge & Documentation Management`):** Đóng gói File Skills chuẩn 2C, File Master chuẩn 5W1H, đồng bộ đổi tên nguồn cũ trên NotebookLM và xuất bản kiểm tra dạng PDF.
+
+### 1.4. WHEN — Dòng thời gian chi tiết từ khởi tạo đến hiện tại
+| Mốc thời gian | Sự kiện / Commit | Chi tiết thực hiện & Nguồn đối chiếu |
+| :--- | :--- | :--- |
+| **Trước 19/11/2026** | Khởi tạo ý tưởng & Kho nội dung | Hình thành tài liệu `Docs - MÔ TẢ DỰ ÁN`, 30 bài viết SEO, 30 bài Group X, bảng 13 phòng tập, khởi tạo repo `tuchv/congdongthethaokli` (log `Nhat_ky_Toan_bo_Trao_doi...`). |
+| **24/11/2026** | Thiết kế UX/UI mới (`V1.0`) | Thiết kế lại toàn bộ giao diện *Athletic Dark* (`index.html`, `data.js`), tích hợp tìm kiếm đa bộ lọc và nhận diện `Cộng đồng Thể thao Kli`. |
+| **25/11/2026** | Chuyển đổi Astro + Keystatic (`V0.2`) | PO/PM chọn Phương án 2 (Astro + Keystatic); thêm trường Đánh giá xếp hạng `venueReview`; sao lưu bản cũ vào `backup_legacy/`; sửa lỗi `[NoAdapterInstalled]` (`Fix Vercel adapter` `ed89ba4`) và lỗi OAuth 500 (`Connect Keystatic Cloud` `10ae784`). |
+| **26/11/2026** | Kích hoạt Keystatic Cloud | Liên kết thành công `tuchv/congdongthethaokli` trên `keystatic.cloud` với `Primary URL: https://congdongthethaokli.vercel.app`. |
+| **29/11/2026** | Xuất bản bài viết CMS đầu tiên | PO/PM tạo và xuất bản thành công bài viết `loi-ich-cua-viec-da-dang-hoa-mo-hinh-tap-luyen` trực tiếp trên `/keystatic`. |
+| **01/12/2026** | Kiểm toán S.M.A.R.T & Bổ sung nguồn | Nạp bảng `CONTENT WRITING - Danh_sach_Phong_tap...` & hồ sơ CLB vào NotebookLM (15 nguồn); lập Checklist kiểm duyệt 4 vai trò. |
+| **02/12/2026** | Triển khai đồng bộ & Đóng gói Master | Đổi tên nguồn NotebookLM; nạp 15 phòng tập chuẩn vào CMS; cấu hình `brandSettings`, nút `Chi tiết xem tại nhóm tập`, `vercel.json` và xuất File Skills (2C) + File Master (5W1H). |
+
+### 1.5. WHERE — Hệ sinh thái vận hành
+- **Kho tri thức & Tài liệu nguồn:** Google NotebookLM (`https://notebook.google.com/notebook/f8a68e63-58f0-41a5-8482-2d501da25c23`)
+- **Kho mã nguồn & Lưu trữ bài viết (Git-as-DB):** GitHub (`https://github.com/tuchv/congdongthethaokli`)
+- **Nền tảng Hosting & Build tự động:** Vercel (`https://congdongthethaokli.vercel.app`)
+- **Cổng quản trị nội dung (Admin UI):** Keystatic Cloud (`https://congdongthethaokli.vercel.app/keystatic`)
+- **Kênh cộng đồng kết nối hội viên:** Nhóm Zalo & Facebook Group của Cộng đồng Thể thao Kli (cấu hình động trong `brandSettings`).
+
+### 1.6. HOW — Cách thức vận hành & Cơ chế kỹ thuật
+1. **Luồng xuất bản nội dung (Build-time SSG):**
+   `Biên tập viên sửa/tạo bài trên /keystatic` ➔ `Keystatic Cloud commit vào GitHub main` ➔ `Vercel tự động chạy astro build (30–60 giây)` ➔ `Xuất bản HTML tĩnh + tài nguyên hash ra Edge CDN`.
+2. **Kiểm soát bộ nhớ đệm (Cache Strategy):**
+   Áp dụng chính sách phân biệt rõ giữa **HTML** (`public, max-age=0, must-revalidate` để kiểm tra bản mới ngay sau deploy) và **Static Assets có hash** (`/_astro/*` dùng `public, max-age=31536000, immutable` để giữ tốc độ tối đa), kết hợp kiểm tra `Response Headers` thực tế sau deploy.
+
+---
+
+## PHẦN 2: LÀM SẠCH MỤC TIÊU S.M.A.R.T & GIẢI PHÁP 5M
+
+### 2.1. Làm sạch các mục tiêu chưa rõ ràng theo chuẩn S.M.A.R.T
+| # | Mục tiêu ban đầu | Điểm chưa rõ / Lệch pha thực tế | Mục tiêu chuẩn hóa S.M.A.R.T |
+| :--- | :--- | :--- | :--- |
+| **1** | Tìm phòng tập & sân bãi thay thế | Mới có 2 JSON mẫu trong CMS trong khi trang chủ đọc file tĩnh `/data.js` (nhiều SĐT/địa chỉ giả định); 2 cơ sở Yoga Mỹ Đình/Hà Đông chưa vào danh sách. | **S:** Đưa 100% danh bạ từ NotebookLM vào CMS và đọc trực tiếp trên trang chủ.<br>**M:** Hoàn thành **15 cơ sở** chuẩn hóa (13 từ Sheet + 2 Yoga).<br>**A:** Đã có đủ dữ liệu nguồn trên NotebookLM.<br>**R:** Đảm bảo người dùng nhận SĐT & địa chỉ thật.<br>**T:** Hoàn thành **02/12/2026** *(ĐÃ XONG mã nguồn, chờ đẩy GitHub)*. |
+| **2** | Kết nối thông tin minh bạch & Zalo/FB | Link Zalo/FB/Hotline/Disclaimer bị gắn cứng trong code; 6 sân thiếu SĐT cần phương án hiển thị rõ ràng. | **S:** Đưa toàn bộ biến thương hiệu & disclaimer vào `brandSettings` CMS; các sân thiếu SĐT hiện nút **`Chi tiết xem tại nhóm tập`**.<br>**M:** **100%** nội dung hiển thị chỉnh sửa được trên CMS.<br>**A:** Dùng Keystatic Singleton `brandSettings`.<br>**R:** PO/PM & Biên tập viên tự cập nhật khi đổi link.<br>**T:** Hoàn thành **04/12/2026** (thay link Zalo/FB thật trên CMS). |
+| **3** | Đảm bảo hiển thị nhanh bài mới & UX/UI | Trang chủ thiếu hàm lọc JS, thiếu `coverImage` ở `[slug].astro`, và chưa có hướng dẫn xử lý Cache/Build-time cho PO/PM. | **S:** Kích hoạt bộ lọc thật, hiển thị ảnh bìa, cấu hình `vercel.json` & viết quy trình kiểm tra Header/Cache trong File Skills.<br>**M:** **100%** bộ lọc hoạt động, **0** lỗi 500/404.<br>**A:** Thực hiện trong Astro 5 + Vercel.<br>**R:** So sánh bản cập nhật UX/UI & bài air chính xác.<br>**T:** Hoàn thành **02/12/2026**. |
+| **4** | Xuất bản kho 60 bài SEO & Group X | Mới xuất bản 2 bài trên CMS; cần lịch biên tập rõ ràng kèm bảng điểm review. | **S:** Biên tập và xuất bản bài viết từ kho `30_Bai_Viet_SEO` & `30_Bai_Viet_Group_X` + dinh dưỡng TUNGA.<br>**M:** Đạt **15 bài Published** đợt 1 và **30+ bài** cuối tháng 12.<br>**A:** Nội dung gốc đã có sẵn trên NotebookLM.<br>**R:** Tăng trưởng SEO và giữ chân thành viên.<br>**T:** Đợt 1: **15/12/2026**; Đợt 2: **31/12/2026**. |
+
+### 2.2. Giải pháp vận hành 5M
+- **Man:** Phân vai rạch ròi 4 nhân sự chuyên trách (**Anh Trô**, **Anh Giang**, **Em Phong**, **Chị Đông**) dưới sự kiểm duyệt của **PO/PM**.
+- **Machine:** Hệ sinh thái chi phí 0đ gồm **Astro 5 + Keystatic Cloud + GitHub + Vercel Edge Network + NotebookLM**.
+- **Material:** 15 nguồn tri thức chuẩn hóa trên NotebookLM (danh bạ phòng tập, 60 bài viết SEO/Group X, bài dinh dưỡng, ảnh thực tế CLB).
+- **Method:** Quy trình 2C trong `SKILL.md` (biên tập chuẩn hóa ➔ `Draft` ➔ `Published` ➔ Build Vercel ➔ Kiểm tra Header & Hard Reload).
+- **Measurement:** Số lượng cơ sở xác thực (`15+` đợt 1 ➔ `33+` đợt 2), số bài `Published` (`15` ➔ `30+`), thời gian build Vercel (`< 60s`), `Cache-Control` đúng chuẩn theo từng loại tài nguyên.
+
+---
+
+## PHẦN 3: KIỂM TOÁN DỮ LIỆU & BẢNG MỤC TIÊU ƯU TIÊN
+
+### 3.1. Kết quả làm sạch 15 địa điểm từ NotebookLM (Thực hiện bởi Anh Trô - CMS)
+1. **Khôi phục số `0` đầu SĐT & chuẩn hóa địa chỉ thật:**
+   - **Nova Fitness Lê Văn Lương:** `54 Lê Văn Lương, Thanh Xuân` — `0967254655` (Hotline 2: `0328370085`, ghi chú 6 cơ sở).
+   - **Nova Fitness Ngô Thì Nhậm:** `20 Ngô Thì Nhậm, Hai Bà Trưng` — `0967254655` (đã sửa phân khu về `hai-ba-trung`).
+   - **MVP Fitness Cầu Giấy & Nguyễn Văn Huyên:** `0367127708` (gắn trạng thái `Chờ xác minh T12` do chương trình miễn phí 30/11/2026 vừa hết hạn).
+   - **VinaFit Sunshine Riverside:** `Tầng 3 tòa R2, Sunshine Riverside, Phú Thượng, Tây Hồ` — `0968515195` / `0367168888` (miễn phí đến `31/12/2026`).
+   - **Golden Fitness Mễ Trì:** `Tầng 4 tháp AB, Golden Palace 99 Mễ Trì` — `0987862015` (Golden Pass đến `31/12/2026`, lưu ý hạn đăng ký gốc `30/11`).
+   - **Royal Fitness Yoga & Pool:** `Tầng 4 tòa Le Capitole, 27 Thái Thịnh, Đống Đa` — `0835160555` (hỗ trợ đến 80% cả Member & PT).
+2. **Bổ sung 2 cơ sở Yoga mới từ NotebookLM:**
+   - **Yoga 82 Mỹ Đình (Lĩnh Hoàng):** `Tầng 2, số 82 Đường Mỹ Đình` — `0989913039` (`50.000đ/buổi`, max 12 người/lớp).
+   - **Master Get Focus Yoga Nguyễn Văn Lộc (Lĩnh Hoàng):** `37 LK6A, Làng Việt Kiều Châu Âu, Hà Đông` — `0989913039` (`50.000đ/buổi`).
+3. **6 địa điểm chưa có SĐT (`Group X Paul Kent`, `8Fit Phú Mỹ Hưng`, `Sân cầu lông 115 Quán Thánh`, `Sân Pickleball Long Biên`, `Bể bơi bốn mùa Times City`, `Sân Tennis Cầu Giấy`):**
+   - Giao diện tự động hiển thị nút **`Chi tiết xem tại nhóm tập`** theo đúng phê duyệt của PO/PM.
+
+### 3.2. Bảng mục tiêu ưu tiên kiểm duyệt tiếp theo
+| Ưu tiên | Hạng mục công việc | Phụ trách | Trạng thái | Hạn chót |
+| :--- | :--- | :--- | :--- | :--- |
+| **P0** | Pull code trên GitHub Desktop (nếu có bài `29/11` trên remote) & Push bản cập nhật `02/12/2026` lên GitHub | PO/PM | ⏳ Chờ PO/PM bấm Push | **02/12/2026** |
+| **P0** | Kiểm tra `Response Headers` thực tế trên Vercel sau deploy (`Cache-Control` HTML vs `/_astro/*`) | Em Phong - DEV / PO | ⏳ Sau khi deploy | **02/12/2026** |
+| **P0** | Cập nhật link Zalo Group, Facebook Group, Hotline & Disclaimer thật ngay trong `/keystatic` (`Cấu Hình Chung Thương Hiệu`) | Anh Giang / PO | ⏳ Chờ nhập link thật | **04/12/2026** |
+| **P1** | Xác nhận gia hạn ưu đãi T12 cho MVP & Golden Fitness; bổ sung SĐT cho 6 sân trống & upload ảnh thật từng CLB trên CMS | Anh Trô - CMS | ⏳ Đang theo dõi | **10/12/2026** |
+| **P1** | Xuất bản 15 bài viết đầu tiên (SEO + Group X + Review 5 sao + Dinh dưỡng TUNGA) trên CMS | Ban Biên Tập / Anh Trô | ⏳ Sẵn sàng nguồn | **15/12/2026** |
+| **P2** | Upload bản PDF/Word của `File_master_Nhat_ky_Toan_bo_Trao_doi_Du_an_Kli` lên NotebookLM sau khi PO/PM kiểm tra | Chị Đông / PO | ✅ Đã đổi tên nguồn cũ; xuất PDF kiểm tra | **02/12/2026** |

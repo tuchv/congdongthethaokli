@@ -1,16 +1,21 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { getCollection } from 'astro:content';
+import brand from '../../content/settings/brand.json';
 
 const posts = await getCollection('posts', ({ data }) => {
   return data.status === 'published';
 });
 
-// Sắp xếp bài mới nhất lên đầu
-posts.sort((a, b) => new Date(b.data.publishedDate).getTime() - new Date(a.data.publishedDate).getTime());
+// Sắp xếp ưu tiên bài ghim + mới nhất
+posts.sort((a, b) => {
+  const featDiff = (b.data.isFeatured ? 1 : 0) - (a.data.isFeatured ? 1 : 0);
+  if (featDiff !== 0) return featDiff;
+  return new Date(b.data.publishedDate).getTime() - new Date(a.data.publishedDate).getTime();
+});
 ---
 
-<Layout title="Góc Đánh Giá & Tin Tức Thể Thao | Cộng Đồng KLI" description="Chuyên mục thẩm định phòng tập, review sân bãi, cẩm nang phục hồi và tin tức mới nhất từ Cộng Đồng Thể Thao Kli.">
+<Layout title={`Góc Đánh Giá & Tin Tức Thể Thao | ${brand.brandName}`} description="Chuyên mục thẩm định phòng tập, review sân bãi, cẩm nang phục hồi và tin tức mới nhất từ Cộng Đồng Thể Thao Kli.">
   <main class="blog-hub-page">
     <div class="container">
       
@@ -19,7 +24,7 @@ posts.sort((a, b) => new Date(b.data.publishedDate).getTime() - new Date(a.data.
         <span class="hub-badge">📰 GÓC TIN TỨC & THẨM ĐỊNH</span>
         <h1 class="hub-title">BÀI VIẾT & ĐÁNH GIÁ PHÒNG TẬP</h1>
         <p class="hub-desc">
-          Thông tin minh bạch, đánh giá thực tế từ hội viên Kli Sports giúp bạn chọn được không gian tập luyện ưng ý nhất.
+          Thông tin minh bạch, đánh giá thực tế từ hội viên {brand.brandName} giúp bạn chọn được không gian tập luyện ưng ý nhất.
         </p>
       </header>
 

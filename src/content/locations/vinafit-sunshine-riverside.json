@@ -1,0 +1,25 @@
+{
+  "name": "VinaFit Sunshine Riverside",
+  "region": "ha-noi",
+  "area": "tay-ho",
+  "areaName": "Phú Thượng, Tây Hồ",
+  "sport": "gym",
+  "address": "Tầng 3, tòa R2, chung cư Sunshine Riverside, Phú Thượng, Tây Hồ, Hà Nội",
+  "phone": "0968515195",
+  "priceRange": "Miễn phí đến 31/12/2026",
+  "rating": "4.9",
+  "reviewsCount": 89,
+  "badge": "Miễn phí T12 Cali",
+  "supportCali": "Có - Miễn phí đến 31/12/2026",
+  "specialOffer": "Tập luyện hoàn toàn miễn phí đến hết tháng 12/2026 dành riêng cho hội viên sở hữu thẻ California Fitness & Yoga còn hiệu lực (không ràng buộc hợp đồng).",
+  "description": "Tổ hợp VINAFIT - KIDZONE - YOGA & POOL đầy đủ các bộ môn: Bơi, Gym, Yoga, GroupX, Kickboxing trong không gian sang trọng tại KĐT Sunshine Riverside.",
+  "notes": "Hotline 2: 0367168888. Điều kiện kích hoạt: Mang theo Thẻ hội viên Cali (hoặc app/hợp đồng còn hạn) cùng CCCD/CMND tới quầy lễ tân.",
+  "facilities": [
+    "Bể bơi & Gym",
+    "Yoga & Group X",
+    "Kickboxing",
+    "Kidzone",
+    "Không ràng buộc hợp đồng"
+  ],
+  "isFeatured": true
+}

@@ -1,0 +1,23 @@
+{
+  "name": "Sân cầu lông 115 Quán Thánh",
+  "region": "ha-noi",
+  "area": "ba-dinh",
+  "areaName": "Quán Thánh, Ba Đình",
+  "sport": "indoor",
+  "address": "115 Quán Thánh, Ba Đình, Hà Nội",
+  "phone": "",
+  "priceRange": "Theo giờ / Ghép sân",
+  "rating": "4.7",
+  "reviewsCount": 52,
+  "badge": "Thể Thao Trong Nhà",
+  "supportCali": "Không (Sân thể thao thay thế)",
+  "specialOffer": "Sân cầu lông trong nhà trung tâm, có dịch vụ cho thuê vợt — phù hợp hội viên chuyển sang đánh cầu lông duy trì thể lực.",
+  "description": "Cụm sân cầu lông trong nhà tại 115 Quán Thánh, thuận tiện cho các nhóm thành viên Kli giao lưu buổi tối và cuối tuần.",
+  "notes": "Chưa có SĐT đặt sân trực tiếp trên bảng nguồn; hội viên bấm 'Chi tiết xem tại nhóm tập' để ghép kèo và hỏi lịch sân trống.",
+  "facilities": [
+    "Sân cầu lông trong nhà",
+    "Có cho thuê vợt",
+    "Phù hợp ghép nhóm giao lưu"
+  ],
+  "isFeatured": false
+}

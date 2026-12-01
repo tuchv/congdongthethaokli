@@ -1,0 +1,24 @@
+{
+  "name": "MVP Fitness Cầu Giấy",
+  "region": "ha-noi",
+  "area": "cau-giay",
+  "areaName": "Cầu Giấy",
+  "sport": "gym",
+  "address": "Tòa Hongkong Tower, Số 1 Cầu Giấy, Hà Nội",
+  "phone": "0367127708",
+  "priceRange": "Cần xác nhận T12",
+  "rating": "4.9",
+  "reviewsCount": 115,
+  "badge": "Chờ xác minh T12",
+  "supportCali": "Có - Miễn phí đến 30/11/2026 (Cần xác minh gia hạn T12)",
+  "specialOffer": "Chương trình Thẻ Special Active tập miễn phí 0đ cho hội viên California (đợt công bố đến hết 30/11/2026 — vui lòng gọi 0367127708 kiểm tra gia hạn tháng 12).",
+  "description": "Hệ thống MVP Fitness & Sport Việt Nam gồm 6 chi nhánh tại Hà Nội: Hongkong Tower (Số 1 Cầu Giấy), 6th Element (Nguyễn Văn Huyên), Mandarin Garden (Hoàng Minh Giám), Aqua Central (44 Yên Phụ), The West (265 Cầu Giấy) và Vin Smart City (Parking Zone 4).",
+  "notes": "Lưu ý ngày 01/12/2026: Chương trình miễn phí 30/11/2026 đã kết thúc kỳ hạn đầu. Cần CSKH/Content xác nhận chính sách mới tháng 12/2026. Đã khôi phục số 0 đầu SĐT.",
+  "facilities": [
+    "6 chi nhánh Hà Nội",
+    "Đầy đủ máy tập & lớp học",
+    "Không phát sinh chi phí ẩn",
+    "Kích hoạt tại quầy lễ tân"
+  ],
+  "isFeatured": true
+}

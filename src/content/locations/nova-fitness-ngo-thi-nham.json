@@ -1,0 +1,25 @@
+{
+  "name": "Nova Fitness Ngô Thì Nhậm",
+  "region": "ha-noi",
+  "area": "hai-ba-trung",
+  "areaName": "Hai Bà Trưng",
+  "sport": "gym",
+  "address": "20 Ngô Thì Nhậm, Hai Bà Trưng, Hà Nội",
+  "phone": "0967254655",
+  "priceRange": "Chuyển đổi linh hoạt",
+  "rating": "4.8",
+  "reviewsCount": 95,
+  "badge": "Hỗ trợ Cali",
+  "supportCali": "Có",
+  "specialOffer": "Hệ thống Nova Fitness — đầy đủ Gym, Group X, Yoga, Boxing và Bể bơi; hỗ trợ chuyển đổi hội viên từ hệ thống đóng cửa.",
+  "description": "Cơ sở trung tâm quận Hai Bà Trưng thuộc chuỗi Nova Fitness & Yoga, trang bị đầy đủ khu Gym, Group X và Yoga với chính sách kiểm soát mật độ tập luyện.",
+  "notes": "Hotline dự phòng: 0328370085. Đã chuẩn hóa số 0 đầu SĐT và sửa phân khu vực về Hai Bà Trưng.",
+  "facilities": [
+    "Gym & Fitness",
+    "Group X",
+    "Yoga",
+    "Bể bơi",
+    "Kiểm soát mật độ tập"
+  ],
+  "isFeatured": false
+}

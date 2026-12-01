@@ -1,0 +1,24 @@
+{
+  "name": "MVP Fitness Nguyễn Văn Huyên",
+  "region": "ha-noi",
+  "area": "tay-ho",
+  "areaName": "Nguyễn Văn Huyên, Tây Hồ",
+  "sport": "gym",
+  "address": "Tầng 6, sảnh M, Tòa 6th Element, Nguyễn Văn Huyên, Tây Hồ, Hà Nội",
+  "phone": "0367127708",
+  "priceRange": "Cần xác nhận T12",
+  "rating": "4.8",
+  "reviewsCount": 74,
+  "badge": "Chờ xác minh T12",
+  "supportCali": "Có - Miễn phí đến 30/11/2026 (Cần xác minh gia hạn T12)",
+  "specialOffer": "Chi nhánh MVP Fitness tại khu đô thị 6th Element — áp dụng Thẻ Special Active cho hội viên California (kỳ hạn đầu đến 30/11/2026, liên hệ lễ tân để cập nhật ưu đãi tháng 12).",
+  "description": "Phòng tập hiện đại thuộc hệ thống 6 chi nhánh MVP Fitness & Sport Việt Nam, thuận tiện cho cư dân khu vực Nguyễn Văn Huyên, Cầu Giấy và Tây Hồ.",
+  "notes": "Lưu ý ngày 01/12/2026: Chương trình miễn phí đến 30/11/2026 đã qua mốc, cần Content xác nhận gia hạn T12.",
+  "facilities": [
+    "Hệ thống MVP 6 cơ sở",
+    "Khu Gym & Group X",
+    "Không ép đăng ký gói",
+    "Vị trí thuận tiện Tây Hồ - Cầu Giấy"
+  ],
+  "isFeatured": false
+}

@@ -1,0 +1,24 @@
+{
+  "name": "Yoga 82 Mỹ Đình (Lĩnh Hoàng)",
+  "region": "ha-noi",
+  "area": "nam-tu-liem",
+  "areaName": "Mỹ Đình, Nam Từ Liêm",
+  "sport": "yoga",
+  "address": "Tầng 2, Số 82 Đường Mỹ Đình (gần bến xe Mỹ Đình), Hà Nội",
+  "phone": "0989913039",
+  "priceRange": "50.000đ / buổi",
+  "rating": "4.9",
+  "reviewsCount": 62,
+  "badge": "Yoga 50k/buổi",
+  "supportCali": "Học phí cộng đồng 50.000đ/buổi",
+  "specialOffer": "Học phí chỉ 50.000đ/buổi — tối đa 12 người/lớp cùng đội ngũ thầy Yoga Ấn Độ (Deepak, Neeraj, Chintu, Kershi).",
+  "description": "Lớp Yoga quy mô nhỏ tối đa 12 học viên/lớp gần bến xe Mỹ Đình. Lịch học Thứ 2 - Thứ 7 gồm các ca: 6:45 - 7:45, 15:00 - 16:00 và 16:15 - 17:15.",
+  "notes": "Liên hệ Lĩnh Hoàng (0989913039) để đăng ký giữ chỗ vì lớp giới hạn 12 người/ca. Đã bổ sung từ nguồn NotebookLM.",
+  "facilities": [
+    "Giáo viên Yoga Ấn Độ",
+    "Giới hạn 12 học viên/lớp",
+    "3 khung giờ sáng & chiều",
+    "Chi phí tiết kiệm 50k/buổi"
+  ],
+  "isFeatured": true
+}

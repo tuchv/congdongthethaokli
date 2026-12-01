@@ -3,7 +3,7 @@ import { config, collection, singleton, fields, component } from '@keystatic/cor
 // ==========================================================================
 // CỘNG ĐỒNG THỂ THAO KLI - KEYSTATIC CMS CONFIGURATION
 // Quản lý toàn bộ cấu trúc dữ liệu Bài Viết, Phòng Tập và Cài Đặt Chung
-// Dành cho: PO/PM & Ban Biên Tập Nội Dung Kli Sports
+// Phụ trách Schema: Anh Trô - CMS & Anh Giang - Brand Governance
 // ==========================================================================
 
 export default config({
@@ -26,7 +26,7 @@ export default config({
     navigation: {
       'Nội Dung Bài Viết': ['posts'],
       'Danh Bạ Địa Điểm': ['locations'],
-      'Cấu Hình Chung': ['brandSettings'],
+      'Cấu Hình Thương Hiệu': ['brandSettings'],
     },
   },
 
@@ -80,6 +80,7 @@ export default config({
             { label: '🧘 Yoga & Pilates Trị Liệu', value: 'yoga' },
             { label: '🏸 Pickleball & Cầu Lông', value: 'indoor' },
             { label: '🏊 Bơi Lội & Thể Thao Dưới Nước', value: 'swimming' },
+            { label: '🎾 Tennis & Ngoài Trời', value: 'outdoor' },
             { label: '🥗 Dinh Dưỡng & Sức Khỏe', value: 'nutrition' },
             { label: '📢 Tin Tức & Sự Kiện Kli', value: 'community' },
           ],
@@ -106,15 +107,15 @@ export default config({
         featuredPosition: fields.select({
           label: 'Vị trí ưu tiên trên trang chủ (Nếu được ghim)',
           options: [
-            { label: 'Vị trí 1 (Banner lớn nhất)', value: '1' },
-            { label: 'Vị trí 2 (Bài phụ bên phải)', value: '2' },
-            { label: 'Vị trí 3 (Bài phụ bên dưới)', value: '3' },
+            { label: 'Vị trí 1 (Nổi bật nhất)', value: '1' },
+            { label: 'Vị trí 2', value: '2' },
+            { label: 'Vị trí 3', value: '3' },
           ],
           defaultValue: '1',
         }),
 
         // --------------------------------------------------------------------
-        // TRƯỜNG ĐÁNH GIÁ XẾP HẠNG PHÒNG TẬP (YÊU CẦU ĐẶC BIỆT CỦA PO/PM)
+        // TRƯỜNG ĐÁNH GIÁ XẾP HẠNG PHÒNG TẬP (YÊU CẦU CỦA PO/PM)
         // --------------------------------------------------------------------
         venueReview: fields.object(
           {
@@ -175,7 +176,7 @@ export default config({
           },
           {
             label: '📊 Hộp Đánh Giá & Xếp Hạng Phòng Tập / Sân Bãi',
-            description: 'Phần này sẽ hiển thị thành bảng điểm đánh giá trực quan ở đầu hoặc cuối bài viết',
+            description: 'Hiển thị thành bảng điểm đánh giá trực quan trên trang chi tiết bài viết',
           }
         ),
 
@@ -189,7 +190,6 @@ export default config({
           links: true,
           tables: true,
           componentBlocks: {
-            // Khối Thông Báo / Lưu Ý (Callout Box)
             callout: component({
               label: 'Hộp Lưu Ý / Thông Báo (Callout Box)',
               schema: {
@@ -209,7 +209,6 @@ export default config({
               preview: (props) => `[${props.fields.tone.value?.toUpperCase()}] ${props.fields.title.value}: ${props.fields.message.value}`,
             }),
 
-            // Khối Nút Kêu Gọi Hành Động (CTA Button)
             ctaButton: component({
               label: 'Nút Kêu Gọi Hành Động (CTA Button)',
               schema: {
@@ -233,7 +232,7 @@ export default config({
     }),
 
     // ========================================================================
-    // 2. QUẢN LÝ PHÒNG TẬP & SÂN BÃI (LOCATIONS)
+    // 2. QUẢN LÝ PHÒNG TẬP & SÂN BÃI (LOCATIONS - CHUẨN ANH TRÔ CMS)
     // ========================================================================
     locations: collection({
       label: 'Phòng Tập & Sân Bãi',
@@ -254,8 +253,26 @@ export default config({
           ],
           defaultValue: 'ha-noi',
         }),
+        area: fields.select({
+          label: 'Mã Khu vực / Quận (Phục vụ bộ lọc)',
+          options: [
+            { label: 'Lê Văn Lương / Thanh Xuân', value: 'le-van-luong' },
+            { label: 'Cầu Giấy', value: 'cau-giay' },
+            { label: 'Đống Đa', value: 'dong-da' },
+            { label: 'Hai Bà Trưng', value: 'hai-ba-trung' },
+            { label: 'Tây Hồ', value: 'tay-ho' },
+            { label: 'Long Biên', value: 'long-bien' },
+            { label: 'Mỹ Đình / Nam Từ Liêm', value: 'nam-tu-liem' },
+            { label: 'Hà Đông', value: 'ha-dong' },
+            { label: 'Nguyễn Khuyến / Trung Hòa', value: 'nguyen-khuyen' },
+            { label: 'Ba Đình', value: 'ba-dinh' },
+            { label: 'Quận 7 (Phú Mỹ Hưng)', value: 'quan-7' },
+            { label: 'Khu vực khác', value: 'other' },
+          ],
+          defaultValue: 'cau-giay',
+        }),
         areaName: fields.text({
-          label: 'Khu vực / Quận (Ví dụ: Lê Văn Lương, Cầu Giấy, Quận 7)',
+          label: 'Tên Khu vực / Quận hiển thị (Ví dụ: Thanh Xuân, Hai Bà Trưng, Quận 7)',
         }),
         sport: fields.select({
           label: 'Bộ môn chính',
@@ -263,30 +280,41 @@ export default config({
             { label: '🏋️ Gym & Fitness', value: 'gym' },
             { label: '💃 Group X & Dance', value: 'group-x' },
             { label: '🧘 Yoga & Pilates', value: 'yoga' },
-            { label: '🏸 Pickleball & Cầu Lông', value: 'indoor' },
-            { label: '🏊 Bơi Lội', value: 'swimming' },
-            { label: '🎾 Tennis & Ngoài Trời', value: 'outdoor' },
+            { label: '🏸 Thể thao trong nhà (Cầu lông, Pickleball, Bơi)', value: 'indoor' },
+            { label: '🏊 Bơi Lội Bốn Mùa', value: 'swimming' },
+            { label: '🎾 Thể thao ngoài trời (Tennis, Bóng đá, Chạy bộ)', value: 'outdoor' },
           ],
           defaultValue: 'gym',
         }),
         address: fields.text({ label: 'Địa chỉ cụ thể' }),
-        phone: fields.text({ label: 'Số hotline liên hệ' }),
+        phone: fields.text({
+          label: 'Số điện thoại liên hệ (Để trống nếu cần hội viên xem tại nhóm tập)',
+          description: 'Nếu để trống, website tự hiển thị nút "Chi tiết xem tại nhóm tập"',
+        }),
         priceRange: fields.text({
           label: 'Khoảng giá tham khảo',
-          defaultValue: 'Từ 450.000đ/tháng',
+          defaultValue: 'Liên hệ / Cập nhật tại CLB',
         }),
-        rating: fields.text({ label: 'Điểm đánh giá (Ví dụ: 4.9)', defaultValue: '4.9' }),
-        reviewsCount: fields.integer({ label: 'Số lượt đánh giá', defaultValue: 120 }),
+        rating: fields.text({ label: 'Điểm đánh giá (Ví dụ: 4.9)', defaultValue: '4.8' }),
+        reviewsCount: fields.integer({ label: 'Số lượt đánh giá', defaultValue: 50 }),
         badge: fields.text({
-          label: 'Huy hiệu nổi bật (Ví dụ: Hỗ trợ Cali, HLV Cali Gốc, Tập Thử Miễn Phí)',
+          label: 'Huy hiệu hiển thị (Ví dụ: Hỗ trợ Cali, HLV Cali Gốc, Sân Thể Thao)',
           defaultValue: 'Hỗ trợ Cali',
         }),
+        supportCali: fields.text({
+          label: 'Trạng thái hỗ trợ hội viên Cali (Từ Sheet support_cali)',
+          defaultValue: 'Có - Hỗ trợ chuyển đổi',
+        }),
         specialOffer: fields.text({
-          label: 'Chính sách ưu đãi độc quyền hội viên Kli',
+          label: 'Mô tả chính sách ưu đãi / Đặc điểm nổi bật',
           multiline: true,
         }),
         description: fields.text({
-          label: 'Mô tả chi tiết phòng tập',
+          label: 'Mô tả chi tiết cơ sở / Lịch tập / Chi nhánh',
+          multiline: true,
+        }),
+        notes: fields.text({
+          label: 'Ghi chú bổ sung (Chi nhánh khác, điều kiện thẻ, lưu ý cần xác minh)',
           multiline: true,
         }),
         facilities: fields.array(fields.text({ label: 'Tiện ích' }), {
@@ -294,12 +322,12 @@ export default config({
           itemLabel: (props) => props.value || 'Tiện ích mới',
         }),
         image: fields.image({
-          label: 'Ảnh đại diện phòng tập',
+          label: 'Ảnh đại diện phòng tập (Upload ảnh thật tại đây)',
           directory: 'public/images/locations',
           publicPath: '/images/locations/',
         }),
         isFeatured: fields.checkbox({
-          label: 'Hiển thị trong danh sách đề xuất hàng đầu',
+          label: '⭐ Hiển thị nổi bật trên trang chủ (Cột featured)',
           defaultValue: true,
         }),
       },
@@ -308,27 +336,70 @@ export default config({
 
   singletons: {
     // ========================================================================
-    // 3. CẤU HÌNH THƯƠNG HIỆU CHUNG (BRAND SETTINGS)
+    // 3. CẤU HÌNH THƯƠNG HIỆU & NỘI DUNG HIỂN THỊ (CHUẨN ANH GIANG - BRAND GOVERNANCE)
     // ========================================================================
     brandSettings: singleton({
       label: 'Cấu Hình Chung Thương Hiệu',
       path: 'src/content/settings/brand',
       format: { data: 'json' },
       schema: {
-        brandName: fields.text({ label: 'Tên cộng đồng', defaultValue: 'Cộng Đồng Thể Thao KLI' }),
-        tagline: fields.text({ label: 'Khẩu hiệu (Tagline)', defaultValue: 'Kết nối đam mê - Vững vàng nhịp tập' }),
+        brandName: fields.text({ label: 'Tên cộng đồng chính thức', defaultValue: 'Cộng Đồng Thể Thao KLI' }),
+        shortName: fields.text({ label: 'Tên viết tắt trên Navbar', defaultValue: 'KLI SPORTS' }),
+        heroBadgeText: fields.text({
+          label: 'Nhãn thông báo nổi bật đầu trang (Hero Badge)',
+          defaultValue: '🔔 Hỗ Trợ Chuyển Đổi Quyền Lợi Hội Viên California Toàn Quốc',
+        }),
+        tagline: fields.text({
+          label: 'Tiêu đề chính / Khẩu hiệu (Hero Title)',
+          defaultValue: 'CỘNG ĐỒNG THỂ THAO KLI',
+        }),
         subTagline: fields.text({
-          label: 'Mô tả ngắn trang chủ',
+          label: 'Mô tả ngắn trang chủ (Hero Subtitle)',
           defaultValue: 'Nền tảng hỗ trợ hội viên tìm kiếm phòng tập, sân bãi thể thao và huấn luyện viên uy tín trên toàn quốc.',
           multiline: true,
         }),
-        hotline: fields.text({ label: 'Hotline hỗ trợ', defaultValue: '0988.123.456' }),
-        zaloGroup: fields.text({ label: 'Đường link nhóm Zalo', defaultValue: 'https://zalo.me/g/klisports' }),
-        fbGroup: fields.text({ label: 'Đường link nhóm Facebook', defaultValue: 'https://facebook.com/groups/congdongthethaokli' }),
-        statsHoiVien: fields.text({ label: 'Số lượng Hội viên', defaultValue: '15,000+' }),
-        statsDiaDiem: fields.text({ label: 'Số lượng Phòng tập đối tác', defaultValue: '180+' }),
-        statsHLV: fields.text({ label: 'Số lượng HLV đối tác', defaultValue: '95+' }),
-        statsHoTro: fields.text({ label: 'Tỉ lệ Hỗ trợ chuyển đổi Cali', defaultValue: '100%' }),
+        hotline: fields.text({ label: 'Hotline hỗ trợ cộng đồng', defaultValue: '0988.123.456' }),
+        zaloGroup: fields.text({ label: 'Đường link nhóm Zalo chính thức', defaultValue: 'https://zalo.me/g/klisports' }),
+        fbGroup: fields.text({ label: 'Đường link nhóm Facebook chính thức', defaultValue: 'https://facebook.com/groups/congdongthethaokli' }),
+        noPhoneButtonText: fields.text({
+          label: 'Nhãn nút khi địa điểm chưa có SĐT',
+          defaultValue: 'Chi tiết xem tại nhóm tập',
+        }),
+        statsHoiVien: fields.text({ label: 'Số liệu 1 - Giá trị', defaultValue: '15,000+' }),
+        statsHoiVienLabel: fields.text({ label: 'Số liệu 1 - Nhãn mô tả', defaultValue: 'Hội viên Kli năng động' }),
+        statsDiaDiem: fields.text({ label: 'Số liệu 2 - Giá trị', defaultValue: '15+' }),
+        statsDiaDiemLabel: fields.text({ label: 'Số liệu 2 - Nhãn mô tả', defaultValue: 'Phòng tập & Sân bãi đã xác thực' }),
+        statsHLV: fields.text({ label: 'Số liệu 3 - Giá trị', defaultValue: '95+' }),
+        statsHLVLabel: fields.text({ label: 'Số liệu 3 - Nhãn mô tả', defaultValue: 'HLV & Chuyên gia đối tác' }),
+        statsHoTro: fields.text({ label: 'Số liệu 4 - Giá trị', defaultValue: '100%' }),
+        statsHoTroLabel: fields.text({ label: 'Số liệu 4 - Nhãn mô tả', defaultValue: 'Minh bạch thông tin cộng đồng' }),
+        aboutTitle: fields.text({
+          label: 'Tiêu đề khối Sứ mệnh / Giới thiệu',
+          defaultValue: 'Duy Trì Thói Quen Tập Luyện Bền Vững',
+        }),
+        aboutDescription: fields.text({
+          label: 'Nội dung giới thiệu cộng đồng',
+          defaultValue: 'Trước biến động của thị trường thể hình và sự gián đoạn dịch vụ tại một số chuỗi lớn như California Fitness, Cộng đồng Thể thao Kli ra đời với mục tiêu bảo vệ quyền lợi người tập và giữ vững ngọn lửa thể thao.',
+          multiline: true,
+        }),
+        aboutPoints: fields.array(fields.text({ label: 'Điểm cam kết' }), {
+          label: 'Danh sách các điểm cam kết của Cộng đồng Kli',
+          itemLabel: (props) => props.value || 'Cam kết mới',
+        }),
+        ctaTitle: fields.text({
+          label: 'Tiêu đề banner kêu gọi tham gia (Cuối trang)',
+          defaultValue: 'Đừng Để Nhịp Tập Của Bạn Bị Gián Đoạn!',
+        }),
+        ctaDescription: fields.text({
+          label: 'Mô tả banner kêu gọi tham gia',
+          defaultValue: 'Tham gia ngay các nhóm thảo luận Zalo & Facebook của Cộng Đồng Thể Thao Kli để cập nhật danh sách phòng tập đối tác, SĐT liên hệ mới nhất và nhận vé tập ưu đãi.',
+          multiline: true,
+        }),
+        disclaimerText: fields.text({
+          label: 'Nội dung Miễn trừ trách nhiệm & Minh bạch (Hiển thị ở Footer)',
+          defaultValue: 'Thông tin phòng tập và ưu đãi được tổng hợp từ công bố của từng cơ sở và đóng góp của thành viên Cộng đồng Thể thao Kli. Chính sách hỗ trợ có thể thay đổi theo từng thời điểm — vui lòng kiểm tra trực tiếp với lễ tân cơ sở hoặc trong nhóm Zalo Kli.',
+          multiline: true,
+        }),
       },
     }),
   },

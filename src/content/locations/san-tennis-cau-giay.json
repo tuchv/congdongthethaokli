@@ -1,0 +1,23 @@
+{
+  "name": "Sân Tennis Cầu Giấy",
+  "region": "ha-noi",
+  "area": "cau-giay",
+  "areaName": "Cầu Giấy",
+  "sport": "outdoor",
+  "address": "Khu vực Cầu Giấy, Hà Nội",
+  "phone": "",
+  "priceRange": "Theo giờ / Nhóm",
+  "rating": "4.7",
+  "reviewsCount": 41,
+  "badge": "Thể Thao Ngoài Trời",
+  "supportCali": "Không (Sân thể thao thay thế)",
+  "specialOffer": "Sân tennis ngoài trời khu vực Cầu Giấy dành cho hội viên muốn đổi không khí tập luyện ngoài trời.",
+  "description": "Sân Tennis ngoài trời thuận tiện cho các thành viên khu vực Cầu Giấy rèn luyện sức bền và kỹ thuật đánh bóng.",
+  "notes": "Chưa có SĐT đặt sân trên bảng nguồn; tham khảo lịch ghép nhóm tại cộng đồng Kli.",
+  "facilities": [
+    "Sân ngoài trời thoáng đãng",
+    "Khu vực trung tâm Cầu Giấy",
+    "Ghép nhóm tập Kli"
+  ],
+  "isFeatured": false
+}

@@ -1,0 +1,79 @@
+---
+name: kli-pm-cms-ops
+description: >-
+  Quy chuẩn vận hành CMS Keystatic, chuẩn hóa dữ liệu NotebookLM, kiểm soát thương hiệu và xử lý sự cố hiển thị / Cache trên Vercel cho dự án Cộng đồng Thể thao Kli. Kích hoạt khi PO/PM, Ban Biên Tập hoặc Developer cần biên tập nội dung, đồng bộ dữ liệu phòng tập, cập nhật giao diện UX/UI hoặc kiểm tra bài viết mới air lên website.
+---
+
+# KLI SPORTS — QUY TRÌNH VẬN HÀNH CMS & KIỂM SOÁT HIỂN THỊ (CHUẨN 2C)
+
+Tài liệu kỹ năng này tuân thủ chuẩn **2C**:
+- **Clarity (Rõ ràng):** Mỗi bước đều có đầu vào, thao tác cụ thể, điều kiện đạt và cách kiểm chứng bằng mắt thường hoặc công cụ trình duyệt.
+- **Consistency (Nhất quán):** Mọi dữ liệu phòng tập, bài viết, cấu hình thương hiệu và kiểm tra bộ nhớ đệm đều đi qua một luồng chuẩn duy nhất từ **NotebookLM ➔ Keystatic CMS ➔ GitHub ➔ Vercel**.
+
+---
+
+## 1. PHÂN VAI VẬN HÀNH (TEAM ROSTER)
+
+| Nhân sự / Vai trò | Trách nhiệm cốt lõi | Phạm vi thao tác |
+| :--- | :--- | :--- |
+| **PO/PM** | Duyệt ưu tiên, kiểm soát tính minh bạch và nghiệm thu bản phát hành | Keystatic CMS (`/keystatic`), Vercel Dashboard, NotebookLM |
+| **Anh Trô - CMS** | Chuẩn hóa dữ liệu phòng tập/sân bãi từ nguồn NotebookLM vào CMS | Collection `locations` (`src/content/locations/*.json`), `keystatic.config.ts` |
+| **Anh Giang - Brand Governance** | Quản lý thông tin thương hiệu, link Zalo/FB, hotline, disclaimer, ảnh thật | Singleton `brandSettings` (`src/content/settings/brand.json`), thư mục ảnh |
+| **Em Phong - DEV** | Kết nối dữ liệu động Astro, tối ưu UX/UI, kiểm soát Build & Cache Header | `src/pages/*`, `src/layouts/Layout.astro`, `vercel.json`, HTTP Headers |
+| **Chị Đông - Đóng gói dự án** | Tổng hợp báo cáo Master 5W1H, cập nhật Skills 2C, đồng bộ tài liệu NotebookLM | `docs/File_master_...`, `.agents/skills/kli-pm-cms-ops/SKILL.md` |
+
+---
+
+## 2. QUY CHUẨN BIÊN TẬP DỮ LIỆU & NỘI DUNG (ANH TRÔ & ANH GIANG)
+
+### 2.1. Chuẩn hóa dữ liệu Phòng tập & Sân bãi (`locations`)
+1. **Nguồn đối chiếu chuẩn:** Lấy từ nguồn `CONTENT WRITING - Danh_sach_Phong_tap_danh cho Cong dong the thao Kli` và các hồ sơ CLB trên NotebookLM.
+2. **Quy tắc làm sạch bắt buộc:**
+   - **Số điện thoại:** Kiểm tra đủ số `0` ở đầu (tránh lỗi Google Sheets tự xóa số `0`, ví dụ `367127708` ➔ `0367127708`).
+   - **Trường hợp thiếu SĐT:** Để trống ô `phone` trong Keystatic CMS; giao diện web sẽ tự động hiển thị nút **`Chi tiết xem tại nhóm tập`** dẫn về link Zalo của cộng đồng.
+   - **Ưu đãi có thời hạn:** Đối chiếu ngày hiện tại trước khi xuất bản. Nếu hết hạn (ví dụ mốc `30/11/2026`), gắn nhãn `Chờ xác minh T12` và ghi rõ ở trường `notes`.
+   - **Phân khu vực (`area`):** Kiểm tra địa chỉ thực tế khớp mã quận (ví dụ `20 Ngô Thì Nhậm` phải thuộc `hai-ba-trung`).
+   - **Hình ảnh thật:** Tải ảnh trực tiếp qua Keystatic CMS để lưu vào `public/images/locations/`; không gõ đường dẫn cục bộ chưa tồn tại.
+
+### 2.2. Quy chuẩn Bài viết & Hộp Đánh Giá (`posts` + `venueReview`)
+1. **Trạng thái xuất bản:** Soạn nháp để `Draft`; chỉ chuyển sang `Published` sau khi đã kiểm tra chính tả, ngày đăng và ảnh bìa (`coverImage`).
+2. **Ghim trang chủ:** Bật checkbox `isFeatured` và chọn vị trí `1`, `2`, `3` để bài viết được ưu tiên lên Top 3 trang chủ.
+3. **Bài viết Review phòng tập:** Bật `isReviewPost`, điền đủ điểm tổng thể (`5.0`–`3.0`), danh hiệu xếp hạng, 4 điểm tiêu chí thang 10 (`9.5/10`), Ưu điểm, Lưu ý và Kết luận của Kli Sports.
+
+### 2.3. Quản trị Thông tin Thương hiệu (`brandSettings`)
+- Mọi nội dung hiển thị công khai (Hotline, Link Zalo, Link Facebook, Nhãn nút khi thiếu SĐT, 4 chỉ số thống kê, Khối Sứ mệnh, Banner CTA, Văn bản Miễn trừ trách nhiệm) **chỉ chỉnh sửa tại mục `Cấu Hình Chung Thương Hiệu` trên `/keystatic`**. Tuyệt đối không sửa cứng trong code.
+
+---
+
+## 3. CƠ CHẾ BUILD-TIME & QUY TRÌNH XỬ LÝ KHI KHÔNG THẤY BÀI VIẾT / UX-UI MỚI (EM PHONG - DEV)
+
+### 3.1. Xác nhận cơ chế xuất bản Build-Time (SSG)
+- Website sử dụng **Astro 5 ở chế độ Build-Time Static Site Generation (SSG)** cho các trang nội dung (`index.astro`, `bai-viet/index.astro`, `bai-viet/[slug].astro` dùng `getCollection` & `prerender = true`).
+- **Hệ quả vận hành:** Khi PO/PM bấm **Save/Publish** trên Keystatic Cloud, bài viết được commit lên GitHub `main`, sau đó **Vercel bắt buộc phải chạy một lần Build & Deploy mới (mất khoảng 30–60 giây)** thì nội dung mới hoặc thay đổi giao diện UX/UI mới xuất hiện trên website.
+
+### 3.2. Chính sách Cache phân tầng trên Vercel (`vercel.json`)
+Không áp dụng `max-age=0` một cách máy móc cho toàn bộ file; cấu hình phải phân tách rõ theo loại tài nguyên:
+- **Trang HTML (`/`, `/bai-viet`, `/bai-viet/*`):** `public, max-age=0, must-revalidate` — buộc trình duyệt luôn kiểm tra lại bản HTML mới nhất từ Vercel Edge CDN sau mỗi lần deploy.
+- **Tài nguyên tĩnh đã gắn mã hash (`/_astro/*.css`, `/_astro/*.js`):** `public, max-age=31536000, immutable` — tên file tự động đổi mỗi lần CSS/JS thay đổi nên Cache dài hạn vừa tăng tốc tối đa, vừa không bao giờ dính giao diện cũ.
+- **Hình ảnh CMS (`/images/*`):** `public, max-age=3600, must-revalidate` — cân bằng tốc độ tải ảnh và khả năng cập nhật ảnh mới.
+
+### 3.3. Quy trình 5 bước xử lý khi không thấy bài viết mới hoặc thay đổi UX/UI
+Khi vừa xuất bản trên Keystatic hoặc vừa push giao diện mới nhưng mở web chưa thấy thay đổi, thực hiện đúng thứ tự sau:
+
+1. **Bước 1 — Kiểm tra trạng thái Build trên Vercel (Nguyên nhân hay gặp nhất):**
+   - Mở Vercel Dashboard ➔ Tab **Deployments**.
+   - Xác nhận Deployment mới nhất đã chuyển trạng thái **`Ready`** (màu xanh). Nếu đang **`Building`**, chờ thêm 30–60 giây. Nếu **`Error`**, mở Build Logs kiểm tra lỗi cú pháp hoặc schema (`src/content.config.ts`).
+2. **Bước 2 — Kiểm tra trạng thái bài viết & Commit trên GitHub:**
+   - Mở `/keystatic`, kiểm tra bài viết có đang để nhầm **`Draft`** thay vì **`Published`** hay không.
+   - Kiểm tra trên GitHub `main` xem commit từ Keystatic Cloud đã xuất hiện chưa.
+3. **Bước 3 — Xóa bộ nhớ đệm (Cache) trình duyệt để so sánh UX/UI tức thì:**
+   - Nhấn tổ hợp phím **Hard Reload**: `Ctrl + Shift + R` (Windows) hoặc `Cmd + Shift + R` (macOS).
+   - Hoặc mở bằng **Tab Ẩn danh (Incognito: `Ctrl + Shift + N`)** để xem giao diện sạch hoàn toàn.
+   - Khi cần so sánh liên tục nhiều bản UX/UI: Mở **DevTools (`F12`) ➔ tab `Network` ➔ tích chọn `Disable cache`** (giữ bảng DevTools mở khi tải lại trang), hoặc thêm query string kiểm tra nhanh ở thanh địa chỉ (ví dụ `/?v=2`).
+4. **Bước 4 — Kiểm tra HTTP Header thực tế sau Deployment (Xác minh kỹ thuật):**
+   - Trong **DevTools ➔ tab `Network` ➔ chọn request tài liệu chính (`congdongthethaokli.vercel.app`) ➔ mục `Response Headers`** (hoặc chạy `curl -I https://congdongthethaokli.vercel.app/`):
+     - Kiểm tra dòng `cache-control`: Trang HTML phải trả về `public, max-age=0, must-revalidate` (không bị rule khác ghi đè `max-age` lớn).
+     - Kiểm tra `x-vercel-cache` và `etag` đã đổi sang bản build mới sau khi deploy.
+     - Kiểm tra file CSS/JS trong `/_astro/` trả về `public, max-age=31536000, immutable` và có tên hash mới.
+5. **Bước 5 — Kiểm tra đồng bộ Git trước khi sửa code tiếp:**
+   - Trước mỗi đợt chỉnh sửa code tại máy cá nhân (local), luôn chạy **`Fetch origin` / `Pull origin`** trên GitHub Desktop để kéo về các bài viết mà Biên tập viên đã tạo trên Keystatic Cloud, tránh xung đột dữ liệu.

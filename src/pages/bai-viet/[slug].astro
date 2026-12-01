@@ -1,6 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { getCollection, render } from 'astro:content';
+import brand from '../../content/settings/brand.json';
 
 export const prerender = true;
 
@@ -15,9 +16,17 @@ export async function getStaticPaths() {
 const { post } = Astro.props;
 const { Content } = await render(post);
 const review = post.data.venueReview;
+
+// Tính % độ rộng thanh điểm từ chuỗi điểm (vd: "9.5/10" -> 95)
+function scoreToPercent(scoreStr?: string): number {
+  if (!scoreStr) return 90;
+  const num = parseFloat(scoreStr.split('/')[0]);
+  if (Number.isNaN(num)) return 90;
+  return Math.min(100, Math.max(0, Math.round(num * 10)));
+}
 ---
 
-<Layout title={`${post.data.title} | Cộng Đồng Thể Thao KLI`} description={post.data.summary}>
+<Layout title={`${post.data.title} | ${brand.brandName}`} description={post.data.summary}>
   <article class="article-page">
     <div class="container article-container">
       
@@ -43,9 +52,15 @@ const review = post.data.venueReview;
         {post.data.summary && (
           <p class="article-summary">{post.data.summary}</p>
         )}
+
+        {post.data.coverImage && (
+          <div class="article-cover">
+            <img src={post.data.coverImage} alt={post.data.title} />
+          </div>
+        )}
       </header>
 
-      <!-- HỘP ĐÁNH GIÁ XẾP HẠNG PHÒNG TẬP (THEO YÊU CẦU ĐẶC BIỆT CỦA PO/PM) -->
+      <!-- HỘP ĐÁNH GIÁ XẾP HẠNG PHÒNG TẬP -->
       {review && review.isReviewPost && (
         <section class="review-scorecard">
           <div class="scorecard-header">
@@ -75,7 +90,7 @@ const review = post.data.venueReview;
                   <span>🏋️ Cơ sở vật chất & Máy móc:</span>
                   <strong>{review.facilityScore}</strong>
                 </div>
-                <div class="progress-bar"><div class="fill" style="width: 95%;"></div></div>
+                <div class="progress-bar"><div class="fill" style={`width: ${scoreToPercent(review.facilityScore)}%;`}></div></div>
               </div>
 
               <div class="criteria-item">
@@ -83,7 +98,7 @@ const review = post.data.venueReview;
                   <span>👨‍🏫 Đội ngũ HLV & Giảng viên:</span>
                   <strong>{review.coachScore}</strong>
                 </div>
-                <div class="progress-bar"><div class="fill" style="width: 92%;"></div></div>
+                <div class="progress-bar"><div class="fill" style={`width: ${scoreToPercent(review.coachScore)}%;`}></div></div>
               </div>
 
               <div class="criteria-item">
@@ -91,7 +106,7 @@ const review = post.data.venueReview;
                   <span>💰 Mức giá & Quyền lợi Cali:</span>
                   <strong>{review.priceScore}</strong>
                 </div>
-                <div class="progress-bar"><div class="fill" style="width: 98%;"></div></div>
+                <div class="progress-bar"><div class="fill" style={`width: ${scoreToPercent(review.priceScore)}%;`}></div></div>
               </div>
 
               <div class="criteria-item">
@@ -99,7 +114,7 @@ const review = post.data.venueReview;
                   <span>🚿 Vệ sinh & Tiện ích đi kèm:</span>
                   <strong>{review.cleanlinessScore}</strong>
                 </div>
-                <div class="progress-bar"><div class="fill" style="width: 94%;"></div></div>
+                <div class="progress-bar"><div class="fill" style={`width: ${scoreToPercent(review.cleanlinessScore)}%;`}></div></div>
               </div>
             </div>
           </div>
@@ -120,13 +135,13 @@ const review = post.data.venueReview;
           <!-- Lời khuyên Kli Sports -->
           {review.verdict && (
             <div class="verdict-box">
-              <div class="verdict-title">💡 LỜI KHUYÊN TỪ CỘNG ĐỒNG THỂ THAO KLI:</div>
+              <div class="verdict-title">💡 LỜI KHUYÊN TỪ {brand.brandName.toUpperCase()}:</div>
               <p>{review.verdict}</p>
             </div>
           )}
 
           <div class="scorecard-action">
-            <a href="https://zalo.me/g/klisports" target="_blank" class="btn-review-cta">
+            <a href={brand.zaloGroup} target="_blank" rel="noopener noreferrer" class="btn-review-cta">
               <span>Nhận Ưu Đãi Hội Viên Kli Tại Cơ Sở Này (Qua Zalo)</span>
             </a>
           </div>
@@ -151,8 +166,8 @@ const review = post.data.venueReview;
       <!-- FOOTER CALLOUT -->
       <div class="article-cta-box">
         <h3>Cần Hỗ Trợ Chuyển Đổi Quyền Lợi Tập Luyện?</h3>
-        <p>Tham gia ngay nhóm Zalo chính thức của Cộng Đồng Thể Thao Kli để được kết nối trực tiếp với các quản lý phòng tập đối tác.</p>
-        <a href="https://zalo.me/g/klisports" target="_blank" class="btn-join-zalo">
+        <p>Tham gia ngay nhóm Zalo chính thức của {brand.brandName} để được kết nối trực tiếp với các quản lý phòng tập đối tác.</p>
+        <a href={brand.zaloGroup} target="_blank" rel="noopener noreferrer" class="btn-join-zalo">
           <span>💬 Tham Gia Nhóm Zalo Kli</span>
         </a>
       </div>
@@ -220,6 +235,19 @@ const review = post.data.venueReview;
     border-left: 3px solid var(--primary);
     padding-left: 16px;
     font-style: italic;
+    margin-bottom: 24px;
+  }
+  .article-cover {
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    max-height: 440px;
+  }
+  .article-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
   }
 
   /* REVIEW SCORECARD STYLES */

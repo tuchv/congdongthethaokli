@@ -1,0 +1,24 @@
+{
+  "name": "Royal Fitness Yoga & Pool",
+  "region": "ha-noi",
+  "area": "dong-da",
+  "areaName": "Thái Thịnh, Đống Đa",
+  "sport": "yoga",
+  "address": "Tầng 4, tòa Le Capitole, Số 27 Thái Thịnh, Đống Đa, Hà Nội",
+  "phone": "0835160555",
+  "priceRange": "Hỗ trợ chuyển đổi 80%",
+  "rating": "4.9",
+  "reviewsCount": 78,
+  "badge": "Hỗ trợ Cali 80%",
+  "supportCali": "Có - Hỗ trợ đến 80% giá trị thẻ còn lại",
+  "specialOffer": "Hỗ trợ chuyển đổi hội viên từ California Fitness & Yoga và các CLB khác lên đến 80% giá trị thời gian tập luyện còn lại (áp dụng cả Member và hội viên PT cá nhân).",
+  "description": "Royal Fitness Yoga & Pool tại tòa nhà Le Capitole Thái Thịnh cung cấp đầy đủ Gym, Yoga và Bể bơi trong không gian cao cấp trung tâm quận Đống Đa.",
+  "notes": "Áp dụng cho cả hội viên Member và hội viên đang sử dụng dịch vụ PT cá nhân. Đã khôi phục số 0 đầu SĐT và chuẩn hóa địa chỉ 27 Thái Thịnh.",
+  "facilities": [
+    "Yoga & Gym",
+    "Bể bơi (Pool)",
+    "Hỗ trợ Member & PT cá nhân",
+    "Trung tâm Đống Đa"
+  ],
+  "isFeatured": true
+}

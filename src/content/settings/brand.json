@@ -1,12 +1,30 @@
 {
   "brandName": "Cộng Đồng Thể Thao KLI",
-  "tagline": "Kết nối đam mê - Vững vàng nhịp tập",
+  "shortName": "KLI SPORTS",
+  "heroBadgeText": "🔔 Hỗ Trợ Chuyển Đổi Quyền Lợi Hội Viên California Toàn Quốc",
+  "tagline": "CỘNG ĐỒNG THỂ THAO KLI",
   "subTagline": "Nền tảng hỗ trợ hội viên tìm kiếm phòng tập, sân bãi thể thao và huấn luyện viên uy tín trên toàn quốc.",
   "hotline": "0988.123.456",
   "zaloGroup": "https://zalo.me/g/klisports",
   "fbGroup": "https://facebook.com/groups/congdongthethaokli",
+  "noPhoneButtonText": "Chi tiết xem tại nhóm tập",
   "statsHoiVien": "15,000+",
-  "statsDiaDiem": "180+",
+  "statsHoiVienLabel": "Hội viên Kli năng động",
+  "statsDiaDiem": "15+",
+  "statsDiaDiemLabel": "Phòng tập & Sân bãi đã xác thực",
   "statsHLV": "95+",
-  "statsHoTro": "100%"
+  "statsHLVLabel": "HLV & Chuyên gia đối tác",
+  "statsHoTro": "100%",
+  "statsHoTroLabel": "Minh bạch thông tin cộng đồng",
+  "aboutTitle": "Duy Trì Thói Quen Tập Luyện Bền Vững",
+  "aboutDescription": "Trước biến động của thị trường thể hình và sự gián đoạn dịch vụ tại một số chuỗi lớn như California Fitness, Cộng đồng Thể thao Kli ra đời với mục tiêu bảo vệ quyền lợi người tập và giữ vững ngọn lửa thể thao.",
+  "aboutPoints": [
+    "Tổng hợp thông tin địa điểm phòng tập, studio, sân thể thao được xác minh thực tế từ nguồn cộng đồng.",
+    "Cầu nối độc quyền giữa các đối tác thể hình uy tín và hội viên cần chuyển đổi.",
+    "Không gian sinh hoạt trực tuyến và offline lành mạnh, minh bạch và gắn kết.",
+    "Mọi thông tin ưu đãi, đường dẫn nhóm và hình ảnh được cập nhật trực tiếp qua CMS bởi Ban Biên Tập."
+  ],
+  "ctaTitle": "Đừng Để Nhịp Tập Của Bạn Bị Gián Đoạn!",
+  "ctaDescription": "Tham gia ngay các nhóm thảo luận Zalo & Facebook của Cộng Đồng Thể Thao Kli để cập nhật danh sách phòng tập đối tác, số liên hệ mới nhất và nhận vé tập ưu đãi.",
+  "disclaimerText": "Thông tin phòng tập và ưu đãi được tổng hợp từ công bố của từng cơ sở và đóng góp của thành viên Cộng đồng Thể thao Kli. Chính sách hỗ trợ có thể thay đổi theo từng thời điểm — vui lòng kiểm tra trực tiếp với lễ tân cơ sở hoặc trong nhóm Zalo Kli."
 }
