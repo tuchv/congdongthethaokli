@@ -1,0 +1,46 @@
+---
+interface Props {
+  text?: string;
+  url?: string;
+  style?: 'primary' | 'zalo' | 'call';
+}
+
+const {
+  text = 'Đăng Ký Nhận Ưu Đãi Hội Viên Kli',
+  url = 'https://zalo.me/g/d8pceymx51f7n3tz8gyf',
+  style = 'primary',
+} = Astro.props;
+---
+
+<div class="kli-cta-wrap">
+  <a
+    href={url}
+    target={url.startsWith('http') ? '_blank' : undefined}
+    rel={url.startsWith('http') ? 'noopener noreferrer' : undefined}
+    class={`kli-cta-btn kli-cta-${style}`}
+  >
+    {text}
+  </a>
+</div>
+
+<style>
+  .kli-cta-wrap {
+    margin: 24px 0;
+  }
+  .kli-cta-btn {
+    display: inline-block;
+    padding: 12px 24px;
+    border-radius: 9999px;
+    font-weight: 700;
+    font-size: 14.5px;
+    color: #fff;
+    text-decoration: none;
+    background: #ff2a54;
+  }
+  .kli-cta-zalo {
+    background: #0068ff;
+  }
+  .kli-cta-call {
+    background: #10b981;
+  }
+</style>

@@ -33,22 +33,28 @@ Tài liệu kỹ năng này tuân thủ chuẩn **2C**:
    - **Trường hợp thiếu SĐT:** Để trống ô `phone` trong Keystatic CMS; giao diện web sẽ tự động hiển thị nút **`Chi tiết xem tại nhóm tập`** dẫn về link Zalo của cộng đồng.
    - **Ưu đãi có thời hạn:** Đối chiếu ngày hiện tại trước khi xuất bản. Nếu hết hạn (ví dụ mốc `30/11/2026`), gắn nhãn `Chờ xác minh T12` và ghi rõ ở trường `notes`.
    - **Phân khu vực (`area`):** Kiểm tra địa chỉ thực tế khớp mã quận (ví dụ `20 Ngô Thì Nhậm` phải thuộc `hai-ba-trung`).
-   - **Hình ảnh thật:** Tải ảnh trực tiếp qua Keystatic CMS để lưu vào `public/images/locations/`; không gõ đường dẫn cục bộ chưa tồn tại.
+   - **Hình ảnh thật & Quy chuẩn nhập liệu Excel `CONTENT WRITING - Danh_sach_Phong_tap_danh cho Cong dong the thao Kli`:**
+     - **Cột `image - hình ảnh`:** Đặt tên file không dấu theo slug cơ sở (`gx-nguyen-thi-dinh.webp`). Chỉ dùng **`.webp`**, **`.jpg`** hoặc **`.png`** (tránh `.jfif` vì Zalo/FB hay mất ảnh preview), tỉ lệ ngang **`16:9`** (`1200x675px` hoặc `1200x630px`), dung lượng **`< 300 KB`**.
+     - **Cột `link - ảnh`:** Dán link ảnh gốc (Google Drive mở quyền xem hoặc ảnh chính thức của CLB), không để `#` trống.
+     - Khi nhập lên `/keystatic`, Biên tập viên tải ảnh từ link và kéo thả vào ô **Ảnh đại diện** để lưu tự động vào `public/images/...`.
+   - **Số điện thoại (`phone` / `hotline`):** Không để ký tự `@` đầu số (ví dụ sửa `@908866393` ➔ `0908866393`) để thẻ `tel:` quay số được trên di động.
 
 ### 2.2. Quy chuẩn Bài viết & Hộp Đánh Giá (`posts` + `venueReview`)
 1. **Trạng thái xuất bản:** Soạn nháp để `Draft`; chỉ chuyển sang `Published` sau khi đã kiểm tra chính tả, ngày đăng và ảnh bìa (`coverImage`).
 2. **Ghim trang chủ:** Bật checkbox `isFeatured` và chọn vị trí `1`, `2`, `3` để bài viết được ưu tiên lên Top 3 trang chủ.
-3. **Bài viết Review phòng tập:** Bật `isReviewPost`, điền đủ điểm tổng thể (`5.0`–`3.0`), danh hiệu xếp hạng, 4 điểm tiêu chí thang 10 (`9.5/10`), Ưu điểm, Lưu ý và Kết luận của Kli Sports.
+3. **Bài viết Review phòng tập:** Bật `isReviewPost`, điền đủ điểm tổng thể (`5.0`–`3.0`), danh hiệu xếp hạng, 4 điểm tiêu chí thang 10 (`9.5/10`), Ưu điểm, Lưu ý và Kết luận của Kli Sports. Khi trích dẫn số liệu đối tác, luôn ghi rõ mốc thời gian tuần/tháng đối chiếu và đường dẫn URL nguồn.
 
 ### 2.3. Quản trị Thông tin Thương hiệu (`brandSettings`)
 - Mọi nội dung hiển thị công khai (Hotline, Link Zalo, Link Facebook, Nhãn nút khi thiếu SĐT, 4 chỉ số thống kê, Khối Sứ mệnh, Banner CTA, Văn bản Miễn trừ trách nhiệm) **chỉ chỉnh sửa tại mục `Cấu Hình Chung Thương Hiệu` trên `/keystatic`**. Tuyệt đối không sửa cứng trong code.
+- **Quy ước tăng traffic Zalo giai đoạn đầu:** Trường `fbGroup` được giữ tạm theo link Zalo Group cho đến khi cộng đồng Zalo đạt **≥ 100 thành viên**, sau đó PO/PM mới cập nhật URL Group Facebook chính thức trên CMS.
 
 ---
 
 ## 3. CƠ CHẾ BUILD-TIME & QUY TRÌNH XỬ LÝ KHI KHÔNG THẤY BÀI VIẾT / UX-UI MỚI (EM PHONG - DEV)
 
-### 3.1. Xác nhận cơ chế xuất bản Build-Time (SSG)
+### 3.1. Xác nhận cơ chế xuất bản Build-Time (SSG) & Markdoc (`.mdoc`)
 - Website sử dụng **Astro 5 ở chế độ Build-Time Static Site Generation (SSG)** cho các trang nội dung (`index.astro`, `bai-viet/index.astro`, `bai-viet/[slug].astro` dùng `getCollection` & `prerender = true`).
+- Các file bài viết `.mdoc` của Keystatic bắt buộc phải có tích hợp **`@astrojs/markdoc`** (trong `package.json`, `astro.config.mjs`) và khai báo thẻ custom `callout`, `ctaButton` trong `markdoc.config.mjs`; nếu thiếu `@astrojs/markdoc`, trang `/bai-viet` sẽ hiển thị `0` bài viết dù bài đã `Published`.
 - **Hệ quả vận hành:** Khi PO/PM bấm **Save/Publish** trên Keystatic Cloud, bài viết được commit lên GitHub `main`, sau đó **Vercel bắt buộc phải chạy một lần Build & Deploy mới (mất khoảng 30–60 giây)** thì nội dung mới hoặc thay đổi giao diện UX/UI mới xuất hiện trên website.
 
 ### 3.2. Chính sách Cache phân tầng trên Vercel (`vercel.json`)

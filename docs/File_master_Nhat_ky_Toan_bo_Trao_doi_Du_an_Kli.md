@@ -46,6 +46,7 @@
 | **29/11/2026** | Xuất bản bài viết CMS đầu tiên | PO/PM tạo và xuất bản thành công bài viết `loi-ich-cua-viec-da-dang-hoa-mo-hinh-tap-luyen` trực tiếp trên `/keystatic`. |
 | **01/12/2026** | Kiểm toán S.M.A.R.T & Bổ sung nguồn | Nạp bảng `CONTENT WRITING - Danh_sach_Phong_tap...` & hồ sơ CLB vào NotebookLM (15 nguồn); lập Checklist kiểm duyệt 4 vai trò. |
 | **02/12/2026** | Triển khai đồng bộ & Đóng gói Master | Đổi tên nguồn NotebookLM; nạp 15 phòng tập chuẩn vào CMS; cấu hình `brandSettings`, nút `Chi tiết xem tại nhóm tập`, `vercel.json` và xuất File Skills (2C) + File Master (5W1H). |
+| **03/12/2026** | Nghiên cứu đối tác GX Nguyễn Thị Định & Fix hiển thị `.mdoc` | Khảo sát trực tiếp `https://groupxstudio.vercel.app/` (12 gói tập, 41 lớp tuần `30/11–06/12`, 24 HLV); kiểm tra web thực tế `congdongthethaokli.vercel.app`; phát hiện & sửa lỗi thiếu `@astrojs/markdoc` khiến `/bai-viet` hiện `0` bài; cập nhật địa chỉ `Số 22, Ngõ 01, Nguyễn Thị Định`, SĐT `0908866393` & lên bài Draft review GX Nguyễn Thị Định. |
 
 ### 1.5. WHERE — Hệ sinh thái vận hành
 - **Kho tri thức & Tài liệu nguồn:** Google NotebookLM (`https://notebook.google.com/notebook/f8a68e63-58f0-41a5-8482-2d501da25c23`)
@@ -105,4 +106,25 @@
 | **P0** | Cập nhật link Zalo Group, Facebook Group, Hotline & Disclaimer thật ngay trong `/keystatic` (`Cấu Hình Chung Thương Hiệu`) | Anh Giang / PO | ⏳ Chờ nhập link thật | **04/12/2026** |
 | **P1** | Xác nhận gia hạn ưu đãi T12 cho MVP & Golden Fitness; bổ sung SĐT cho 6 sân trống & upload ảnh thật từng CLB trên CMS | Anh Trô - CMS | ⏳ Đang theo dõi | **10/12/2026** |
 | **P1** | Xuất bản 15 bài viết đầu tiên (SEO + Group X + Review 5 sao + Dinh dưỡng TUNGA) trên CMS | Ban Biên Tập / Anh Trô | ⏳ Sẵn sàng nguồn | **15/12/2026** |
-| **P2** | Upload bản PDF/Word của `File_master_Nhat_ky_Toan_bo_Trao_doi_Du_an_Kli` lên NotebookLM sau khi PO/PM kiểm tra | Chị Đông / PO | ✅ Đã đổi tên nguồn cũ; xuất PDF kiểm tra | **02/12/2026** |
+| **P2** | Upload bản PDF/Word của `File_master_Nhat_ky_Toan_bo_Trao_doi_Du_an_Kli` lên NotebookLM sau khi PO/PM kiểm tra | Chị Đông / PO | ✅ Đã đổi tên nguồn cũ; cập nhật bổ sung `03/12/2026` | **03/12/2026** |
+
+---
+
+## PHẦN 4: BỔ SUNG TRÍCH DẪN ĐỐI SOÁT NGÀY 03/12/2026 (ĐỐI TÁC GROUP X NGUYỄN THỊ ĐỊNH & WEB THỰC TẾ)
+
+### 4.1. Trích dẫn trang (URL) từ website đối tác `https://groupxstudio.vercel.app/`
+1. **Trang chủ & Mục bị nhảy số khi điều hướng (`01, 02, 04, 05, 07`):**
+   - Thân trang (`https://groupxstudio.vercel.app/`) có đủ 7 mục `01–07`, nhưng chỉ 5 mục gắn neo `id`: `01 Bộ môn` (`/#bo-mon`), `02 Lịch tập` (`/#lich-tap`), `04 Gói tập` (`/#goi-tap`), `05 Huấn luyện viên` (`/#hlv`), `07 Liên hệ` (`/#lien-he`). Hai mục `03 Luật chơi` và `06 Cảm nhận hội viên` không gắn `id`. Menu Drawer (`Mở menu`) đánh số `01–05` và đảo `03 HLV` lên trước `04 Gói tập`.
+2. **Trang con gắn nhầm nhãn `LesMills`:**
+   - Trên `https://groupxstudio.vercel.app/#bo-mon`, `Belly Dance` và `Dance Sport` thuộc nhóm `Dance & Fitness` (`Thẻ Normal · LesMills · Unlimited`, `0/tuần`), nhưng trang chi tiết tại `https://groupxstudio.vercel.app/bo-mon/belly-dance` hiển thị `LESMILLS · 14/15` và `https://groupxstudio.vercel.app/bo-mon/dance-sport` hiển thị `LESMILLS · 15/15`.
+3. **Số liệu tổng hợp tuần đầu tháng 12/2026 (`30/11 – 06/12/2026`):**
+   - **Top 3 gói LesMills tiết kiệm nhất:** Gói Kèm Cặp LesMills 50 lớp (`1.850.000đ` ≈ `37.000đ/lớp`), Gói Kèm Cặp LesMills 30 lớp (`1.190.000đ` ≈ `39.667đ/lớp`), Gói Linh Hoạt LesMills+ 10 lớp (`450.000đ` ≈ `45.000đ/lớp`). Gói Kèm Cặp được chia sẻ 2 người, trừ buổi theo check-in QR thực tế tại quầy.
+   - **Top 5 HLV lấp đầy cao nhất:** `Kiss` (`100%` — `25/25`), `Ken` (`93.7%` — `89/95`), `Tunny` (`92.5%` — `37/40`), `K'Do` (`90.0%` — `72/80`), `Matt` (`88.0%` — `66/75`).
+   - **Top bộ môn/tuần:** LesMills dẫn đầu bởi `Body Combat` (`305 lượt`) và `Body Pump` (`107 lượt`); Normal dẫn đầu bởi `Bum & Tums` (`32 lượt`), `Zumba` (`27 lượt`), `Dance Fit` (`25 lượt`).
+   - **Quy tắc vận hành xác nhận bởi PO/PM:** Địa chỉ chuẩn **`Số 22, Ngõ 01, Nguyễn Thị Định`**; công bố lịch mới vào **`16:00 Thứ Bảy`** và mở web app đăng ký slot lúc **`22:00 Chủ Nhật`** hàng tuần; chưa phạt hủy cứng do trừ buổi theo check-in thực tế.
+
+### 4.2. Trích dẫn kiểm tra thực tế `https://congdongthethaokli.vercel.app/` (03/12/2026)
+- **Đã đạt:** Hiển thị đủ `15` cơ sở phòng tập từ CMS; 5 cơ sở thiếu SĐT hiển thị chuẩn nút **`Chi tiết xem tại nhóm tập`** dẫn về `https://zalo.me/g/d8pceymx51f7n3tz8gyf`; nút Facebook giữ nguyên trỏ về Zalo theo chiến lược tăng traffic đến khi đạt `100` thành viên.
+- **Đã khắc phục trong bản cập nhật 03/12/2026:**
+  1. Cài đặt `@astrojs/markdoc` + `markdoc.config.mjs` (sửa lỗi `/bai-viet` & trang chủ hiện `0` bài viết `.mdoc`).
+  2. Chuẩn hóa `Group X Studio Nguyễn Thị Định`: bỏ `@` ở SĐT thành `0908866393`, cập nhật địa chỉ `Số 22, Ngõ 01, Nguyễn Thị Định` và tạo bài viết nháp `review-group-x-nguyen-thi-dinh-goi-lesmills-tiet-kiem.mdoc` (`status: draft`) chờ PO/PM kiểm duyệt xuất bản.

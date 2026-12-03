@@ -1,21 +1,24 @@
 {
   "name": "Group X Studio Nguyễn Thị Định (GX Nguyễn Thị Định)",
   "region": "ha-noi",
-  "areaName": "Nguyễn Thị Định, Yên Hòa (Trung Hòa, Cầu Giấy cũ)",
+  "area": "nguyen-khuyen",
+  "areaName": "Nguyễn Thị Định, Yên Hòa",
   "sport": "group-x",
-  "address": "125 Nguyễn Thị Định, Yên Hòa (Trung Hòa, Cầu Giấy cũ) Hà Nội",
-  "phone": "@908866393",
-  "priceRange": "Từ 35.000đ/buổi",
+  "address": "Số 22, Ngõ 01, Nguyễn Thị Định, Yên Hòa, Cầu Giấy, Hà Nội",
+  "phone": "0908866393",
+  "priceRange": "Từ 31.800đ - 37.000đ/buổi",
   "rating": "5.0",
   "reviewsCount": 82,
   "badge": "HLV Cali",
-  "specialOffer": "Gặp lại các instructor của Cali: BodyCombat, BodyPump, BodyJam, BodyBalance, Zumba, Dance Fit, Sexy Dance, Bums & Tum.",
-  "description": "Studio chuyên biệt dành riêng cho tín đồ Group X được sáng lập bởi cựu HLV hàng đầu của California Fitness & Yoga. Không gian bùng nổ năng lượng, hệ thống ánh sáng chuẩn studio, Locker & Phòng tắm sạch sẽ.",
+  "supportCali": "Có - HLV Cali gốc & Booking online",
+  "specialOffer": "Gặp lại các instructor của Cali: BodyCombat, BodyPump, BodyJam, BodyBalance, Zumba, Dance Fit, Sexy Dance, Bum & Tums. Gói Kèm Cặp LesMills chỉ từ ≈ 37.000đ/buổi (được chia sẻ 2 người).",
+  "description": "Studio chuyên biệt dành riêng cho tín đồ Group X tại Số 22, Ngõ 01, Nguyễn Thị Định. Công bố lịch tập tuần mới vào 16:00 Thứ Bảy và mở đăng ký slot trên web app từ 22:00 tối Chủ Nhật hàng tuần; tính trừ buổi theo lượt check-in QR thực tế tại quầy.",
+  "notes": "Website đối tác: https://groupxstudio.vercel.app/ (Hotline quầy studio: 0975013694 | Hotline Kli hỗ trợ: 0908866393). Đã bỏ ký tự @ ở SĐT và cập nhật địa chỉ mới Số 22, Ngõ 01, Nguyễn Thị Định.",
   "facilities": [
     "Sàn gỗ giảm chấn",
     "Hệ thống âm thanh biểu diễn",
-    "Nước suối mát lạnh",
-    "Khu vực check-in sống ảo"
+    "Booking online & Check-in QR",
+    "Locker & Phòng tắm sạch sẽ"
   ],
   "isFeatured": true
 }

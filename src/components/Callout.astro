@@ -1,0 +1,54 @@
+---
+interface Props {
+  title?: string;
+  tone?: 'danger' | 'success' | 'info' | 'warning';
+  message?: string;
+}
+
+const {
+  title = 'LƯU Ý QUAN TRỌNG CHO HỘI VIÊN',
+  tone = 'success',
+  message = '',
+} = Astro.props;
+---
+
+<aside class={`kli-callout kli-callout-${tone}`}>
+  {title && <div class="kli-callout-title">{title}</div>}
+  <div class="kli-callout-body">
+    {message && <p>{message}</p>}
+    <slot />
+  </div>
+</aside>
+
+<style>
+  .kli-callout {
+    margin: 24px 0;
+    padding: 16px 20px;
+    border-radius: 10px;
+    border-left: 4px solid #10b981;
+    background: rgba(16, 185, 129, 0.08);
+  }
+  .kli-callout-danger {
+    border-left-color: #ff2a54;
+    background: rgba(255, 42, 84, 0.1);
+  }
+  .kli-callout-warning {
+    border-left-color: #f59e0b;
+    background: rgba(245, 158, 11, 0.1);
+  }
+  .kli-callout-info {
+    border-left-color: #3b82f6;
+    background: rgba(59, 130, 246, 0.1);
+  }
+  .kli-callout-title {
+    font-weight: 800;
+    font-size: 14px;
+    color: #fff;
+    margin-bottom: 6px;
+  }
+  .kli-callout-body {
+    font-size: 14.5px;
+    color: #e2e8f0;
+    line-height: 1.6;
+  }
+</style>
