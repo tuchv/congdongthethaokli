@@ -153,6 +153,24 @@ function scoreToPercent(scoreStr?: string): number {
         <Content />
       </div>
 
+      <!-- LIKE / DISLIKE BÀI VIẾT (KẾT BÀI) -->
+      <section class="article-reaction-box" data-slug={post.id}>
+        <div class="reaction-text">
+          <h4>Bài viết này có hữu ích với bạn không?</h4>
+          <p>Đánh giá của bạn giúp Ban Biên Tập Kli cải thiện chất lượng nội dung mỗi ngày.</p>
+        </div>
+        <div class="reaction-actions">
+          <button type="button" class="btn-react btn-like" id="btnLikePost">
+            <span>👍 Hữu ích</span>
+            <strong id="likeCount">0</strong>
+          </button>
+          <button type="button" class="btn-react btn-dislike" id="btnDislikePost">
+            <span>👎 Chưa phù hợp</span>
+            <strong id="dislikeCount">0</strong>
+          </button>
+        </div>
+      </section>
+
       <!-- TAGS -->
       {post.data.tags && post.data.tags.length > 0 && (
         <div class="article-tags">
@@ -163,17 +181,70 @@ function scoreToPercent(scoreStr?: string): number {
         </div>
       )}
 
-      <!-- FOOTER CALLOUT -->
+      <!-- FOOTER CALLOUT + CTA TÌM KIẾM & CHUYỂN NHƯỢNG -->
       <div class="article-cta-box">
-        <h3>Cần Hỗ Trợ Chuyển Đổi Quyền Lợi Tập Luyện?</h3>
-        <p>Tham gia ngay nhóm Zalo chính thức của {brand.brandName} để được kết nối trực tiếp với các quản lý phòng tập đối tác.</p>
-        <a href={brand.zaloGroup} target="_blank" rel="noopener noreferrer" class="btn-join-zalo">
-          <span>💬 Tham Gia Nhóm Zalo Kli</span>
-        </a>
+        <h3>Cần Ghép Thẻ Tập Ngắn Hạn, Chuyển Nhượng Thẻ Hoặc Tìm Bạn Tập?</h3>
+        <p>Kết nối ngay tại chuyên mục Tìm Kiếm - Chuyển Nhượng minh bạch hoặc tham gia nhóm Zalo chính thức của {brand.brandName}.</p>
+        <div class="article-cta-btns">
+          <a href="/tim-kiem-chuyen-nhuong" class="btn-join-exchange">
+            <span>🔄 Tìm Kiếm - Ghép - Chuyển Nhượng Thẻ Tập</span>
+          </a>
+          <a href={brand.zaloGroup} target="_blank" rel="noopener noreferrer" class="btn-join-zalo">
+            <span>💬 Tham Gia Nhóm Zalo Kli</span>
+          </a>
+        </div>
       </div>
 
     </div>
   </article>
+
+  <script is:inline>
+    (() => {
+      const box = document.querySelector('.article-reaction-box');
+      if (!box) return;
+      const slug = box.dataset.slug || 'post';
+      const storageKey = `kli_react_${slug}`;
+      const btnLike = document.getElementById('btnLikePost');
+      const btnDislike = document.getElementById('btnDislikePost');
+      const likeCountEl = document.getElementById('likeCount');
+      const dislikeCountEl = document.getElementById('dislikeCount');
+
+      let state = { likes: 0, dislikes: 0, choice: null };
+      try {
+        const saved = localStorage.getItem(storageKey);
+        if (saved) state = JSON.parse(saved);
+      } catch {}
+
+      function renderReaction() {
+        if (likeCountEl) likeCountEl.textContent = String(state.likes || 0);
+        if (dislikeCountEl) dislikeCountEl.textContent = String(state.dislikes || 0);
+        if (btnLike) btnLike.classList.toggle('active', state.choice === 'like');
+        if (btnDislike) btnDislike.classList.toggle('active', state.choice === 'dislike');
+      }
+
+      function toggleChoice(type) {
+        if (state.choice === type) {
+          if (type === 'like') state.likes = Math.max(0, (state.likes || 1) - 1);
+          else state.dislikes = Math.max(0, (state.dislikes || 1) - 1);
+          state.choice = null;
+        } else {
+          if (state.choice === 'like') state.likes = Math.max(0, (state.likes || 1) - 1);
+          if (state.choice === 'dislike') state.dislikes = Math.max(0, (state.dislikes || 1) - 1);
+          if (type === 'like') state.likes = (state.likes || 0) + 1;
+          else state.dislikes = (state.dislikes || 0) + 1;
+          state.choice = type;
+        }
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(state));
+        } catch {}
+        renderReaction();
+      }
+
+      if (btnLike) btnLike.addEventListener('click', () => toggleChoice('like'));
+      if (btnDislike) btnDislike.addEventListener('click', () => toggleChoice('dislike'));
+      renderReaction();
+    })();
+  </script>
 </Layout>
 
 <style>
@@ -475,6 +546,62 @@ function scoreToPercent(scoreStr?: string): number {
     border-radius: var(--radius-sm);
   }
 
+  .article-reaction-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 18px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 20px 24px;
+    margin-bottom: 28px;
+  }
+  .reaction-text h4 {
+    font-size: 16px;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 4px;
+  }
+  .reaction-text p {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .reaction-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .btn-react {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    background: var(--bg-surface-elevated);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-full);
+    color: #e2e8f0;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+  }
+  .btn-react:hover {
+    border-color: var(--border-hover);
+    transform: translateY(-1px);
+  }
+  .btn-like.active {
+    background: rgba(16, 185, 129, 0.18);
+    border-color: #10b981;
+    color: #34d399;
+  }
+  .btn-dislike.active {
+    background: rgba(255, 42, 84, 0.18);
+    border-color: #ff2a54;
+    color: #ff6b8b;
+  }
+
   .article-cta-box {
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
@@ -490,8 +617,23 @@ function scoreToPercent(scoreStr?: string): number {
   .article-cta-box p {
     font-size: 15px;
     color: var(--text-muted);
-    max-width: 550px;
+    max-width: 580px;
     margin: 0 auto 24px;
+  }
+  .article-cta-btns {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .btn-join-exchange {
+    display: inline-block;
+    padding: 12px 24px;
+    background: linear-gradient(135deg, var(--primary), #e11d48);
+    color: #fff;
+    font-weight: 700;
+    border-radius: var(--radius-full);
+    box-shadow: 0 4px 14px var(--primary-glow);
   }
   .btn-join-zalo {
     display: inline-block;

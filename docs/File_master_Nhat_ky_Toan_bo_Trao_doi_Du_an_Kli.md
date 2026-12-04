@@ -47,6 +47,7 @@
 | **01/12/2026** | Kiểm toán S.M.A.R.T & Bổ sung nguồn | Nạp bảng `CONTENT WRITING - Danh_sach_Phong_tap...` & hồ sơ CLB vào NotebookLM (15 nguồn); lập Checklist kiểm duyệt 4 vai trò. |
 | **02/12/2026** | Triển khai đồng bộ & Đóng gói Master | Đổi tên nguồn NotebookLM; nạp 15 phòng tập chuẩn vào CMS; cấu hình `brandSettings`, nút `Chi tiết xem tại nhóm tập`, `vercel.json` và xuất File Skills (2C) + File Master (5W1H). |
 | **03/12/2026** | Nghiên cứu đối tác GX Nguyễn Thị Định & Fix hiển thị `.mdoc` | Khảo sát trực tiếp `https://groupxstudio.vercel.app/` (12 gói tập, 41 lớp tuần `30/11–06/12`, 24 HLV); kiểm tra web thực tế `congdongthethaokli.vercel.app`; phát hiện & sửa lỗi thiếu `@astrojs/markdoc` khiến `/bai-viet` hiện `0` bài; cập nhật địa chỉ `Số 22, Ngõ 01, Nguyễn Thị Định`, SĐT `0908866393` & lên bài Draft review GX Nguyễn Thị Định. |
+| **05/12/2026** | Chuyên đề Body Combat & Mở trang Tìm kiếm - Chuyển nhượng | Nạp nguồn `Content Writting - Giáo viên và Bộ môn GX.md` (17 nguồn NotebookLM); Anh Trô xuất bản 3 bài Body Combat (HLV, Cộng đồng One Movement Times City, Bộ môn) trích dẫn báo chí/chuyên trang VN; Em Phong thêm **Vote trong thân bài**, **Like/Dislike kết bài**, **CTA** và xây dựng chuyên mục **`/tim-kiem-chuyen-nhuong`** quản trị qua CMS `exchangePosts`. |
 
 ### 1.5. WHERE — Hệ sinh thái vận hành
 - **Kho tri thức & Tài liệu nguồn:** Google NotebookLM (`https://notebook.google.com/notebook/f8a68e63-58f0-41a5-8482-2d501da25c23`)
@@ -128,3 +129,21 @@
 - **Đã khắc phục trong bản cập nhật 03/12/2026:**
   1. Cài đặt `@astrojs/markdoc` + `markdoc.config.mjs` (sửa lỗi `/bai-viet` & trang chủ hiện `0` bài viết `.mdoc`).
   2. Chuẩn hóa `Group X Studio Nguyễn Thị Định`: bỏ `@` ở SĐT thành `0908866393`, cập nhật địa chỉ `Số 22, Ngõ 01, Nguyễn Thị Định` và tạo bài viết nháp `review-group-x-nguyen-thi-dinh-goi-lesmills-tiet-kiem.mdoc` (`status: draft`) chờ PO/PM kiểm duyệt xuất bản.
+
+---
+
+## PHẦN 5: CẬP NHẬT SPRINT NGÀY 05/12/2026 — CHUYÊN ĐỀ BODY COMBAT & TÌM KIẾM - CHUYỂN NHƯỢNG
+
+### 5.1. Nội dung chuyên đề Body Combat (Anh Trô - CMS)
+Dựa trên nguồn mới trên NotebookLM (`Content Writting - Giáo viên và Bộ môn GX.md` — tổng **17 nguồn**) kết hợp trích dẫn từ chuyên trang/báo chí Fitness uy tín Việt Nam (*VnExpress, ELLE Man, Báo Tiền Phong, Elite Fitness, CITIGYM, Les Mills Asia Pacific, KingSport, Okachi*), đã hoàn thiện **3 bài viết** tại `src/content/posts/`:
+1. **`huan-luyen-vien-body-combat-viet-nam-vi-sao-lop-luon-chay-slot.mdoc`** *(Chủ đề Huấn luyện viên: Max, Ken, Top, Aka, K'Do, Matt, KenT & tiêu chuẩn Les Mills Asia Pacific)*.
+2. **`cong-dong-one-movement-va-su-kien-body-combat-ngoai-troi-times-city.mdoc`** *(Chủ đề Hoạt động cộng đồng: sự kiện 9h30 sáng CN 29/11 miễn phí 100% tại sân khấu gỗ P7–P8 Times City với >80 hội viên)*.
+3. **`body-combat-les-mills-tai-sao-la-bo-mon-dot-calo-va-giu-nhiet-so-1.mdoc`** *(Chủ đề Bộ môn: 7 môn võ, không đối kháng, đốt ~740 kcal/buổi, 305 lượt đăng ký/8 buổi tại Yên Hòa, danh sách phòng tập Hà Nội & TP.HCM)*.
+
+### 5.2. Nâng cấp Tính năng Tương tác & Không gian Tìm kiếm - Chuyển nhượng (Em Phong - DEV)
+1. **Tương tác trong bài viết (`VotePoll.astro` & `[slug].astro`):**
+   - Khối **Vote bình chọn HLV / Bộ môn yêu thích** đặt trực tiếp trong thân bài (hỗ trợ chèn linh hoạt từ Keystatic Block Editor qua thẻ `votePoll`, lưu trạng thái trên `localStorage` người dùng).
+   - Khối **Like / Dislike** cuối bài viết + nút **CTA dẫn sang `/tim-kiem-chuyen-nhuong`**.
+2. **Chuyên mục mới `/tim-kiem-chuyen-nhuong` (`src/pages/tim-kiem-chuyen-nhuong.astro` & Collection `exchangePosts`):**
+   - Cho phép người dùng tìm kiếm, lọc theo loại nhu cầu (*Ghép thẻ Kèm Cặp*, *Chuyển nhượng thẻ*, *Ghép lịch/sân*), và bấm **"➕ Đăng Tin Mới"** để sinh mẫu tin chuẩn 5W1H (1-click copy & mở nhóm Zalo BQT duyệt đăng).
+   - Quản trị hoàn toàn bằng CMS Keystatic (`src/content/exchange/*.json`) với 3 tin mẫu minh bạch khởi tạo sẵn.

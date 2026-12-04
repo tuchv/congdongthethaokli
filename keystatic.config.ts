@@ -26,6 +26,7 @@ export default config({
     navigation: {
       'Nội Dung Bài Viết': ['posts'],
       'Danh Bạ Địa Điểm': ['locations'],
+      'Tìm Kiếm & Chuyển Nhượng': ['exchangePosts'],
       'Cấu Hình Thương Hiệu': ['brandSettings'],
     },
   },
@@ -213,7 +214,7 @@ export default config({
               label: 'Nút Kêu Gọi Hành Động (CTA Button)',
               schema: {
                 text: fields.text({ label: 'Chữ trên nút bấm', defaultValue: 'Đăng Ký Nhận Ưu Đãi Hội Viên Kli' }),
-                url: fields.text({ label: 'Đường dẫn liên kết (URL)', defaultValue: 'https://zalo.me/g/klisports' }),
+                url: fields.text({ label: 'Đường dẫn liên kết (URL)', defaultValue: 'https://zalo.me/g/d8pceymx51f7n3tz8gyf' }),
                 style: fields.select({
                   label: 'Kiểu dáng nút',
                   options: [
@@ -225,6 +226,33 @@ export default config({
                 }),
               },
               preview: (props) => `[NÚT BẤM] ${props.fields.text.value} -> ${props.fields.url.value}`,
+            }),
+
+            votePoll: component({
+              label: 'Khối Bình Chọn Yêu Thích (Vote Bộ môn / HLV)',
+              schema: {
+                pollId: fields.text({
+                  label: 'Mã bình chọn (Không dấu, viết liền)',
+                  defaultValue: 'kli-poll-1',
+                }),
+                title: fields.text({
+                  label: 'Câu hỏi bình chọn',
+                  defaultValue: 'Bạn yêu thích Huấn luyện viên / Bộ môn nào nhất?',
+                }),
+                subtitle: fields.text({
+                  label: 'Mô tả ngắn dưới câu hỏi',
+                  defaultValue: 'Bấm để bình chọn sự yêu thích của bạn',
+                }),
+                category: fields.text({
+                  label: 'Nhãn chủ đề (Ví dụ: Huấn luyện viên, Bộ môn)',
+                  defaultValue: 'Bộ môn / HLV',
+                }),
+                options: fields.text({
+                  label: 'Danh sách lựa chọn (Ngăn cách bằng dấu phẩy)',
+                  defaultValue: 'BodyCombat, BodyPump, BodyJam, Zumba',
+                }),
+              },
+              preview: (props) => `[VOTE] ${props.fields.title.value} (${props.fields.options.value})`,
             }),
           },
         }),
@@ -328,6 +356,79 @@ export default config({
         }),
         isFeatured: fields.checkbox({
           label: '⭐ Hiển thị nổi bật trên trang chủ (Cột featured)',
+          defaultValue: true,
+        }),
+      },
+    }),
+
+    // ========================================================================
+    // 3. TÌM KIẾM - GHÉP THẺ - CHUYỂN NHƯỢNG (EXCHANGE POSTS)
+    // ========================================================================
+    exchangePosts: collection({
+      label: 'Tìm Kiếm & Chuyển Nhượng',
+      slugField: 'title',
+      path: 'src/content/exchange/*',
+      format: { data: 'json' },
+      schema: {
+        title: fields.slug({
+          name: { label: 'Tiêu đề tin ghép / chuyển nhượng' },
+        }),
+        needType: fields.select({
+          label: 'Phân loại nhu cầu',
+          options: [
+            { label: '🤝 Tìm bạn ghép thẻ / Gói Kèm Cặp', value: 'ghep-the' },
+            { label: '🔄 Chuyển nhượng thẻ tập', value: 'chuyen-nhuong' },
+            { label: '📅 Tìm bạn ghép lịch tập / ghép sân', value: 'ghep-lich' },
+          ],
+          defaultValue: 'ghep-the',
+        }),
+        sport: fields.select({
+          label: 'Bộ môn / Mô hình tập luyện',
+          options: [
+            { label: '💃 Group X / LesMills', value: 'group-x' },
+            { label: '🏋️ Gym & Fitness', value: 'gym' },
+            { label: '🧘 Yoga & Pilates', value: 'yoga' },
+            { label: '🏸 Cầu lông / Pickleball / Bơi', value: 'indoor' },
+            { label: '🎾 Tennis / Chạy bộ / Ngoài trời', value: 'outdoor' },
+          ],
+          defaultValue: 'group-x',
+        }),
+        venueName: fields.text({ label: 'Tên phòng tập / sân bãi áp dụng' }),
+        area: fields.text({ label: 'Khu vực / Quận (Ví dụ: Cầu Giấy, Times City, Quận 7)' }),
+        durationOrRemaining: fields.text({
+          label: 'Thời hạn / Số buổi còn lại (Minh bạch rõ ràng)',
+          defaultValue: '60 ngày · 50 lớp (chia đôi 25 lớp/người)',
+        }),
+        priceShare: fields.text({
+          label: 'Chi phí chia sẻ / Giá chuyển nhượng',
+          defaultValue: '≈ 37.000đ / buổi',
+        }),
+        scheduleNote: fields.text({
+          label: 'Lịch tập dự kiến & Quy định check-in / chuyển nhượng',
+          multiline: true,
+        }),
+        contactName: fields.text({
+          label: 'Tên thành viên đăng tin',
+          defaultValue: 'Thành viên Kli',
+        }),
+        contactPhone: fields.text({
+          label: 'SĐT / Zalo liên hệ (Để trống nếu dùng nút Chi tiết xem tại nhóm tập)',
+        }),
+        status: fields.select({
+          label: 'Trạng thái tin đăng',
+          options: [
+            { label: '🟢 Đang tìm ghép / Chuyển nhượng', value: 'open' },
+            { label: '🟡 Đang trao đổi', value: 'pending' },
+            { label: '⚪ Đã hoàn tất', value: 'closed' },
+          ],
+          defaultValue: 'open',
+        }),
+        postedDate: fields.date({
+          label: 'Ngày đăng tin',
+          defaultValue: { kind: 'today' },
+        }),
+        isVerified: fields.checkbox({
+          label: '✅ Đã được BQT Kli rà soát thông tin minh bạch',
           defaultValue: true,
         }),
       },

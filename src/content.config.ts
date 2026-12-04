@@ -56,4 +56,24 @@ const locations = defineCollection({
   }),
 });
 
-export const collections = { posts, locations };
+// 3. Bộ sưu tập Tìm kiếm - Ghép thẻ - Chuyển nhượng
+const exchange = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './src/content/exchange' }),
+  schema: z.object({
+    title: z.string(),
+    needType: z.enum(['ghep-the', 'chuyen-nhuong', 'ghep-lich']).default('ghep-the'),
+    sport: z.string().default('group-x'),
+    venueName: z.string().default(''),
+    area: z.string().default('Hà Nội'),
+    durationOrRemaining: z.string().default(''),
+    priceShare: z.string().default('Thỏa thuận'),
+    scheduleNote: z.string().optional().default(''),
+    contactName: z.string().default('Thành viên Kli'),
+    contactPhone: z.string().optional().default(''),
+    status: z.enum(['open', 'pending', 'closed']).default('open'),
+    postedDate: z.coerce.date(),
+    isVerified: z.boolean().default(true),
+  }),
+});
+
+export const collections = { posts, locations, exchange };

@@ -18,5 +18,15 @@ export default defineMarkdocConfig({
         style: { type: String, default: 'primary' },
       },
     },
+    votePoll: {
+      render: component('./src/components/VotePoll.astro'),
+      attributes: {
+        pollId: { type: String },
+        title: { type: String },
+        subtitle: { type: String },
+        category: { type: String },
+        options: { type: String },
+      },
+    },
   },
 });
