@@ -57,8 +57,12 @@
 - **Kênh cộng đồng kết nối hội viên:** Nhóm Zalo & Facebook Group của Cộng đồng Thể thao Kli (cấu hình động trong `brandSettings`).
 
 ### 1.6. HOW — Cách thức vận hành & Cơ chế kỹ thuật
-1. **Luồng xuất bản nội dung (Build-time SSG):**
-   `Biên tập viên sửa/tạo bài trên /keystatic` ➔ `Keystatic Cloud commit vào GitHub main` ➔ `Vercel tự động chạy astro build (30–60 giây)` ➔ `Xuất bản HTML tĩnh + tài nguyên hash ra Edge CDN`.
+1. **Luồng xuất bản nội dung (Build-time SSG — Static Site Generation):**
+   `Biên tập viên sửa/tạo bài trên /keystatic` ➔ `Keystatic Cloud commit vào GitHub main` ➔ `Vercel tự động chạy astro build lại toàn bộ nhánh main (30–60 giây)` ➔ `Xuất bản HTML tĩnh + tài nguyên hash ra Edge CDN`.
+   - **Mục đích & Ý nghĩa đối với PO/PM (Cần hiểu đúng khi vận hành):**
+     1. **Đồng bộ toàn trang không cần Database (Chi phí 0 VNĐ):** Vì web không thuê máy chủ SQL, mọi liên kết (Trang chủ Top 3 ghim, trang `/bai-viet`, bộ lọc, tags) được biên dịch lại cùng lúc thành các trang HTML tĩnh hoàn chỉnh nên tải tức thì và chịu được lượng truy cập cực lớn mà không sập server.
+     2. **An toàn tuyệt đối cho bản đang chạy (Atomic Deployment):** Khi có bất kỳ 1 bài viết bị lỗi (ví dụ thiếu file ảnh ở `47ff41f`), Vercel sẽ **chặn bản build lỗi và giữ nguyên bản build thành công gần nhất (`a5e057a`)** đang chạy ngoài thực tế. Người dùng cuối không bao giờ thấy web bị sập hoặc trắng trang — nhưng đồng thời các bản sửa tiếp theo trên `main` cũng chưa thể lên sóng cho tới khi file lỗi đó được xử lý xong.
+     3. **Bảo mật cao:** Không có cổng cơ sở dữ liệu mở ra ngoài để bị tấn công đánh cắp dữ liệu.
 2. **Kiểm soát bộ nhớ đệm (Cache Strategy):**
    Áp dụng chính sách phân biệt rõ giữa **HTML** (`public, max-age=0, must-revalidate` để kiểm tra bản mới ngay sau deploy) và **Static Assets có hash** (`/_astro/*` dùng `public, max-age=31536000, immutable` để giữ tốc độ tối đa), kết hợp kiểm tra `Response Headers` thực tế sau deploy.
 
@@ -147,3 +151,16 @@ Dựa trên nguồn mới trên NotebookLM (`Content Writting - Giáo viên và 
 2. **Chuyên mục mới `/tim-kiem-chuyen-nhuong` (`src/pages/tim-kiem-chuyen-nhuong.astro` & Collection `exchangePosts`):**
    - Cho phép người dùng tìm kiếm, lọc theo loại nhu cầu (*Ghép thẻ Kèm Cặp*, *Chuyển nhượng thẻ*, *Ghép lịch/sân*), và bấm **"➕ Đăng Tin Mới"** để sinh mẫu tin chuẩn 5W1H (1-click copy & mở nhóm Zalo BQT duyệt đăng).
    - Quản trị hoàn toàn bằng CMS Keystatic (`src/content/exchange/*.json`) với 3 tin mẫu minh bạch khởi tạo sẵn.
+
+---
+
+## PHẦN 6: KIỂM TOÁN HỆ THỐNG & SỬA LỖI BUILD NGÀY 06/12/2026
+
+1. **Nguyên nhân vì sao 7 commit (`47ff41f` ➔ `62799e6`) lỗi & web chưa cập nhật sửa đổi của Biên tập viên:**
+   - Bản build xanh cuối cùng trên web thực tế (`https://congdongthethaokli.vercel.app/bai-viet`) đang dừng ở `a5e057a` (`02:48 sáng 05/12`, có 6 bài viết).
+   - Tại commit `47ff41f` (`03:03 sáng 05/12`), Biên tập viên chèn ảnh `Communications Sport thumbnail SEO (2).jpg` vào **giữa thân bài** số 1 (`huan-luyen-vien-body-combat-va-nhung-lop-day-luon-chay-slot-sau-ngay-california-dong-cua.mdoc`). Vì `keystatic.config.ts` thiếu cấu hình `images` cho `fields.document`, đường dẫn ảnh tương đối bị lỗi (`![](Communications%20Sport%20thumbnail%20SEO%20\(2\).jpg)`).
+   - Dù buổi chiều `05/12` Biên tập viên có 4 lần lưu mới (`6add36e`–`62799e6`), các lần sửa đó nằm ở bài `cong-dong-one-movement-and...` nên **dòng ảnh lỗi trong bài số 1 trên `main` vẫn còn nguyên**, khiến mọi build đều sập (`0/4`) và Vercel tự động giữ nguyên bản cũ `a5e057a`.
+2. **Khắc phục triệt để từ Em Phong - DEV:**
+   - Đã bổ sung `images: { directory: 'public/images/posts/content', publicPath: '/images/posts/content/' }` vào `fields.document` trong `keystatic.config.ts` để Biên tập viên kéo thả ảnh vào giữa thân bài thoải mái mà không gặp lỗi build.
+3. **Kiểm toán minh bạch từ Chị Đông (Các điểm cần PO/PM chốt):**
+   - Mọi bài viết do AI/Anh Trô soạn thảo mới từ nay bắt buộc để **`status: draft`** chờ PO/PM duyệt, **không tự ý `published`**, không tự điền `venueReview` giả định khi không phải bài review CLB, và **rà soát 3 tin mẫu `src/content/exchange/*.json`** (ẩn/chuyển `closed` hoặc thay bằng tin thật) để giữ cam kết minh bạch tuyệt đối.

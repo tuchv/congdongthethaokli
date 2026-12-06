@@ -40,13 +40,17 @@ Tài liệu kỹ năng này tuân thủ chuẩn **2C**:
    - **Số điện thoại (`phone` / `hotline`):** Không để ký tự `@` đầu số (ví dụ sửa `@908866393` ➔ `0908866393`) để thẻ `tel:` quay số được trên di động.
 
 ### 2.2. Quy chuẩn Bài viết, Vote Tương Tác & Hộp Đánh Giá (`posts` + `venueReview`)
-1. **Trạng thái xuất bản:** Soạn nháp để `Draft`; chỉ chuyển sang `Published` sau khi đã kiểm tra chính tả, ngày đăng và ảnh bìa (`coverImage`).
-2. **Ghim trang chủ:** Bật checkbox `isFeatured` và chọn vị trí `1`, `2`, `3` để bài viết được ưu tiên lên Top 3 trang chủ.
-3. **Bài viết Review & Chuyên đề bộ môn:** Bật `isReviewPost` (nếu là bài chấm điểm CLB), điền đủ điểm tổng thể, danh hiệu xếp hạng, 4 điểm tiêu chí thang 10, Ưu điểm, Lưu ý và Kết luận. Khi trích dẫn số liệu đối tác hoặc kiến thức fitness, luôn ghi rõ mốc thời gian và dẫn nguồn uy tín tại Việt Nam (`VnExpress`, `ELLE Man`, `Tiền Phong`, `Elite Fitness`, `CITIGYM`, `Les Mills Asia Pacific`...).
-4. **Khối Vote trong thân bài (`votePoll`):** Biên tập viên có thể chèn khối `Khối Bình Chọn Yêu Thích` ngay giữa thân bài trên Keystatic (khai báo `pollId` duy nhất không dấu và danh sách `options` cách nhau bằng dấu phẩy) để người đọc bình chọn bộ môn/HLV yêu thích. Kết hợp tự động với nút **Like / Dislike** và nút CTA dẫn sang `/tim-kiem-chuyen-nhuong` ở cuối mỗi bài viết.
+1. **Nguyên tắc kiểm duyệt & minh bạch tuyệt đối:**
+   - Mọi bài viết mới do AI hoặc Content soạn trước khi được PO/PM ký duyệt **BẮT BUỘC đặt `status: draft`** (tuyệt đối không tự ý đặt `published` hoặc tự ghi đè `featuredPosition` trang chủ).
+   - Nếu không phải bài Review chấm điểm phòng tập (`isReviewPost: false`), **không tự điền dữ liệu giả định** vào các trường `pros`, `cons`, `verdict`.
+2. **Ảnh chèn giữa thân bài (`fields.document`):** Trong `keystatic.config.ts`, `fields.document` phải luôn cấu hình `images: { directory: 'public/images/posts/content', publicPath: '/images/posts/content/' }` để Biên tập viên chèn ảnh trực tiếp vào giữa thân bài mà không gây lỗi đường dẫn tương đối trên Astro. Tên file ảnh upload nên đặt không dấu, không khoảng trắng, không ngoặc đơn `()`.
+3. **Ghim trang chủ:** Bật checkbox `isFeatured` và chọn vị trí `1`, `2`, `3` (chỉ sau khi PO/PM duyệt) để bài viết được ưu tiên lên Top 3 trang chủ.
+4. **Bài viết Review & Chuyên đề bộ môn:** Bật `isReviewPost` (nếu là bài chấm điểm CLB), điền đủ điểm tổng thể, danh hiệu xếp hạng, 4 điểm tiêu chí thang 10, Ưu điểm, Lưu ý và Kết luận. Khi trích dẫn số liệu đối tác hoặc kiến thức fitness, luôn ghi rõ mốc thời gian và dẫn nguồn uy tín tại Việt Nam (`VnExpress`, `ELLE Man`, `Tiền Phong`, `Elite Fitness`, `CITIGYM`, `Les Mills Asia Pacific`...).
+5. **Khối Vote trong thân bài (`votePoll`):** Biên tập viên có thể chèn khối `Khối Bình Chọn Yêu Thích` ngay giữa thân bài trên Keystatic (khai báo `pollId` duy nhất không dấu và danh sách `options` cách nhau bằng dấu phẩy) để người đọc bình chọn bộ môn/HLV yêu thích. Kết hợp tự động với nút **Like / Dislike** và nút CTA dẫn sang `/tim-kiem-chuyen-nhuong` ở cuối mỗi bài viết.
 
 ### 2.3. Quy chuẩn Chuyên mục Tìm Kiếm & Chuyển Nhượng (`exchangePosts`)
 - Quản lý tại mục **`Tìm Kiếm & Chuyển Nhượng`** trên `/keystatic` (lưu tại `src/content/exchange/*.json`).
+- **Tuyệt đối không tạo tin mẫu giả định gắn nhãn `isVerified: true` (`Đã duyệt`) hoặc `open` (`Đang mở`)** khi chưa có người thật gửi nhu cầu hoặc chưa được PO/PM phê duyệt.
 - **Nguyên tắc minh bạch bắt buộc (5W1H):** Tin ghép Gói Kèm Cặp hoặc chuyển nhượng thẻ phải ghi rõ: *Tên CLB, Khu vực, Số buổi/Thời hạn còn lại, Đơn giá chia sẻ/chuyển đổi, Điều kiện check-in*. Nếu chưa công khai SĐT người đăng, để trống `contactPhone` để tự động hiển thị nút `Chi tiết xem tại nhóm tập`.
 
 ### 2.4. Quản trị Thông tin Thương hiệu (`brandSettings`)

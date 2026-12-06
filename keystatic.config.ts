@@ -190,6 +190,10 @@ export default config({
           dividers: true,
           links: true,
           tables: true,
+          images: {
+            directory: 'public/images/posts/content',
+            publicPath: '/images/posts/content/',
+          },
           componentBlocks: {
             callout: component({
               label: 'Hộp Lưu Ý / Thông Báo (Callout Box)',
