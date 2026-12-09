@@ -48,10 +48,10 @@ Tài liệu kỹ năng này tuân thủ chuẩn **2C**:
 4. **Bài viết Review & Chuyên đề bộ môn:** Bật `isReviewPost` (nếu là bài chấm điểm CLB), điền đủ điểm tổng thể, danh hiệu xếp hạng, 4 điểm tiêu chí thang 10, Ưu điểm, Lưu ý và Kết luận. Khi trích dẫn số liệu đối tác hoặc kiến thức fitness, luôn ghi rõ mốc thời gian và dẫn nguồn uy tín tại Việt Nam (`VnExpress`, `ELLE Man`, `Tiền Phong`, `Elite Fitness`, `CITIGYM`, `Les Mills Asia Pacific`...).
 5. **Khối Vote trong thân bài (`votePoll`):** Biên tập viên có thể chèn khối `Khối Bình Chọn Yêu Thích` ngay giữa thân bài trên Keystatic (khai báo `pollId` duy nhất không dấu và danh sách `options` cách nhau bằng dấu phẩy) để người đọc bình chọn bộ môn/HLV yêu thích. Kết hợp tự động với nút **Like / Dislike** và nút CTA dẫn sang `/tim-kiem-chuyen-nhuong` ở cuối mỗi bài viết.
 
-### 2.3. Quy chuẩn Chuyên mục Tìm Kiếm & Chuyển Nhượng (`exchangePosts`)
-- Quản lý tại mục **`Tìm Kiếm & Chuyển Nhượng`** trên `/keystatic` (lưu tại `src/content/exchange/*.json`).
-- **Tuyệt đối không tạo tin mẫu giả định gắn nhãn `isVerified: true` (`Đã duyệt`) hoặc `open` (`Đang mở`)** khi chưa có người thật gửi nhu cầu hoặc chưa được PO/PM phê duyệt.
-- **Nguyên tắc minh bạch bắt buộc (5W1H):** Tin ghép Gói Kèm Cặp hoặc chuyển nhượng thẻ phải ghi rõ: *Tên CLB, Khu vực, Số buổi/Thời hạn còn lại, Đơn giá chia sẻ/chuyển đổi, Điều kiện check-in*. Nếu chưa công khai SĐT người đăng, để trống `contactPhone` để tự động hiển thị nút `Chi tiết xem tại nhóm tập`.
+### 2.3. Quy chuẩn Chuyên mục Tìm Kiếm & Chuyển Nhượng (`exchangePosts` — Mini-project "Chuyển nhượng Kli")
+- Quản lý tại mục **`Tìm Kiếm & Chuyển Nhượng`** trên `/keystatic` (lưu tại `src/content/exchange/*.json`). Quy trình phối hợp chi tiết giữa Ban Biên Tập – CSKH – Admin – DEV được đóng gói riêng tại skill **`kli-exchange-ops`** (`.agents/skills/kli-exchange-ops/SKILL.md`) và File Master `docs/Master_Mini_Project_Chuyen_Nhuong_Kli.md`.
+- **Bảo mật & Hiển thị (Cập nhật 09/12/2026):** Áp dụng hộp **“Cam kết và Tiếp tục”** (Slide 05) ở bước đăng nhập Bên Bán/Bên Mua; thẻ tin công khai chỉ hiển thị gói tập/nhu cầu, tên hiển thị và ảnh đại diện khi được cho phép — **ẩn mặc định SĐT**, chỉ mở khi Bên Mua bấm nút **"Mua"**.
+- **Nguyên tắc minh bạch & Lưu Data:** Nút **`Hoàn thành`** lưu dữ liệu về Google Sheet CSKH trước khi mở khóa nút **`Đăng ngay tin vào nhóm cộng đồng`**; áp dụng quy tắc hiển thị **20 ngày** và tuyệt đối không ghi lộ SĐT vào tiêu đề hoặc phần ghi chú mô tả.
 
 ### 2.4. Quản trị Thông tin Thương hiệu (`brandSettings`)
 - Mọi nội dung hiển thị công khai (Hotline, Link Zalo, Link Facebook, Nhãn nút khi thiếu SĐT, 4 chỉ số thống kê, Khối Sứ mệnh, Banner CTA, Văn bản Miễn trừ trách nhiệm) **chỉ chỉnh sửa tại mục `Cấu Hình Chung Thương Hiệu` trên `/keystatic`**. Tuyệt đối không sửa cứng trong code.

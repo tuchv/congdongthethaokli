@@ -412,11 +412,38 @@ export default config({
           multiline: true,
         }),
         contactName: fields.text({
-          label: 'Tên thành viên đăng tin',
+          label: 'Tên hiển thị thành viên (Họ tên hoặc viết tắt, vd: HT, HZ, JJ)',
           defaultValue: 'Thành viên Kli',
         }),
         contactPhone: fields.text({
-          label: 'SĐT / Zalo liên hệ (Để trống nếu dùng nút Chi tiết xem tại nhóm tập)',
+          label: 'SĐT / Zalo liên hệ (ẨN mặc định trên web — Chỉ mở khi Bên Mua bấm "Mua")',
+          description: 'Theo quy chuẩn Mini-project Chuyển nhượng Kli, không ghi SĐT vào tiêu đề hay ghi chú mô tả.',
+        }),
+        role: fields.select({
+          label: 'Vai trò người đăng tin',
+          options: [
+            { label: '🏷️ Bên Bán / Nhượng / Ghép thẻ', value: 'seller' },
+            { label: '🛒 Bên Mua / Đang tìm thẻ', value: 'buyer' },
+          ],
+          defaultValue: 'seller',
+        }),
+        avatarImage: fields.image({
+          label: 'Ảnh đại diện phòng tập / cá nhân (Tùy chọn)',
+          directory: 'public/images/exchange',
+          publicPath: '/images/exchange/',
+          description: 'Chỉ hiển thị công khai khi người dùng cho phép ở ô bên dưới.',
+        }),
+        allowDisplayAvatar: fields.checkbox({
+          label: '🖼️ Người dùng cho phép hiển thị ảnh đại diện (phòng tập / cá nhân) trong tin',
+          defaultValue: true,
+        }),
+        displayDays: fields.integer({
+          label: 'Chu kỳ thông báo hiển thị (Ngày — Mặc định 20 ngày)',
+          defaultValue: 20,
+        }),
+        consentAccepted: fields.checkbox({
+          label: '📜 Đã xác nhận "Cam kết và Tiếp tục" xử lý dữ liệu cá nhân (Slide 05 - 09/12/2026)',
+          defaultValue: true,
         }),
         status: fields.select({
           label: 'Trạng thái tin đăng',
@@ -466,6 +493,10 @@ export default config({
         hotline: fields.text({ label: 'Hotline hỗ trợ cộng đồng', defaultValue: '0988.123.456' }),
         zaloGroup: fields.text({ label: 'Đường link nhóm Zalo chính thức', defaultValue: 'https://zalo.me/g/klisports' }),
         fbGroup: fields.text({ label: 'Đường link nhóm Facebook chính thức', defaultValue: 'https://facebook.com/groups/congdongthethaokli' }),
+        exchangeWebhookUrl: fields.text({
+          label: 'Link Google Apps Script Webhook đổ Data CSKH (Mini-project Chuyển nhượng)',
+          description: 'Dán URL Web App từ Google Sheets Apps Script để tự động lưu hồ sơ Bên Bán & Bên Mua.',
+        }),
         noPhoneButtonText: fields.text({
           label: 'Nhãn nút khi địa điểm chưa có SĐT',
           defaultValue: 'Chi tiết xem tại nhóm tập',

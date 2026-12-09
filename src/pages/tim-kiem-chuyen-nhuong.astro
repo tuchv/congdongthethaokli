@@ -6,81 +6,128 @@ import brand from '../content/settings/brand.json';
 const rawItems = await getCollection('exchange');
 
 const needTypeLabels: Record<string, string> = {
-  'ghep-the': '🤝 Tìm bạn ghép thẻ / Kèm cặp',
-  'chuyen-nhuong': '🔄 Chuyển nhượng thẻ tập',
-  'ghep-lich': '📅 Tìm bạn ghép lịch / Sân',
+  'ghep-the': '🤝 Ghép thẻ / Kèm cặp',
+  'chuyen-nhuong': '🔄 Chuyển nhượng thẻ',
+  'ghep-lich': '📅 Ghép lịch / Sân',
+};
+
+const roleLabels: Record<string, { label: string; cls: string }> = {
+  seller: { label: '🏷️ Bên Bán', cls: 'role-seller' },
+  buyer: { label: '🛒 Bên Mua', cls: 'role-buyer' },
 };
 
 const statusLabels: Record<string, { label: string; cls: string }> = {
-  'open': { label: '🟢 Đang mở tìm ghép', cls: 'st-open' },
-  'pending': { label: '🟡 Đang trao đổi', cls: 'st-pending' },
-  'closed': { label: '⚪ Đã hoàn tất', cls: 'st-closed' },
+  open: { label: '🟢 Đang mở', cls: 'st-open' },
+  pending: { label: '🟡 Đang trao đổi', cls: 'st-pending' },
+  closed: { label: '⚪ Đã hoàn tất', cls: 'st-closed' },
 };
 
 const sportLabels: Record<string, string> = {
   'group-x': '💃 Group X / LesMills',
-  'gym': '🏋️ Gym & Fitness',
-  'yoga': '🧘 Yoga & Pilates',
-  'indoor': '🏸 Cầu lông / Pickleball / Bơi',
-  'outdoor': '🎾 Ngoài trời',
+  gym: '🏋️ Gym & Fitness',
+  yoga: '🧘 Yoga & Pilates',
+  indoor: '🏸 Cầu lông / Pickleball / Bơi',
+  outdoor: '🎾 Ngoài trời',
 };
 
+function getInitials(name: string): string {
+  const clean = (name || 'KL').trim();
+  if (!clean) return 'KL';
+  const parts = clean.split(/\s+/);
+  if (parts.length === 1) return clean.slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
 const items = rawItems
-  .map(entry => ({
-    id: entry.id.replace(/\.json$/, ''),
-    ...entry.data,
-    postedDateStr: new Date(entry.data.postedDate).toLocaleDateString('vi-VN'),
-  }))
+  .map(entry => {
+    const d = entry.data;
+    return {
+      id: entry.id.replace(/\.json$/, ''),
+      title: d.title,
+      needType: d.needType,
+      sport: d.sport,
+      venueName: d.venueName,
+      area: d.area,
+      durationOrRemaining: d.durationOrRemaining,
+      priceShare: d.priceShare,
+      scheduleNote: d.scheduleNote || '',
+      contactName: d.contactName || 'Thành viên Kli',
+      contactPhone: d.contactPhone || '',
+      role: d.role || 'seller',
+      avatarImage: d.avatarImage || '',
+      allowDisplayAvatar: d.allowDisplayAvatar ?? true,
+      displayDays: d.displayDays ?? 20,
+      consentAccepted: d.consentAccepted ?? true,
+      status: d.status || 'open',
+      postedDate: d.postedDate,
+      postedDateStr: new Date(d.postedDate).toLocaleDateString('vi-VN'),
+      isVerified: d.isVerified ?? true,
+      initials: getInitials(d.contactName || 'KL'),
+    };
+  })
   .sort((a, b) => {
-    const rank = { open: 0, pending: 1, closed: 2 };
+    const rank: Record<string, number> = { open: 0, pending: 1, closed: 2 };
     const statusDiff = (rank[a.status] ?? 9) - (rank[b.status] ?? 9);
     if (statusDiff !== 0) return statusDiff;
     return new Date(b.postedDate).getTime() - new Date(a.postedDate).getTime();
   });
 
 const zaloUrl = brand.zaloGroup || 'https://zalo.me/g/d8pceymx51f7n3tz8gyf';
+const rawHotline = (brand.hotline || '0908866393').replace(/^@/, '0').trim();
+const adminHotlineDisplay = rawHotline;
+const adminHotlineHref = rawHotline.replace(/[^0-9+]/g, '');
 const noPhoneBtnText = brand.noPhoneButtonText || 'Chi tiết xem tại nhóm tập';
+const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || '';
 ---
 
 <Layout
-  title={`Tìm Kiếm & Chuyển Nhượng Thẻ Tập | ${brand.brandName}`}
-  description="Không gian kết nối tìm bạn ghép thẻ Kèm Cặp ngắn hạn, chuyển nhượng thẻ tập minh bạch và ghép lịch tập luyện trong Cộng đồng Thể thao Kli."
+  title={`Chuyển Nhượng & Ghép Thẻ Kli | ${brand.brandName}`}
+  description="Mini-project Chuyển nhượng Kli: Tìm bạn ghép Gói Kèm Cặp ngắn hạn, chuyển nhượng thẻ tập minh bạch, bảo mật SĐT mặc định và lưu vết 2 chiều Bên Bán - Bên Mua."
 >
   <main class="exchange-page">
     <div class="container">
 
       <!-- HEADER -->
       <header class="exchange-header">
-        <span class="ex-badge">🤝 KẾT NỐI MINH BẠCH • CỘNG ĐỒNG KLI</span>
+        <span class="ex-badge">🤝 MINI-PROJECT CHUYỂN NHƯỢNG KLI • BẢO MẬT &amp; MINH BẠCH</span>
         <h1 class="ex-title">TÌM KIẾM - GHÉP THẺ - CHUYỂN NHƯỢNG</h1>
         <p class="ex-subtitle">
-          Không gian chia sẻ thông tin tập luyện, tìm bạn ghép nhóm sử dụng <strong>Gói Kèm Cặp ngắn hạn</strong> hoặc <strong>chuyển nhượng thẻ tập</strong> rõ ràng — minh bạch — không qua trung gian ẩn phí.
+          Kết nối <strong>Bên Bán</strong> (nhượng thẻ / chia sẻ Gói Kèm Cặp ngắn hạn) và <strong>Bên Mua</strong> minh bạch — <strong>ẩn SĐT công khai mặc định</strong>, chỉ mở thẻ SĐT khi Bên Mua bấm <strong>"Mua"</strong> và hoàn tất xác thực lưu vết.
         </p>
 
         <div class="ex-top-actions">
           <button type="button" class="btn-create-listing" id="btnOpenPostModal">
             <span>➕ Đăng Tin Ghép Thẻ / Chuyển Nhượng</span>
           </button>
+          <button type="button" class="btn-auth-trigger" id="btnOpenAuthModal">
+            <span>🔐 Đăng Nhập (Bên Mua / Bên Bán)</span>
+          </button>
           <a href={zaloUrl} target="_blank" rel="noopener noreferrer" class="btn-zalo-exchange">
-            <span>💬 Vào Nhóm Zalo Xác Minh Nhanh</span>
+            <span>💬 Nhóm Cộng Đồng Zalo Kli</span>
           </a>
+        </div>
+
+        <!-- THANH TRẠNG THÁI TÀI KHOẢN -->
+        <div class="auth-status-strip" id="authStatusStrip" style="display:none;">
+          <span id="authStatusText"></span>
+          <button type="button" class="btn-logout-mini" id="btnLogoutMini">Đăng xuất</button>
         </div>
       </header>
 
-      <!-- SAFETY & TRANSPARENCY RULES -->
+      <!-- NGUYÊN TẮC BẢO MẬT & GHÉP NỐI 20 NGÀY -->
       <section class="safety-box">
-        <div class="safety-title">🛡️ NGUYÊN TẮC MINH BẠCH KHI GHÉP THẺ & CHUYỂN NHƯỢNG</div>
+        <div class="safety-title">🛡️ NGUYÊN TẮC VẬN HÀNH MINI-PROJECT "CHUYỂN NHƯỢNG KLI"</div>
         <div class="safety-grid">
-          <div class="safety-item"><strong>1. Rõ thời hạn & đơn giá:</strong> Ghi rõ số buổi còn lại, hạn sử dụng, đơn giá chia sẻ và hình thức check-in thực tế.</div>
-          <div class="safety-item"><strong>2. Đối chiếu tại quầy CLB:</strong> Luôn kiểm tra quyền lợi chia sẻ/chuyển nhượng trực tiếp với lễ tân phòng tập trước khi thanh toán.</div>
-          <div class="safety-item"><strong>3. Kiểm duyệt bởi BQT Kli:</strong> Mọi tin đăng được chuẩn hóa qua Keystatic CMS để bảo vệ hội viên trước tin ảo hoặc spam.</div>
+          <div class="safety-item"><strong>1. Bảo mật hiển thị:</strong> Website chỉ hiển thị thông tin gói tập/nhu cầu, tên hiển thị và ảnh đại diện được người dùng cho phép — <strong>ẩn SĐT mặc định</strong>.</div>
+          <div class="safety-item"><strong>2. Chu kỳ 20 ngày &amp; Mở SĐT:</strong> Tin bán hiển thị 20 ngày (tiếp tục tồn tại nếu chưa đóng lệnh). Bên Mua thấy phù hợp chủ động bấm <strong>"Mua"</strong> để mở thẻ SĐT kết nối.</div>
+          <div class="safety-item"><strong>3. Nguyên tắc "3 Không":</strong> Kli không thu tiền/giữ cọc, không đứng tên hộ — hai bên luôn đối chiếu trực tiếp tại quầy lễ tân CLB trước khi thanh toán.</div>
         </div>
       </section>
 
-      <!-- FILTER BAR -->
+      <!-- BỘ LỌC NHANH (THAM KHẢO JOBQUANHTA.VN) -->
       <section class="ex-filter-panel">
         <div class="ex-search-row">
-          <input type="text" id="exKeywordInput" class="ex-input" placeholder="Tìm theo tên CLB (vd: GX Nguyễn Thị Định, Nova), khu vực, bộ môn..." />
+          <input type="text" id="exKeywordInput" class="ex-input" placeholder="Tìm theo CLB (vd: GX Studio Nguyễn Thị Định, Elite, Nova), khu vực, bộ môn..." />
           <label class="ex-checkbox-wrap">
             <input type="checkbox" id="exOnlyOpen" checked />
             <span>Chỉ hiện tin đang mở</span>
@@ -88,50 +135,73 @@ const noPhoneBtnText = brand.noPhoneButtonText || 'Chi tiết xem tại nhóm t�
         </div>
 
         <div class="ex-pills" id="exPills">
-          <button type="button" class="ex-pill active" data-type="all">🔥 Tất cả ({items.length})</button>
+          <button type="button" class="ex-pill active" data-type="all">🔥 Tất cả (<span id="countAllPill">{items.length}</span>)</button>
           <button type="button" class="ex-pill" data-type="ghep-the">🤝 Ghép thẻ Kèm Cặp</button>
           <button type="button" class="ex-pill" data-type="chuyen-nhuong">🔄 Chuyển nhượng thẻ</button>
           <button type="button" class="ex-pill" data-type="ghep-lich">📅 Ghép lịch / Sân</button>
         </div>
       </section>
 
-      <!-- LISTINGS COUNT -->
-      <div class="ex-count-bar">
+      <!-- THANH ĐẾM KẾT QUẢ -->
+      <div class="ex-count-bar" id="exBoardAnchor">
         <span id="exResultsCount">Đang hiển thị {items.filter(i => i.status !== 'closed').length} tin phù hợp</span>
+        <span class="ex-count-hint">💡 Bấm nút <strong>"🛒 Mua / Mở SĐT"</strong> trên tin phù hợp để xem số điện thoại liên hệ trực tiếp</span>
       </div>
 
-      <!-- LISTINGS GRID -->
+      <!-- BẢNG TIN KIỂU THẺ GỌN SẠCH (THAM KHẢO JOBQUANHTA.VN/VIEC-LAM/) -->
       <div class="ex-grid" id="exGrid">
         {items.map(item => {
           const st = statusLabels[item.status] || statusLabels['open'];
+          const rl = roleLabels[item.role] || roleLabels['seller'];
+          const showImg = item.allowDisplayAvatar && Boolean(item.avatarImage);
           return (
-            <article class="ex-card">
-              <div class="ex-card-top">
-                <span class="ex-type-tag">{needTypeLabels[item.needType] || item.needType}</span>
-                <span class={`ex-status-tag ${st.cls}`}>{st.label}</span>
+            <article class="jq-card" data-card-id={item.id}>
+              <div class="jq-card-head">
+                <div class="jq-avatar-box">
+                  {showImg ? (
+                    <img src={item.avatarImage} alt={item.venueName} loading="lazy" />
+                  ) : (
+                    <span class="jq-avatar-initials">{item.initials}</span>
+                  )}
+                </div>
+                <div class="jq-head-info">
+                  <div class="jq-badges-row">
+                    <span class={`jq-role-pill ${rl.cls}`}>{rl.label}</span>
+                    <span class="jq-type-pill">{needTypeLabels[item.needType] || item.needType}</span>
+                    <span class={`jq-status-pill ${st.cls}`}>{st.label}</span>
+                  </div>
+                  <h2 class="jq-title">{item.title}</h2>
+                  <div class="jq-subline">{item.venueName} &bull; {sportLabels[item.sport] || item.sport}</div>
+                </div>
               </div>
 
-              <h2 class="ex-card-title">{item.title}</h2>
+              <div class="jq-highlight-strip">
+                <div class="jq-price-main">💰 {item.priceShare}</div>
+                <div class="jq-duration-chip">⏳ {item.durationOrRemaining}</div>
+              </div>
 
-              <div class="ex-meta-rows">
-                <div><strong>🏋️ Cơ sở:</strong> {item.venueName}</div>
-                <div><strong>📍 Khu vực:</strong> {item.area} &bull; {sportLabels[item.sport] || item.sport}</div>
-                <div><strong>⏳ Thời hạn / Số buổi:</strong> {item.durationOrRemaining}</div>
-                <div class="ex-price-line"><strong>💰 Chi phí chia sẻ:</strong> <span>{item.priceShare}</span></div>
+              <div class="jq-tags-line">
+                <span>📍 {item.area}</span>
+                <span>&bull;</span>
+                <span>🗓️ Hiển thị {item.displayDays} ngày</span>
+                <span>&bull;</span>
+                <span>{item.isVerified ? '✅ Đã rà soát' : '🕒 Chờ BQT duyệt'}</span>
               </div>
 
               {item.scheduleNote && (
-                <p class="ex-note-box">{item.scheduleNote}</p>
+                <p class="jq-note">{item.scheduleNote}</p>
               )}
 
-              <div class="ex-card-footer">
-                <div class="ex-poster">
-                  <span class="ex-poster-name">👤 {item.contactName}</span>
-                  <span class="ex-post-date">📅 {item.postedDateStr} {item.isVerified ? '• ✅ Đã duyệt' : ''}</span>
+              <div class="jq-footer">
+                <div class="jq-poster">
+                  <span class="jq-poster-name">👤 {item.contactName}</span>
+                  <span class="jq-post-date">Đăng ngày {item.postedDateStr} &bull; SĐT được bảo mật</span>
                 </div>
 
                 {item.contactPhone ? (
-                  <a href={`tel:${item.contactPhone}`} class="btn-ex-call">📞 Liên hệ: {item.contactPhone}</a>
+                  <button type="button" class="btn-buy-unlock" data-buy-id={item.id}>
+                    🛒 Mua / Mở SĐT
+                  </button>
                 ) : (
                   <a href={zaloUrl} target="_blank" rel="noopener noreferrer" class="btn-ex-group">{noPhoneBtnText}</a>
                 )}
@@ -144,21 +214,32 @@ const noPhoneBtnText = brand.noPhoneButtonText || 'Chi tiết xem tại nhóm t�
     </div>
   </main>
 
-  <!-- MODAL ĐĂNG TIN CHUẨN 5W1H -->
+  <!-- ==================== MODAL 1: TẠO TIN & LUỒNG "HOÀN THÀNH" LƯU DATA ==================== -->
   <div class="ex-modal-backdrop" id="exPostModal">
     <div class="ex-modal-card">
       <button type="button" class="btn-close-ex" id="btnCloseExModal">✕</button>
       <h3>➕ Tạo Tin Tìm Kiếm / Ghép Thẻ / Chuyển Nhượng</h3>
-      <p class="ex-modal-desc">Điền nhanh thông tin minh bạch bên dưới để tạo mẫu tin chuẩn và gửi trực tiếp lên nhóm Zalo BQT Kli duyệt đăng lên bảng tin (miễn phí 100%).</p>
+      <p class="ex-modal-desc">
+        Điền thông tin gói tập bên dưới và bấm <strong>"Hoàn thành"</strong> để hệ thống lưu hồ sơ CSKH. Sau khi hoàn thành, tin sẽ hiển thị ngay trên bảng tin (ẩn SĐT mặc định) và mở khóa nút đăng lên nhóm cộng đồng.
+      </p>
 
       <form id="exCreateForm" class="ex-form">
-        <div class="ex-form-group">
-          <label>Nhu cầu của bạn:</label>
-          <select id="fNeedType">
-            <option value="Tìm bạn ghép Gói Kèm Cặp ngắn hạn">🤝 Tìm bạn ghép thẻ / Gói Kèm Cặp ngắn hạn</option>
-            <option value="Chuyển nhượng thẻ tập">🔄 Chuyển nhượng thẻ tập</option>
-            <option value="Tìm bạn ghép lịch tập / ghép sân">📅 Tìm bạn ghép lịch tập / ghép sân</option>
-          </select>
+        <div class="ex-form-row">
+          <div class="ex-form-group">
+            <label>Vai trò của bạn:</label>
+            <select id="fRole">
+              <option value="seller">🏷️ Bên Bán (Có thẻ / Gói cần ghép, nhượng)</option>
+              <option value="buyer">🛒 Bên Mua (Đang tìm thẻ / buổi tập)</option>
+            </select>
+          </div>
+          <div class="ex-form-group">
+            <label>Nhu cầu của bạn:</label>
+            <select id="fNeedType">
+              <option value="ghep-the">🤝 Tìm bạn ghép Gói Kèm Cặp ngắn hạn</option>
+              <option value="chuyen-nhuong">🔄 Chuyển nhượng thẻ tập</option>
+              <option value="ghep-lich">📅 Tìm bạn ghép lịch tập / ghép sân</option>
+            </select>
+          </div>
         </div>
 
         <div class="ex-form-row">
@@ -168,79 +249,379 @@ const noPhoneBtnText = brand.noPhoneButtonText || 'Chi tiết xem tại nhóm t�
           </div>
           <div class="ex-form-group">
             <label>Khu vực:</label>
-            <input type="text" id="fArea" required placeholder="Vd: Cầu Giấy, Hà Nội" />
+            <input type="text" id="fArea" required placeholder="Vd: Yên Hòa" />
           </div>
         </div>
 
         <div class="ex-form-row">
           <div class="ex-form-group">
             <label>Thời hạn / Số buổi còn lại:</label>
-            <input type="text" id="fDuration" required placeholder="Vd: 60 ngày · 50 lớp (chia đôi 25 lớp)" />
+            <input type="text" id="fDuration" required placeholder="Vd: 08 buổi hoặc 12 tháng" />
           </div>
           <div class="ex-form-group">
             <label>Chi phí chia sẻ dự kiến:</label>
-            <input type="text" id="fPrice" required placeholder="Vd: ≈ 37.000đ/buổi (925k/người)" />
+            <input type="text" id="fPrice" required placeholder="Vd: 45.000đ / buổi LesMills" />
           </div>
         </div>
 
         <div class="ex-form-row">
           <div class="ex-form-group">
-            <label>Khung giờ mong muốn:</label>
-            <input type="text" id="fSchedule" placeholder="Vd: Tối T3-T5-CN lớp BodyCombat" />
+            <label>Khung giờ / Lưu ý mong muốn:</label>
+            <input type="text" id="fSchedule" placeholder="Vd: Linh hoạt" />
           </div>
           <div class="ex-form-group">
-            <label>Tên & SĐT/Zalo liên hệ:</label>
-            <input type="text" id="fContact" required placeholder="Vd: Minh Anh - 09xx.xxx.xxx" />
+            <label>Tên hiển thị (Họ tên hoặc viết tắt):</label>
+            <input type="text" id="fName" required placeholder="Vd: HT hoặc Minh Anh" />
           </div>
         </div>
 
-        <button type="submit" class="btn-submit-template">📋 Tạo & Copy Mẫu Tin Chuẩn</button>
+        <div class="ex-form-row">
+          <div class="ex-form-group">
+            <label>Số điện thoại / Zalo (Ẩn mặc định trên web):</label>
+            <input type="tel" id="fPhone" required placeholder="Vd: 0961575850" />
+          </div>
+          <div class="ex-form-group">
+            <label>Email (Để nhận xác thực &amp; thông báo):</label>
+            <input type="email" id="fEmail" placeholder="Vd: tenban@gmail.com" />
+          </div>
+        </div>
+
+        <label class="consent-check-inline">
+          <input type="checkbox" id="fAllowAvatar" checked />
+          <span>🖼️ Tôi cho phép hiển thị ảnh đại diện phòng tập / cá nhân kèm theo tin đăng này (SĐT vẫn được ẩn mặc định).</span>
+        </label>
+
+        <div class="rule-20days-notice">
+          ⏳ <strong>Thông báo quy tắc hiển thị (20 ngày):</strong> Thông tin hiển thị trong <strong>20 ngày</strong>, nếu bạn không đóng lệnh bán thì tin sẽ tiếp tục tồn tại.
+        </div>
+
+        <!-- HỘP CAM KẾT VÀ TIẾP TỤC (SLIDE 05 - BỔ SUNG 09/12/2026) -->
+        <div class="consent-slide05-box">
+          <div class="consent-slide05-title">📜 Cam kết và Tiếp tục (Xử lý dữ liệu cá nhân)</div>
+          <p>Tôi cho phép <strong>Cộng đồng thể thao Kli</strong> xử lý dữ liệu cá nhân mà tôi đã cung cấp khi đăng ký/đăng nhập tài khoản, cụ thể:</p>
+          <ul>
+            <li><strong>Các loại dữ liệu cá nhân được phép xử lý:</strong> Email; Tên; và số điện thoại (nếu tôi cung cấp).</li>
+            <li><strong>Mục đích của việc xử lý dữ liệu cá nhân:</strong> Để cá nhân hóa trải nghiệm người dùng; Để gửi email xác thực tài khoản.</li>
+          </ul>
+          <label class="consent-check-inline">
+            <input type="checkbox" id="fConsent" required checked />
+            <span>Tôi xác nhận và đồng ý với <strong>Điều khoản minh bạch</strong> và <strong>Chính sách người dùng</strong> của Cộng đồng thể thao Kli.</span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn-submit-complete" id="btnCompleteListing">
+          ✅ Hoàn Thành &amp; Lưu Thông Tin
+        </button>
       </form>
 
+      <!-- CHỈ MỞ SAU KHI BẤM "HOÀN THÀNH" -->
       <div id="exOutputWrap" class="ex-output-wrap" style="display:none;">
-        <label>Mẫu tin chuẩn đã sẵn sàng (Đã copy vào bộ nhớ tạm):</label>
+        <div class="complete-success-banner">
+          <div class="csb-title">🎉 Đã hoàn thành &amp; lưu hồ sơ CSKH thành công!</div>
+          <div class="csb-meta">Mã hồ sơ: <strong id="outTicketId">#KLI-BAN-...</strong> &bull; <span id="outSyncStatus">Đã ghi nhận Data &amp; hiển thị lên bảng tin</span></div>
+          <div class="csb-rule">⏳ Nhắc nhớ: <em>"Thông tin hiển thị trong 20 ngày, nếu bạn không đóng lệnh bán thì tin sẽ tiếp tục tồn tại."</em></div>
+        </div>
+
+        <label>Mẫu tin chuẩn đã sẵn sàng (Đã tự động copy vào bộ nhớ tạm):</label>
         <textarea id="exOutputText" rows="6" readonly></textarea>
-        <a href={zaloUrl} target="_blank" rel="noopener noreferrer" class="btn-open-zalo-send">
-          <span>💬 Mở Nhóm Zalo Kli & Dán Tin Ngay</span>
-        </a>
+
+        <div class="post-complete-actions">
+          <a href={zaloUrl} target="_blank" rel="noopener noreferrer" class="btn-open-zalo-send" id="btnPostCommunityGroup">
+            <span>📢 Đăng ngay tin vào nhóm cộng đồng</span>
+          </a>
+          <button type="button" class="btn-view-on-board" id="btnViewPostedCard">
+            👀 Xem tin vừa hiển thị trên bảng tin
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: ĐĂNG NHẬP BÊN MUA (GOOGLE) & BÊN BÁN (GOOGLE / SĐT ADMIN CẤP) ==================== -->
+  <div class="ex-modal-backdrop" id="exAuthModal">
+    <div class="ex-modal-card ex-modal-sm">
+      <button type="button" class="btn-close-ex" id="btnCloseAuthModal">✕</button>
+      <h3>🔐 Đăng Nhập / Xác Thực Thành Viên Kli</h3>
+      <p class="ex-modal-desc">Chọn vai trò của bạn để đăng nhập nhanh bằng tài khoản Google hoặc Số điện thoại do Admin Kli cấp quyền.</p>
+
+      <div class="auth-role-tabs">
+        <button type="button" class="auth-tab active" data-auth-role="buyer">🛒 Bên Mua (Google)</button>
+        <button type="button" class="auth-tab" data-auth-role="seller">🏷️ Bên Bán (Google / SĐT)</button>
+      </div>
+
+      <!-- TAB BÊN MUA -->
+      <form id="authBuyerForm" class="ex-form">
+        <div class="google-hint-box">
+          <span>🌐 Đăng ký / Đăng nhập nhanh bằng <strong>Tài khoản Google</strong> để mở khóa SĐT người bán và nhận lịch sử đối chiếu CSKH.</span>
+        </div>
+        <div class="ex-form-group">
+          <label>Email Google của bạn:</label>
+          <input type="email" id="authBuyerEmail" required placeholder="vd: nguyenvana@gmail.com" />
+        </div>
+        <div class="ex-form-row">
+          <div class="ex-form-group">
+            <label>Họ tên hiển thị:</label>
+            <input type="text" id="authBuyerName" required placeholder="Vd: Khánh Linh" />
+          </div>
+          <div class="ex-form-group">
+            <label>Số điện thoại / Zalo (Khuyến nghị):</label>
+            <input type="tel" id="authBuyerPhone" placeholder="Vd: 0909111221" />
+          </div>
+        </div>
+
+        <div class="consent-slide05-box">
+          <div class="consent-slide05-title">📜 Cam kết và Tiếp tục</div>
+          <p>Tôi cho phép Cộng đồng thể thao Kli xử lý dữ liệu cá nhân mà tôi đã cung cấp khi đăng ký/đăng nhập tài khoản, cụ thể:</p>
+          <ul>
+            <li>Các loại dữ liệu cá nhân được phép xử lý bao gồm: <strong>Email; Tên; và số điện thoại (nếu tôi cung cấp)</strong>.</li>
+            <li>Mục đích: <strong>Để cá nhân hóa trải nghiệm người dùng; Để gửi email xác thực tài khoản</strong>.</li>
+          </ul>
+          <label class="consent-check-inline">
+            <input type="checkbox" id="authBuyerConsent" required checked />
+            <span>Tôi cũng đồng ý với <strong>Điều khoản minh bạch</strong> và <strong>Chính sách người dùng</strong> của Cộng đồng thể thao Kli.</span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn-submit-complete">✅ Cam kết và Tiếp tục (Bên Mua)</button>
+      </form>
+
+      <!-- TAB BÊN BÁN (GOOGLE HOẶC SĐT ADMIN CẤP QUYỀN - THAM CHIẾU GROUPXSTUDIO) -->
+      <form id="authSellerForm" class="ex-form" style="display:none;">
+        <div class="seller-method-switch">
+          <label><input type="radio" name="sellerMethod" value="phone-admin" checked /> 📱 SĐT do Admin Kli cấp quyền</label>
+          <label><input type="radio" name="sellerMethod" value="google" /> 🌐 Tài khoản Google</label>
+        </div>
+
+        <div id="sellerPhoneFields">
+          <div class="gx-ref-hint">
+            Đăng nhập bằng <strong>Số điện thoại và mật khẩu</strong> do Admin Kli xác thực trực tiếp (tương tự mô hình đăng nhập phòng tập đơn giản, không cần OTP phức tạp).
+          </div>
+          <div class="ex-form-group">
+            <label>Số điện thoại đã xác thực với Admin:</label>
+            <input type="tel" id="authSellerPhone" placeholder="Số điện thoại (vd: 0961575850)" />
+          </div>
+          <div class="ex-form-group" style="margin-top:10px;">
+            <label>Mật khẩu / Mã cấp quyền từ Admin:</label>
+            <input type="password" id="authSellerPass" placeholder="Mật khẩu do Admin cấp" />
+          </div>
+          <div class="ex-form-group" style="margin-top:10px;">
+            <label>Tên hiển thị trên tin bán (Họ tên hoặc viết tắt):</label>
+            <input type="text" id="authSellerDisplayName" placeholder="Vd: HT" />
+          </div>
+          <p class="forgot-admin-note">
+            Chưa có tài khoản hoặc quên mật khẩu? Liên hệ Admin Kli để xác thực SĐT &amp; cấp quyền trực tiếp qua số <a href={`tel:${adminHotlineHref}`}>{adminHotlineDisplay}</a> hoặc <a href={zaloUrl} target="_blank" rel="noopener noreferrer">Nhóm Zalo Kli</a>.
+          </p>
+        </div>
+
+        <div id="sellerGoogleFields" style="display:none;">
+          <div class="ex-form-group">
+            <label>Email Google của Bên Bán:</label>
+            <input type="email" id="authSellerEmail" placeholder="vd: benban@gmail.com" />
+          </div>
+          <div class="ex-form-row" style="margin-top:10px;">
+            <div class="ex-form-group">
+              <label>Tên hiển thị:</label>
+              <input type="text" id="authSellerGName" placeholder="Vd: Minh Anh" />
+            </div>
+            <div class="ex-form-group">
+              <label>SĐT Zalo (Ẩn mặc định):</label>
+              <input type="tel" id="authSellerGPhone" placeholder="Vd: 0901222334" />
+            </div>
+          </div>
+        </div>
+
+        <div class="consent-slide05-box">
+          <div class="consent-slide05-title">📜 Cam kết và Tiếp tục</div>
+          <p>Tôi cho phép Cộng đồng thể thao Kli xử lý dữ liệu cá nhân mà tôi đã cung cấp khi đăng ký/đăng nhập tài khoản, cụ thể:</p>
+          <ul>
+            <li>Các loại dữ liệu cá nhân được phép xử lý bao gồm: <strong>Email; Tên; và số điện thoại (nếu tôi cung cấp)</strong>.</li>
+            <li>Mục đích: <strong>Để cá nhân hóa trải nghiệm người dùng; Để gửi email xác thực tài khoản</strong>.</li>
+          </ul>
+          <label class="consent-check-inline">
+            <input type="checkbox" id="authSellerConsent" required checked />
+            <span>Tôi cũng đồng ý với <strong>Điều khoản minh bạch</strong> và <strong>Chính sách người dùng</strong> của Cộng đồng thể thao Kli.</span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn-submit-complete">✅ Cam kết và Tiếp tục (Bên Bán)</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: BÊN MUA BẤM "MUA" ĐỂ MỞ THẺ SĐT NGƯỜI BÁN ==================== -->
+  <div class="ex-modal-backdrop" id="exBuyModal">
+    <div class="ex-modal-card ex-modal-sm">
+      <button type="button" class="btn-close-ex" id="btnCloseBuyModal">✕</button>
+      <h3>🛒 Xác Nhận Lệnh "Mua" &amp; Mở Thẻ SĐT Người Bán</h3>
+      <div id="buyTargetSummary" class="buy-target-summary"></div>
+
+      <form id="buyUnlockForm" class="ex-form">
+        <div class="ex-form-group">
+          <label>Họ tên Bên Mua:</label>
+          <input type="text" id="buyName" required placeholder="Vd: Khánh Linh" />
+        </div>
+        <div class="ex-form-row">
+          <div class="ex-form-group">
+            <label>Email Google:</label>
+            <input type="email" id="buyEmail" required placeholder="vd: khanhlinh@gmail.com" />
+          </div>
+          <div class="ex-form-group">
+            <label>SĐT / Zalo của bạn (CSKH lưu vết):</label>
+            <input type="tel" id="buyPhone" required placeholder="Vd: 0909111221" />
+          </div>
+        </div>
+
+        <div class="consent-slide05-box">
+          <div class="consent-slide05-title">📜 Cam kết và Tiếp tục</div>
+          <p>Tôi cho phép Cộng đồng thể thao Kli xử lý dữ liệu cá nhân (Email, Tên, Số điện thoại) để cá nhân hóa trải nghiệm, gửi email xác thực tài khoản và lưu vết kết nối CSKH. Tôi đồng ý đối chiếu trực tiếp tại quầy CLB trước khi thanh toán.</p>
+          <label class="consent-check-inline">
+            <input type="checkbox" id="buyConsent" required checked />
+            <span>Đồng ý Điều khoản minh bạch &amp; Chính sách người dùng của Cộng đồng thể thao Kli.</span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn-submit-complete">🔓 Xác Nhận "Mua" &amp; Mở Thẻ SĐT Người Bán</button>
+      </form>
+
+      <div id="buyUnlockedCard" class="buy-unlocked-card" style="display:none;">
+        <div class="unlocked-badge">🔓 ĐÃ MỞ KHÓA THẺ LIÊN HỆ NGƯỜI BÁN</div>
+        <div class="unlocked-seller-name" id="unlockedSellerName"></div>
+        <div class="unlocked-phone-big" id="unlockedSellerPhone"></div>
+        <div class="unlocked-ticket" id="unlockedTicketMeta"></div>
+        <div class="unlocked-actions">
+          <a href="#" id="unlockedCallBtn" class="btn-unlocked-call">📞 Gọi Điện Ngay</a>
+          <a href="#" id="unlockedZaloBtn" target="_blank" rel="noopener noreferrer" class="btn-unlocked-zalo">💬 Nhắn Zalo</a>
+        </div>
+        <p class="unlocked-safety-note">🛡️ Luôn kiểm tra thẻ gốc &amp; quyền lợi check-in tại quầy lễ tân CLB trước khi chuyển khoản. Kli không thu hộ hoặc giữ tiền cọc.</p>
       </div>
     </div>
   </div>
 
   <script id="kliExchangeData" type="application/json" set:html={JSON.stringify(items)}></script>
-  <script id="kliExchangeConfig" type="application/json" set:html={JSON.stringify({ zaloUrl, noPhoneBtnText, needTypeLabels, statusLabels, sportLabels })}></script>
+  <script id="kliExchangeConfig" type="application/json" set:html={JSON.stringify({
+    zaloUrl,
+    noPhoneBtnText,
+    needTypeLabels,
+    roleLabels,
+    statusLabels,
+    sportLabels,
+    exchangeWebhookUrl,
+  })}></script>
 
   <script is:inline>
     (() => {
+      const STORAGE_AUTH_KEY = 'kli_exchange_user_v1';
+      const STORAGE_POSTS_KEY = 'kli_exchange_local_posts_v1';
+      const STORAGE_UNLOCKED_KEY = 'kli_exchange_unlocked_ids_v1';
+
       const dataEl = document.getElementById('kliExchangeData');
       const cfgEl = document.getElementById('kliExchangeConfig');
-      const items = dataEl ? JSON.parse(dataEl.textContent || '[]') : [];
+      const cmsItems = dataEl ? JSON.parse(dataEl.textContent || '[]') : [];
       const cfg = cfgEl ? JSON.parse(cfgEl.textContent || '{}') : {};
 
+      function loadLocalJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+      function saveLocalJson(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+      }
+
+      let currentUser = loadLocalJson(STORAGE_AUTH_KEY, null);
+      let localPosts = loadLocalJson(STORAGE_POSTS_KEY, []);
+      let unlockedIds = loadLocalJson(STORAGE_UNLOCKED_KEY, []);
+
+      function getAllItems() {
+        return [...localPosts, ...cmsItems];
+      }
+
+      function computeInitials(name) {
+        const clean = (name || 'KL').trim();
+        if (!clean) return 'KL';
+        const parts = clean.split(/\s+/);
+        if (parts.length === 1) return clean.slice(0, 2).toUpperCase();
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      }
+
+      function generateTicketId(role) {
+        const d = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const datePart = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+        const rand = Math.floor(100 + Math.random() * 900);
+        return `KLI-${role === 'buyer' ? 'MUA' : 'BAN'}-${datePart}-${rand}`;
+      }
+
+      function addDaysStr(days) {
+        const d = new Date();
+        d.setDate(d.getDate() + days);
+        return d.toISOString().slice(0, 10);
+      }
+
+      async function pushToCskhWebhook(payload) {
+        if (!cfg.exchangeWebhookUrl) return false;
+        try {
+          await fetch(cfg.exchangeWebhookUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      // Filter state
       let activeType = 'all';
       let keyword = '';
       let onlyOpen = true;
+      let activeBuyItem = null;
 
       const grid = document.getElementById('exGrid');
       const countEl = document.getElementById('exResultsCount');
+      const countAllPill = document.getElementById('countAllPill');
       const kwInput = document.getElementById('exKeywordInput');
       const openChk = document.getElementById('exOnlyOpen');
       const pills = document.querySelectorAll('.ex-pill');
 
+      // Auth strip
+      const authStatusStrip = document.getElementById('authStatusStrip');
+      const authStatusText = document.getElementById('authStatusText');
+      const btnLogoutMini = document.getElementById('btnLogoutMini');
+
+      function updateAuthUI() {
+        if (currentUser && authStatusStrip && authStatusText) {
+          const roleText = currentUser.role === 'seller' ? '🏷️ Bên Bán' : '🛒 Bên Mua';
+          const methodText = currentUser.method === 'phone-admin' ? 'SĐT Admin cấp quyền' : 'Tài khoản Google';
+          authStatusText.innerHTML = `✅ Đã xác thực (${roleText} · ${methodText}): <strong>${currentUser.name}</strong> ${currentUser.email ? `(${currentUser.email})` : ''}`;
+          authStatusStrip.style.display = 'inline-flex';
+        } else if (authStatusStrip) {
+          authStatusStrip.style.display = 'none';
+        }
+      }
+
       function render() {
-        let filtered = [...items];
+        const all = getAllItems();
+        if (countAllPill) countAllPill.textContent = String(all.length);
+
+        let filtered = [...all];
         if (activeType !== 'all') filtered = filtered.filter(i => i.needType === activeType);
         if (onlyOpen) filtered = filtered.filter(i => i.status !== 'closed');
         if (keyword) {
           filtered = filtered.filter(i => {
-            const hay = `${i.title} ${i.venueName} ${i.area} ${i.scheduleNote} ${i.priceShare}`.toLowerCase();
+            const hay = `${i.title} ${i.venueName} ${i.area} ${i.scheduleNote} ${i.priceShare} ${i.contactName}`.toLowerCase();
             return hay.includes(keyword);
           });
         }
 
         if (countEl) countEl.textContent = `Đang hiển thị ${filtered.length} tin phù hợp`;
-
         if (!grid) return;
+
         if (filtered.length === 0) {
           grid.innerHTML = `<div class="ex-empty">Chưa có tin đăng nào khớp bộ lọc hiện tại. Hãy bấm "➕ Đăng Tin Ghép Thẻ / Chuyển Nhượng" để khởi tạo nhu cầu đầu tiên!</div>`;
           return;
@@ -248,29 +629,64 @@ const noPhoneBtnText = brand.noPhoneButtonText || 'Chi tiết xem tại nhóm t�
 
         grid.innerHTML = filtered.map(item => {
           const st = (cfg.statusLabels && cfg.statusLabels[item.status]) || { label: item.status, cls: 'st-open' };
+          const rl = (cfg.roleLabels && cfg.roleLabels[item.role || 'seller']) || { label: '🏷️ Bên Bán', cls: 'role-seller' };
           const needLbl = (cfg.needTypeLabels && cfg.needTypeLabels[item.needType]) || item.needType;
-          const sportLbl = (cfg.sportLabels && cfg.sportLabels[item.sport]) || item.sport;
+          const sportLbl = (cfg.sportLabels && cfg.sportLabels[item.sport]) || item.sport || 'Group X / Fitness';
+          const showImg = (item.allowDisplayAvatar !== false) && Boolean(item.avatarImage);
+          const initials = item.initials || computeInitials(item.contactName);
+          const isUnlocked = unlockedIds.includes(item.id);
+          const isNewLocal = Boolean(item.isLocalJustPosted);
+
           return `
-            <article class="ex-card">
-              <div class="ex-card-top">
-                <span class="ex-type-tag">${needLbl}</span>
-                <span class="ex-status-tag ${st.cls}">${st.label}</span>
-              </div>
-              <h2 class="ex-card-title">${item.title}</h2>
-              <div class="ex-meta-rows">
-                <div><strong>🏋️ Cơ sở:</strong> ${item.venueName}</div>
-                <div><strong>📍 Khu vực:</strong> ${item.area} &bull; ${sportLbl}</div>
-                <div><strong>⏳ Thời hạn / Số buổi:</strong> ${item.durationOrRemaining}</div>
-                <div class="ex-price-line"><strong>💰 Chi phí chia sẻ:</strong> <span>${item.priceShare}</span></div>
-              </div>
-              ${item.scheduleNote ? `<p class="ex-note-box">${item.scheduleNote}</p>` : ''}
-              <div class="ex-card-footer">
-                <div class="ex-poster">
-                  <span class="ex-poster-name">👤 ${item.contactName}</span>
-                  <span class="ex-post-date">📅 ${item.postedDateStr} ${item.isVerified ? '• ✅ Đã duyệt' : ''}</span>
+            <article class="jq-card ${isNewLocal ? 'jq-card-highlight' : ''}" data-card-id="${item.id}">
+              <div class="jq-card-head">
+                <div class="jq-avatar-box">
+                  ${showImg
+                    ? `<img src="${item.avatarImage}" alt="${item.venueName}" loading="lazy" />`
+                    : `<span class="jq-avatar-initials">${initials}</span>`
+                  }
                 </div>
+                <div class="jq-head-info">
+                  <div class="jq-badges-row">
+                    <span class="jq-role-pill ${rl.cls}">${rl.label}</span>
+                    <span class="jq-type-pill">${needLbl}</span>
+                    <span class="jq-status-pill ${st.cls}">${st.label}</span>
+                    ${isNewLocal ? `<span class="jq-new-pill">✨ Vừa đăng</span>` : ''}
+                  </div>
+                  <h2 class="jq-title">${item.title}</h2>
+                  <div class="jq-subline">${item.venueName} &bull; ${sportLbl}</div>
+                </div>
+              </div>
+
+              <div class="jq-highlight-strip">
+                <div class="jq-price-main">💰 ${item.priceShare}</div>
+                <div class="jq-duration-chip">⏳ ${item.durationOrRemaining}</div>
+              </div>
+
+              <div class="jq-tags-line">
+                <span>📍 ${item.area}</span>
+                <span>&bull;</span>
+                <span>🗓️ Hiển thị ${item.displayDays || 20} ngày</span>
+                <span>&bull;</span>
+                <span>${item.isVerified ? '✅ Đã rà soát' : '🕒 Đã lưu hồ sơ CSKH'}</span>
+              </div>
+
+              ${item.scheduleNote ? `<p class="jq-note">${item.scheduleNote}</p>` : ''}
+
+              <div class="jq-footer">
+                <div class="jq-poster">
+                  <span class="jq-poster-name">👤 ${item.contactName}</span>
+                  <span class="jq-post-date">Đăng ngày ${item.postedDateStr} &bull; ${isUnlocked ? '🔓 Đã mở khóa SĐT' : '🔒 SĐT được bảo mật'}</span>
+                </div>
+
                 ${item.contactPhone
-                  ? `<a href="tel:${item.contactPhone}" class="btn-ex-call">📞 Liên hệ: ${item.contactPhone}</a>`
+                  ? (isUnlocked
+                      ? `<div class="jq-unlocked-inline">
+                           <a href="tel:${item.contactPhone}" class="btn-unlocked-inline-call">📞 ${item.contactPhone}</a>
+                           <a href="https://zalo.me/${item.contactPhone.replace(/[^0-9]/g, '')}" target="_blank" rel="noopener noreferrer" class="btn-unlocked-inline-zalo">Zalo</a>
+                         </div>`
+                      : `<button type="button" class="btn-buy-unlock" data-buy-id="${item.id}">🛒 Mua / Mở SĐT</button>`
+                    )
                   : `<a href="${cfg.zaloUrl}" target="_blank" rel="noopener noreferrer" class="btn-ex-group">${cfg.noPhoneBtnText}</a>`
                 }
               </div>
@@ -279,6 +695,7 @@ const noPhoneBtnText = brand.noPhoneButtonText || 'Chi tiết xem tại nhóm t�
         }).join('');
       }
 
+      // Filter listeners
       pills.forEach(btn => {
         btn.addEventListener('click', () => {
           activeType = btn.dataset.type || 'all';
@@ -286,151 +703,515 @@ const noPhoneBtnText = brand.noPhoneButtonText || 'Chi tiết xem tại nhóm t�
           render();
         });
       });
+      if (kwInput) kwInput.addEventListener('input', e => { keyword = e.target.value.trim().toLowerCase(); render(); });
+      if (openChk) openChk.addEventListener('change', e => { onlyOpen = e.target.checked; render(); });
 
-      if (kwInput) {
-        kwInput.addEventListener('input', e => {
-          keyword = e.target.value.trim().toLowerCase();
-          render();
-        });
+      // Modal helpers
+      function openModalEl(el) {
+        if (!el) return;
+        el.classList.add('show');
+        document.body.style.overflow = 'hidden';
       }
-      if (openChk) {
-        openChk.addEventListener('change', e => {
-          onlyOpen = e.target.checked;
-          render();
-        });
-      }
-
-      // Modal logic
-      const modal = document.getElementById('exPostModal');
-      const openBtn = document.getElementById('btnOpenPostModal');
-      const closeBtn = document.getElementById('btnCloseExModal');
-      const form = document.getElementById('exCreateForm');
-      const outWrap = document.getElementById('exOutputWrap');
-      const outText = document.getElementById('exOutputText');
-
-      if (openBtn && modal) {
-        openBtn.addEventListener('click', () => {
-          modal.classList.add('show');
-          document.body.style.overflow = 'hidden';
-        });
-      }
-      function closeModal() {
-        if (!modal) return;
-        modal.classList.remove('show');
+      function closeModalEl(el) {
+        if (!el) return;
+        el.classList.remove('show');
         document.body.style.overflow = '';
       }
-      if (closeBtn) closeBtn.addEventListener('click', closeModal);
-      if (modal) modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
 
-      if (form && outWrap && outText) {
-        form.addEventListener('submit', async (e) => {
+      // 1. CREATE LISTING MODAL & "HOÀN THÀNH" FLOW
+      const postModal = document.getElementById('exPostModal');
+      const openPostBtn = document.getElementById('btnOpenPostModal');
+      const closePostBtn = document.getElementById('btnCloseExModal');
+      const createForm = document.getElementById('exCreateForm');
+      const outWrap = document.getElementById('exOutputWrap');
+      const outText = document.getElementById('exOutputText');
+      const outTicketId = document.getElementById('outTicketId');
+      const outSyncStatus = document.getElementById('outSyncStatus');
+      const btnViewPostedCard = document.getElementById('btnViewPostedCard');
+
+      if (openPostBtn) {
+        openPostBtn.addEventListener('click', () => {
+          if (currentUser) {
+            const fName = document.getElementById('fName');
+            const fPhone = document.getElementById('fPhone');
+            const fEmail = document.getElementById('fEmail');
+            const fRole = document.getElementById('fRole');
+            if (fName && !fName.value) fName.value = currentUser.name || '';
+            if (fPhone && !fPhone.value) fPhone.value = currentUser.phone || '';
+            if (fEmail && !fEmail.value) fEmail.value = currentUser.email || '';
+            if (fRole && currentUser.role) fRole.value = currentUser.role;
+          }
+          if (outWrap) outWrap.style.display = 'none';
+          openModalEl(postModal);
+        });
+      }
+      if (closePostBtn) closePostBtn.addEventListener('click', () => closeModalEl(postModal));
+      if (postModal) postModal.addEventListener('click', e => { if (e.target === postModal) closeModalEl(postModal); });
+
+      if (createForm) {
+        createForm.addEventListener('submit', async (e) => {
           e.preventDefault();
-          const msg = `[KLI TÌM KIẾM - GHÉP THẺ - CHUYỂN NHƯỢNG]
-• Nhu cầu: ${document.getElementById('fNeedType').value}
-• Cơ sở áp dụng: ${document.getElementById('fVenue').value}
-• Khu vực: ${document.getElementById('fArea').value}
-• Thời hạn / Số buổi: ${document.getElementById('fDuration').value}
-• Chi phí chia sẻ: ${document.getElementById('fPrice').value}
-• Khung giờ / Lưu ý: ${document.getElementById('fSchedule').value || 'Linh hoạt trao đổi'}
-• Liên hệ: ${document.getElementById('fContact').value}`;
+          const role = document.getElementById('fRole').value;
+          const needType = document.getElementById('fNeedType').value;
+          const needText = document.getElementById('fNeedType').selectedOptions[0].textContent.replace(/^[^\s]+\s/, '');
+          const venue = document.getElementById('fVenue').value.trim();
+          const area = document.getElementById('fArea').value.trim();
+          const duration = document.getElementById('fDuration').value.trim();
+          const price = document.getElementById('fPrice').value.trim();
+          const schedule = document.getElementById('fSchedule').value.trim() || 'Linh hoạt';
+          const name = document.getElementById('fName').value.trim();
+          const phone = document.getElementById('fPhone').value.trim();
+          const email = document.getElementById('fEmail').value.trim();
+          const allowAvatar = document.getElementById('fAllowAvatar').checked;
+          const consent = document.getElementById('fConsent').checked;
 
-          outText.value = msg;
-          outWrap.style.display = 'block';
-          try {
-            await navigator.clipboard.writeText(msg);
-          } catch {}
+          if (!consent) return;
+
+          const ticketId = generateTicketId(role);
+          const todayStr = new Date().toLocaleDateString('vi-VN');
+          const expireDate = addDaysStr(20);
+
+          const newItem = {
+            id: ticketId.toLowerCase(),
+            title: `${needText} (${duration}) tại ${venue}`,
+            needType,
+            sport: 'group-x',
+            venueName: venue,
+            area,
+            durationOrRemaining: duration,
+            priceShare: price,
+            scheduleNote: `Khung giờ / Lưu ý: ${schedule}. (Mã hồ sơ ${ticketId} — Hiển thị chu kỳ 20 ngày, SĐT ẩn mặc định).`,
+            contactName: name,
+            contactPhone: phone,
+            role,
+            avatarImage: allowAvatar && venue.toLowerCase().includes('gx') ? '/images/exchange/gx-studio-nguyen-thi-dinh.jpg' : '',
+            allowDisplayAvatar: allowAvatar,
+            displayDays: 20,
+            consentAccepted: true,
+            status: 'open',
+            postedDate: new Date().toISOString().slice(0, 10),
+            postedDateStr: todayStr,
+            isVerified: false,
+            initials: computeInitials(name),
+            isLocalJustPosted: true,
+          };
+
+          // Save locally immediately so card appears right on board
+          localPosts = [newItem, ...localPosts];
+          saveLocalJson(STORAGE_POSTS_KEY, localPosts);
+          render();
+
+          // Push to CSKH Google Sheets webhook if configured
+          const sent = await pushToCskhWebhook({
+            maHoSo: ticketId,
+            vaiTro: role === 'seller' ? 'Bên Bán' : 'Bên Mua',
+            phuongThucDangNhap: currentUser ? (currentUser.method === 'phone-admin' ? 'Admin cấp quyền SĐT' : 'Tài khoản Google') : 'Khách điền Form trực tiếp',
+            daDongYCamKet: true,
+            hoTenHienThi: name,
+            sdtZalo: phone,
+            email,
+            nhuCau: needText,
+            coSoCLB: venue,
+            khuVuc: area,
+            thoiHanSoBuoi: duration,
+            chiPhiChiaSe: price,
+            khungGio: schedule,
+            choPhepHienThiAnh: allowAvatar,
+            hanHienThi20Ngay: expireDate,
+            trangThaiLenh: 'Đang mở',
+            maDoiUngKhopLenh: '',
+            ghiChu: 'Đăng mới từ nút Hoàn thành trên website',
+          });
+
+          const msg = `[KLI TÌM KIẾM - GHÉP THẺ - CHUYỂN NHƯỢNG]
+• Mã hồ sơ: ${ticketId}
+• Nhu cầu: ${needText}
+• Cơ sở áp dụng: ${venue}
+• Khu vực: ${area}
+• Thời hạn / Số buổi: ${duration}
+• Chi phí chia sẻ: ${price}
+• Khung giờ / Lưu ý: ${schedule}
+• Người đăng: ${name} (Xem SĐT & kết nối trực tiếp trên bảng tin Kli)`;
+
+          if (outTicketId) outTicketId.textContent = `#${ticketId}`;
+          if (outSyncStatus) {
+            outSyncStatus.textContent = sent
+              ? 'Đã gửi đồng bộ về Google Sheet CSKH & hiển thị trên bảng tin'
+              : 'Đã lưu hồ sơ cục bộ & hiển thị ngay trên bảng tin (sẵn sàng đồng bộ Sheet)';
+          }
+          if (outText) outText.value = msg;
+          if (outWrap) {
+            outWrap.style.display = 'block';
+            outWrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+          try { await navigator.clipboard.writeText(msg); } catch {}
         });
       }
 
+      if (btnViewPostedCard) {
+        btnViewPostedCard.addEventListener('click', () => {
+          closeModalEl(postModal);
+          const anchor = document.getElementById('exBoardAnchor');
+          if (anchor) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+
+      // 2. AUTH MODAL (BUYER GOOGLE / SELLER GOOGLE OR ADMIN PHONE)
+      const authModal = document.getElementById('exAuthModal');
+      const openAuthBtn = document.getElementById('btnOpenAuthModal');
+      const closeAuthBtn = document.getElementById('btnCloseAuthModal');
+      const authTabs = document.querySelectorAll('.auth-tab');
+      const authBuyerForm = document.getElementById('authBuyerForm');
+      const authSellerForm = document.getElementById('authSellerForm');
+      const sellerMethodRadios = document.querySelectorAll('input[name="sellerMethod"]');
+      const sellerPhoneFields = document.getElementById('sellerPhoneFields');
+      const sellerGoogleFields = document.getElementById('sellerGoogleFields');
+
+      if (openAuthBtn) openAuthBtn.addEventListener('click', () => openModalEl(authModal));
+      if (closeAuthBtn) closeAuthBtn.addEventListener('click', () => closeModalEl(authModal));
+      if (authModal) authModal.addEventListener('click', e => { if (e.target === authModal) closeModalEl(authModal); });
+
+      authTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          const r = tab.dataset.authRole;
+          authTabs.forEach(t => t.classList.toggle('active', t === tab));
+          if (authBuyerForm) authBuyerForm.style.display = r === 'buyer' ? 'flex' : 'none';
+          if (authSellerForm) authSellerForm.style.display = r === 'seller' ? 'flex' : 'none';
+        });
+      });
+
+      sellerMethodRadios.forEach(radio => {
+        radio.addEventListener('change', () => {
+          const isPhone = radio.value === 'phone-admin';
+          if (sellerPhoneFields) sellerPhoneFields.style.display = isPhone ? 'block' : 'none';
+          if (sellerGoogleFields) sellerGoogleFields.style.display = isPhone ? 'none' : 'block';
+        });
+      });
+
+      if (authBuyerForm) {
+        authBuyerForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const email = document.getElementById('authBuyerEmail').value.trim();
+          const name = document.getElementById('authBuyerName').value.trim();
+          const phone = document.getElementById('authBuyerPhone').value.trim();
+          currentUser = { role: 'buyer', method: 'google', email, name, phone, consentAccepted: true };
+          saveLocalJson(STORAGE_AUTH_KEY, currentUser);
+          updateAuthUI();
+          await pushToCskhWebhook({
+            maHoSo: generateTicketId('buyer'),
+            vaiTro: 'Bên Mua',
+            phuongThucDangNhap: 'Tài khoản Google',
+            daDongYCamKet: true,
+            hoTenHienThi: name,
+            sdtZalo: phone,
+            email,
+            nhuCau: 'Đăng ký/Đăng nhập tài khoản Bên Mua',
+            trangThaiLenh: 'Đã xác thực',
+            ghiChu: 'Đã đồng ý Cam kết và Tiếp tục (Slide 05)',
+          });
+          closeModalEl(authModal);
+        });
+      }
+
+      if (authSellerForm) {
+        authSellerForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const selectedMethod = document.querySelector('input[name="sellerMethod"]:checked')?.value || 'phone-admin';
+          if (selectedMethod === 'phone-admin') {
+            const phone = document.getElementById('authSellerPhone').value.trim();
+            const pass = document.getElementById('authSellerPass').value.trim();
+            const name = document.getElementById('authSellerDisplayName').value.trim() || phone;
+            if (!phone || !pass) {
+              alert('Vui lòng nhập đủ Số điện thoại và Mật khẩu/Mã do Admin Kli cấp.');
+              return;
+            }
+            currentUser = { role: 'seller', method: 'phone-admin', email: '', name, phone, consentAccepted: true };
+          } else {
+            const email = document.getElementById('authSellerEmail').value.trim();
+            const name = document.getElementById('authSellerGName').value.trim();
+            const phone = document.getElementById('authSellerGPhone').value.trim();
+            if (!email || !name) {
+              alert('Vui lòng nhập Email Google và Tên hiển thị.');
+              return;
+            }
+            currentUser = { role: 'seller', method: 'google', email, name, phone, consentAccepted: true };
+          }
+          saveLocalJson(STORAGE_AUTH_KEY, currentUser);
+          updateAuthUI();
+          await pushToCskhWebhook({
+            maHoSo: generateTicketId('seller'),
+            vaiTro: 'Bên Bán',
+            phuongThucDangNhap: currentUser.method === 'phone-admin' ? 'Admin cấp quyền SĐT' : 'Tài khoản Google',
+            daDongYCamKet: true,
+            hoTenHienThi: currentUser.name,
+            sdtZalo: currentUser.phone,
+            email: currentUser.email,
+            nhuCau: 'Đăng nhập xác thực Bên Bán',
+            trangThaiLenh: 'Đã xác thực',
+            ghiChu: 'Đã đồng ý Cam kết và Tiếp tục (Slide 05)',
+          });
+          closeModalEl(authModal);
+        });
+      }
+
+      if (btnLogoutMini) {
+        btnLogoutMini.addEventListener('click', () => {
+          currentUser = null;
+          try { localStorage.removeItem(STORAGE_AUTH_KEY); } catch {}
+          updateAuthUI();
+        });
+      }
+
+      // 3. BUYER CLICK "MUA" -> UNLOCK SELLER PHONE MODAL
+      const buyModal = document.getElementById('exBuyModal');
+      const closeBuyBtn = document.getElementById('btnCloseBuyModal');
+      const buyTargetSummary = document.getElementById('buyTargetSummary');
+      const buyUnlockForm = document.getElementById('buyUnlockForm');
+      const buyUnlockedCard = document.getElementById('buyUnlockedCard');
+
+      function showUnlockedPhoneBox(item, buyerTicketId) {
+        if (buyUnlockForm) buyUnlockForm.style.display = 'none';
+        if (buyUnlockedCard) buyUnlockedCard.style.display = 'block';
+        const cleanDigits = (item.contactPhone || '').replace(/[^0-9]/g, '');
+        document.getElementById('unlockedSellerName').textContent = `Người đăng: ${item.contactName} • ${item.venueName}`;
+        document.getElementById('unlockedSellerPhone').textContent = `📞 ${item.contactPhone}`;
+        document.getElementById('unlockedTicketMeta').textContent = buyerTicketId
+          ? `Mã đối chiếu CSKH: #${buyerTicketId} (Đã ghi nhận lịch sử kết nối)`
+          : 'Thẻ SĐT đã mở khóa trong phiên làm việc của bạn';
+        document.getElementById('unlockedCallBtn').href = `tel:${item.contactPhone}`;
+        document.getElementById('unlockedZaloBtn').href = `https://zalo.me/${cleanDigits}`;
+      }
+
+      if (grid) {
+        grid.addEventListener('click', (e) => {
+          const btn = e.target.closest('.btn-buy-unlock');
+          if (!btn) return;
+          const id = btn.dataset.buyId;
+          const item = getAllItems().find(x => x.id === id);
+          if (!item) return;
+          activeBuyItem = item;
+
+          if (buyTargetSummary) {
+            buyTargetSummary.innerHTML = `
+              <div><strong>${item.title}</strong></div>
+              <div style="margin-top:4px;color:#34d399;font-weight:700;">💰 ${item.priceShare} &bull; ⏳ ${item.durationOrRemaining}</div>
+              <div style="margin-top:2px;font-size:12.5px;color:#94a3b8;">📍 ${item.venueName} (${item.area}) &bull; Người đăng: ${item.contactName}</div>
+            `;
+          }
+
+          if (unlockedIds.includes(item.id)) {
+            showUnlockedPhoneBox(item, '');
+          } else {
+            if (buyUnlockForm) buyUnlockForm.style.display = 'flex';
+            if (buyUnlockedCard) buyUnlockedCard.style.display = 'none';
+            if (currentUser) {
+              document.getElementById('buyName').value = currentUser.name || '';
+              document.getElementById('buyEmail').value = currentUser.email || '';
+              document.getElementById('buyPhone').value = currentUser.phone || '';
+            }
+          }
+          openModalEl(buyModal);
+        });
+      }
+
+      if (closeBuyBtn) closeBuyBtn.addEventListener('click', () => closeModalEl(buyModal));
+      if (buyModal) buyModal.addEventListener('click', e => { if (e.target === buyModal) closeModalEl(buyModal); });
+
+      if (buyUnlockForm) {
+        buyUnlockForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (!activeBuyItem) return;
+          const name = document.getElementById('buyName').value.trim();
+          const email = document.getElementById('buyEmail').value.trim();
+          const phone = document.getElementById('buyPhone').value.trim();
+          const ticketId = generateTicketId('buyer');
+
+          // Save user session & unlocked listing ID
+          currentUser = { role: 'buyer', method: 'google', email, name, phone, consentAccepted: true };
+          saveLocalJson(STORAGE_AUTH_KEY, currentUser);
+          updateAuthUI();
+
+          if (!unlockedIds.includes(activeBuyItem.id)) {
+            unlockedIds.push(activeBuyItem.id);
+            saveLocalJson(STORAGE_UNLOCKED_KEY, unlockedIds);
+          }
+
+          await pushToCskhWebhook({
+            maHoSo: ticketId,
+            vaiTro: 'Bên Mua',
+            phuongThucDangNhap: 'Tài khoản Google',
+            daDongYCamKet: true,
+            hoTenHienThi: name,
+            sdtZalo: phone,
+            email,
+            nhuCau: `Bấm "Mua" mở SĐT tin: ${activeBuyItem.title}`,
+            coSoCLB: activeBuyItem.venueName,
+            khuVuc: activeBuyItem.area,
+            thoiHanSoBuoi: activeBuyItem.durationOrRemaining,
+            chiPhiChiaSe: activeBuyItem.priceShare,
+            khungGio: 'Theo tin người bán',
+            choPhepHienThiAnh: false,
+            hanHienThi20Ngay: addDaysStr(20),
+            trangThaiLenh: 'Đã mở SĐT / Đang trao đổi',
+            maDoiUngKhopLenh: activeBuyItem.id,
+            ghiChu: `Đã mở khóa SĐT người bán ${activeBuyItem.contactName}`,
+          });
+
+          showUnlockedPhoneBox(activeBuyItem, ticketId);
+          render();
+        });
+      }
+
+      updateAuthUI();
       render();
     })();
   </script>
 </Layout>
 
 <style>
-  .exchange-page { padding: 50px 0 80px; }
-  .exchange-header { text-align: center; max-width: 820px; margin: 0 auto 36px; }
+  .exchange-page { padding: 48px 0 80px; }
+  .exchange-header { text-align: center; max-width: 860px; margin: 0 auto 32px; }
   .ex-badge {
     display: inline-block; padding: 6px 16px; border-radius: 9999px;
     background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35);
     color: #34d399; font-size: 12.5px; font-weight: 800; margin-bottom: 14px;
   }
-  .ex-title {
-    font-size: clamp(28px, 4vw, 44px); font-weight: 800; line-height: 1.2; margin-bottom: 14px;
-  }
-  .ex-subtitle { font-size: 16px; color: var(--text-muted); margin-bottom: 24px; }
-  .ex-top-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+  .ex-title { font-size: clamp(28px, 4vw, 42px); font-weight: 800; line-height: 1.2; margin-bottom: 12px; }
+  .ex-subtitle { font-size: 15.5px; color: var(--text-muted); margin-bottom: 22px; line-height: 1.6; }
+  .ex-top-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
   .btn-create-listing {
-    padding: 13px 24px; border: none; border-radius: 9999px; cursor: pointer;
+    padding: 12px 22px; border: none; border-radius: 9999px; cursor: pointer;
     background: linear-gradient(135deg, var(--primary), #e11d48); color: #fff;
-    font-weight: 700; font-size: 14.5px; box-shadow: 0 4px 16px var(--primary-glow);
+    font-weight: 700; font-size: 14px; box-shadow: 0 4px 16px var(--primary-glow);
+  }
+  .btn-auth-trigger {
+    padding: 12px 20px; border-radius: 9999px; cursor: pointer;
+    background: rgba(163, 230, 53, 0.12); border: 1px solid rgba(163, 230, 53, 0.45);
+    color: #bef264; font-weight: 700; font-size: 14px;
   }
   .btn-zalo-exchange {
-    padding: 13px 24px; border-radius: 9999px; background: #0068ff; color: #fff;
-    font-weight: 700; font-size: 14.5px;
+    padding: 12px 20px; border-radius: 9999px; background: #0068ff; color: #fff;
+    font-weight: 700; font-size: 14px;
+  }
+  .auth-status-strip {
+    margin-top: 16px; display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35);
+    padding: 8px 16px; border-radius: 9999px; font-size: 13px; color: #d1fae5;
+  }
+  .btn-logout-mini {
+    background: transparent; border: 1px solid rgba(255,255,255,0.25); color: #fff;
+    border-radius: 9999px; padding: 3px 10px; font-size: 12px; cursor: pointer;
   }
 
   .safety-box {
     background: var(--bg-surface); border: 1px solid rgba(16, 185, 129, 0.3);
-    border-radius: var(--radius-lg); padding: 20px 24px; margin-bottom: 28px;
+    border-radius: var(--radius-lg); padding: 18px 22px; margin-bottom: 24px;
   }
-  .safety-title { font-size: 13.5px; font-weight: 800; color: #34d399; margin-bottom: 12px; }
-  .safety-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-  .safety-item { font-size: 13.5px; color: #cbd5e1; line-height: 1.5; }
+  .safety-title { font-size: 13px; font-weight: 800; color: #34d399; margin-bottom: 10px; }
+  .safety-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+  .safety-item { font-size: 13px; color: #cbd5e1; line-height: 1.5; }
 
   .ex-filter-panel {
     background: var(--bg-surface); border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg); padding: 20px; margin-bottom: 22px;
+    border-radius: var(--radius-lg); padding: 18px; margin-bottom: 18px;
   }
-  .ex-search-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .ex-search-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
   .ex-input {
-    flex: 1; min-width: 240px; height: 48px; padding: 0 16px;
+    flex: 1; min-width: 240px; height: 46px; padding: 0 16px;
     background: var(--bg-main); border: 1px solid var(--border-color);
     border-radius: var(--radius-md); color: #fff; outline: none;
   }
-  .ex-checkbox-wrap {
-    display: inline-flex; align-items: center; gap: 8px; font-size: 14px;
-    color: #e2e8f0; cursor: pointer;
-  }
-  .ex-pills { display: flex; gap: 10px; flex-wrap: wrap; }
+  .ex-checkbox-wrap { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: #e2e8f0; cursor: pointer; }
+  .ex-pills { display: flex; gap: 8px; flex-wrap: wrap; }
   .ex-pill {
-    padding: 8px 16px; background: var(--bg-main); border: 1px solid var(--border-color);
-    border-radius: 9999px; color: var(--text-muted); font-size: 13.5px; font-weight: 600; cursor: pointer;
+    padding: 8px 15px; background: var(--bg-main); border: 1px solid var(--border-color);
+    border-radius: 9999px; color: var(--text-muted); font-size: 13px; font-weight: 600; cursor: pointer;
   }
   .ex-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
 
-  .ex-count-bar { font-size: 14px; font-weight: 700; color: var(--text-muted); margin-bottom: 18px; }
-  .ex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 22px; }
-  :global(.ex-card) {
+  .ex-count-bar {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    font-size: 13.5px; font-weight: 700; color: var(--text-muted); margin-bottom: 16px;
+    scroll-margin-top: 84px;
+  }
+  .ex-count-hint { font-weight: 500; font-size: 12.5px; color: #94a3b8; }
+
+  /* THẺ TIN PHONG CÁCH JOBQUANHTA.VN (TỐI ƯU QUÉT NHANH TRÊN MOBILE & DESKTOP) */
+  .ex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 18px; }
+  :global(.jq-card) {
     background: var(--bg-surface); border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg); padding: 22px; display: flex; flex-direction: column; gap: 14px;
+    border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+    transition: border-color 0.2s ease, transform 0.2s ease;
   }
-  :global(.ex-card-top) { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-  :global(.ex-type-tag) {
-    font-size: 12px; font-weight: 700; color: #ff6b8b;
-    background: rgba(255, 42, 84, 0.12); padding: 4px 10px; border-radius: 9999px;
+  :global(.jq-card:hover) { border-color: rgba(163, 230, 53, 0.45); transform: translateY(-2px); }
+  :global(.jq-card-highlight) {
+    border-color: rgba(163, 230, 53, 0.7);
+    box-shadow: 0 0 0 1px rgba(163, 230, 53, 0.25), 0 12px 30px rgba(0,0,0,0.35);
   }
-  :global(.ex-status-tag) { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 9999px; }
-  :global(.st-open) { background: rgba(16, 185, 129, 0.14); color: #34d399; }
-  :global(.st-pending) { background: rgba(245, 158, 11, 0.14); color: #fbbf24; }
-  :global(.st-closed) { background: rgba(148, 163, 184, 0.14); color: #94a3b8; }
-  :global(.ex-card-title) { font-size: 18px; font-weight: 800; line-height: 1.35; color: #fff; }
-  :global(.ex-meta-rows) { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: #cbd5e1; }
-  :global(.ex-price-line span) { color: #fbbf24; font-weight: 700; }
-  :global(.ex-note-box) {
-    background: rgba(255, 255, 255, 0.03); border-left: 3px solid var(--secondary);
-    padding: 8px 12px; font-size: 13px; color: #94a3b8; line-height: 1.5;
+  :global(.jq-card-head) { display: flex; gap: 12px; align-items: flex-start; }
+  :global(.jq-avatar-box) {
+    width: 48px; height: 48px; border-radius: 12px; overflow: hidden; flex-shrink: 0;
+    background: rgba(163, 230, 53, 0.16); border: 1px solid rgba(163, 230, 53, 0.35);
+    display: flex; align-items: center; justify-content: center;
   }
-  :global(.ex-card-footer) {
-    margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border-color);
+  :global(.jq-avatar-box img) { width: 100%; height: 100%; object-fit: cover; }
+  :global(.jq-avatar-initials) { font-size: 16px; font-weight: 900; color: #bef264; letter-spacing: 0.5px; }
+  :global(.jq-head-info) { flex: 1; min-width: 0; }
+  :global(.jq-badges-row) { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  :global(.jq-role-pill), :global(.jq-type-pill), :global(.jq-status-pill), :global(.jq-new-pill) {
+    font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 9999px;
+  }
+  :global(.role-seller) { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+  :global(.role-buyer) { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+  :global(.jq-type-pill) { background: rgba(255, 42, 84, 0.14); color: #ff6b8b; }
+  :global(.st-open) { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+  :global(.st-pending) { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+  :global(.st-closed) { background: rgba(148, 163, 184, 0.16); color: #94a3b8; }
+  :global(.jq-new-pill) { background: #a3e635; color: #0f172a; }
+  :global(.jq-title) {
+    font-size: 16px; font-weight: 800; line-height: 1.35; color: #fff; margin-bottom: 3px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  :global(.jq-subline) { font-size: 12.5px; color: #94a3b8; font-weight: 600; }
+
+  :global(.jq-highlight-strip) {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25);
+    border-radius: 10px; padding: 9px 12px;
+  }
+  :global(.jq-price-main) { font-size: 15px; font-weight: 800; color: #34d399; }
+  :global(.jq-duration-chip) {
+    font-size: 12.5px; font-weight: 700; color: #fde68a;
+    background: rgba(245, 158, 11, 0.14); padding: 3px 9px; border-radius: 9999px;
+  }
+  :global(.jq-tags-line) {
+    display: flex; flex-wrap: wrap; gap: 6px; font-size: 12.5px; color: #cbd5e1; align-items: center;
+  }
+  :global(.jq-note) {
+    font-size: 12.5px; color: #94a3b8; line-height: 1.5;
+    background: rgba(255,255,255,0.025); border-left: 3px solid rgba(163, 230, 53, 0.55);
+    padding: 7px 10px; border-radius: 0 6px 6px 0;
+  }
+  :global(.jq-footer) {
+    margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border-color);
     display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
   }
-  :global(.ex-poster) { display: flex; flex-direction: column; font-size: 12.5px; }
-  :global(.ex-poster-name) { color: #fff; font-weight: 700; }
-  :global(.ex-post-date) { color: var(--text-dim); }
-  :global(.btn-ex-call) {
-    padding: 8px 14px; background: var(--primary); color: #fff; border-radius: 10px;
-    font-size: 12.5px; font-weight: 700;
+  :global(.jq-poster) { display: flex; flex-direction: column; gap: 2px; }
+  :global(.jq-poster-name) { font-size: 13px; font-weight: 800; color: #fff; }
+  :global(.jq-post-date) { font-size: 11.5px; color: var(--text-dim); }
+  :global(.btn-buy-unlock) {
+    padding: 9px 15px; border: none; border-radius: 10px; cursor: pointer;
+    background: linear-gradient(135deg, #a3e635, #10b981); color: #052e16;
+    font-size: 13px; font-weight: 800; white-space: nowrap;
+  }
+  :global(.jq-unlocked-inline) { display: flex; gap: 6px; align-items: center; }
+  :global(.btn-unlocked-inline-call) {
+    padding: 8px 12px; border-radius: 9px; background: var(--primary); color: #fff;
+    font-size: 12.5px; font-weight: 800;
+  }
+  :global(.btn-unlocked-inline-zalo) {
+    padding: 8px 11px; border-radius: 9px; background: #0068ff; color: #fff;
+    font-size: 12.5px; font-weight: 800;
   }
   :global(.btn-ex-group) {
     padding: 8px 14px; background: #0068ff; color: #fff; border-radius: 10px;
@@ -442,49 +1223,115 @@ const noPhoneBtnText = brand.noPhoneButtonText || 'Chi tiết xem tại nhóm t�
     color: var(--text-muted);
   }
 
-  /* Modal */
+  /* MODALS */
   .ex-modal-backdrop {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(8px);
-    z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 20px;
+    position: fixed; inset: 0; background: rgba(0,0,0,0.82); backdrop-filter: blur(8px);
+    z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 16px;
     opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
   }
   .ex-modal-backdrop.show { opacity: 1; pointer-events: auto; }
   .ex-modal-card {
     background: var(--bg-surface); border: 1px solid var(--border-hover);
-    border-radius: var(--radius-xl); max-width: 620px; width: 100%; max-height: 90vh;
-    overflow-y: auto; padding: 28px; position: relative;
+    border-radius: var(--radius-xl); max-width: 650px; width: 100%; max-height: 92vh;
+    overflow-y: auto; padding: 26px; position: relative;
   }
+  .ex-modal-sm { max-width: 520px; }
   .btn-close-ex {
     position: absolute; top: 14px; right: 14px; width: 34px; height: 34px;
     border-radius: 50%; border: 1px solid var(--border-color); background: var(--bg-main);
     color: #fff; cursor: pointer;
   }
-  .ex-modal-card h3 { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
-  .ex-modal-desc { font-size: 13.5px; color: var(--text-muted); margin-bottom: 18px; }
+  .ex-modal-card h3 { font-size: 19px; font-weight: 800; margin-bottom: 6px; padding-right: 32px; }
+  .ex-modal-desc { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5; }
   .ex-form { display: flex; flex-direction: column; gap: 12px; }
   .ex-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .ex-form-group { display: flex; flex-direction: column; gap: 6px; }
-  .ex-form-group label { font-size: 13px; font-weight: 700; color: #e2e8f0; }
+  .ex-form-group { display: flex; flex-direction: column; gap: 5px; }
+  .ex-form-group label { font-size: 12.5px; font-weight: 700; color: #e2e8f0; }
   .ex-form-group input, .ex-form-group select {
     height: 42px; padding: 0 12px; background: var(--bg-main); border: 1px solid var(--border-color);
     border-radius: var(--radius-sm); color: #fff; font-size: 13.5px;
   }
-  .btn-submit-template {
-    margin-top: 8px; padding: 13px; border: none; border-radius: var(--radius-md);
-    background: var(--primary); color: #fff; font-weight: 700; font-size: 14.5px; cursor: pointer;
+  .rule-20days-notice {
+    background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #fde68a; border-radius: 10px; padding: 10px 12px; font-size: 12.5px; line-height: 1.45;
   }
+  .consent-slide05-box {
+    background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: 12px; padding: 12px 14px; font-size: 12.5px; color: #cbd5e1; line-height: 1.5;
+  }
+  .consent-slide05-title { font-weight: 800; color: #34d399; margin-bottom: 6px; font-size: 13px; }
+  .consent-slide05-box ul { margin: 6px 0 8px 18px; display: flex; flex-direction: column; gap: 4px; }
+  .consent-check-inline {
+    display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; color: #e2e8f0; cursor: pointer; line-height: 1.45;
+  }
+  .consent-check-inline input { margin-top: 3px; flex-shrink: 0; }
+
+  .btn-submit-complete {
+    margin-top: 4px; padding: 13px; border: none; border-radius: var(--radius-md);
+    background: linear-gradient(135deg, #10b981, #059669); color: #fff;
+    font-weight: 800; font-size: 14.5px; cursor: pointer;
+  }
+
   .ex-output-wrap { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-color); }
-  .ex-output-wrap label { display: block; font-size: 13px; font-weight: 700; color: #34d399; margin-bottom: 8px; }
+  .complete-success-banner {
+    background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.4);
+    border-radius: 12px; padding: 12px 14px; margin-bottom: 12px;
+  }
+  .csb-title { font-size: 14px; font-weight: 800; color: #34d399; margin-bottom: 4px; }
+  .csb-meta { font-size: 12.5px; color: #e2e8f0; margin-bottom: 4px; }
+  .csb-rule { font-size: 12px; color: #fde68a; }
+  .ex-output-wrap label { display: block; font-size: 12.5px; font-weight: 700; color: #34d399; margin-bottom: 6px; }
   .ex-output-wrap textarea {
-    width: 100%; padding: 12px; background: var(--bg-main); border: 1px solid var(--border-color);
-    border-radius: var(--radius-sm); color: #e2e8f0; font-family: inherit; font-size: 13px; margin-bottom: 12px;
+    width: 100%; padding: 11px; background: var(--bg-main); border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm); color: #e2e8f0; font-family: inherit; font-size: 12.5px; margin-bottom: 12px;
   }
+  .post-complete-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .btn-open-zalo-send {
-    display: block; text-align: center; padding: 12px; background: #0068ff; color: #fff;
-    font-weight: 700; border-radius: var(--radius-md);
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: 12px; background: #0068ff; color: #fff; font-weight: 800; font-size: 13.5px; border-radius: var(--radius-md);
   }
+  .btn-view-on-board {
+    padding: 12px; background: rgba(163, 230, 53, 0.14); border: 1px solid rgba(163, 230, 53, 0.45);
+    color: #bef264; font-weight: 800; font-size: 13.5px; border-radius: var(--radius-md); cursor: pointer;
+  }
+
+  /* AUTH & BUY MODAL DETAILS */
+  .auth-role-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .auth-tab {
+    padding: 10px; border-radius: 10px; background: var(--bg-main); border: 1px solid var(--border-color);
+    color: var(--text-muted); font-weight: 700; font-size: 13px; cursor: pointer;
+  }
+  .auth-tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .google-hint-box, .gx-ref-hint {
+    background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 10px; padding: 10px 12px; font-size: 12.5px; color: #bae6fd; line-height: 1.45; margin-bottom: 4px;
+  }
+  .seller-method-switch {
+    display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; font-weight: 700; color: #e2e8f0;
+    background: var(--bg-main); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-color);
+  }
+  .forgot-admin-note { font-size: 12px; color: #94a3b8; margin-top: 8px; line-height: 1.45; }
+  .forgot-admin-note a { color: #38bdf8; text-decoration: underline; }
+
+  .buy-target-summary {
+    background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 12px;
+    padding: 12px 14px; margin-bottom: 14px; font-size: 13.5px;
+  }
+  .buy-unlocked-card {
+    background: rgba(16, 185, 129, 0.1); border: 1.5px solid rgba(16, 185, 129, 0.45);
+    border-radius: 14px; padding: 18px; text-align: center;
+  }
+  .unlocked-badge { font-size: 12px; font-weight: 800; color: #34d399; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .unlocked-seller-name { font-size: 14px; font-weight: 700; color: #e2e8f0; margin-bottom: 6px; }
+  .unlocked-phone-big { font-size: 24px; font-weight: 900; color: #fff; letter-spacing: 1px; margin-bottom: 6px; }
+  .unlocked-ticket { font-size: 12px; color: #a7f3d0; margin-bottom: 14px; }
+  .unlocked-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .btn-unlocked-call { padding: 11px; border-radius: 10px; background: var(--primary); color: #fff; font-weight: 800; font-size: 13.5px; }
+  .btn-unlocked-zalo { padding: 11px; border-radius: 10px; background: #0068ff; color: #fff; font-weight: 800; font-size: 13.5px; }
+  .unlocked-safety-note { font-size: 12px; color: #fde68a; line-height: 1.45; }
+
   @media (max-width: 640px) {
-    .ex-form-row { grid-template-columns: 1fr; }
+    .ex-form-row, .post-complete-actions, .unlocked-actions { grid-template-columns: 1fr; }
     .ex-grid { grid-template-columns: 1fr; }
   }
 </style>
