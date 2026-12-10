@@ -53,3 +53,18 @@ Tài liệu kỹ năng chuyên biệt do **Anh Giang** (điều phối) và **Ch
 - Duy trì schema đồng bộ giữa `keystatic.config.ts`, `src/content.config.ts` và trang `src/pages/tim-kiem-chuyen-nhuong.astro`.
 - Giao diện thẻ tin tham chiếu sự gọn gàng, dễ quét của `jobquanhta.vn/viec-lam/`: Avatar vuông bo góc (hoặc chữ cái viết tắt nếu ẩn ảnh), giá chia sẻ nổi bật, thông số tách dấu chấm, ẩn SĐT công khai, nút `Mua / Mở SĐT kết nối` rõ ràng ở đáy thẻ.
 - Đảm bảo sau khi push code hoặc cập nhật Keystatic, Vercel build thành công (`Ready`) và trang `/tim-kiem-chuyen-nhuong` không lộ SĐT trong HTML hiển thị công khai.
+
+---
+
+## 3. KIỂM SOÁT QUY MÔ & 5 CHỈ SỐ "ĐÈN ĐỎ" NÂNG CẤP HẠ TẦNG
+
+Để tránh đụng trần **Vercel Hobby (100 deploy/ngày)** và **Google Apps Script (30 lượt chạy đồng thời)** trong GĐ 1–2 (`< 15.000` lượt truy cập/tháng):
+- **Ban Biên Tập (Anh Trô):** Gom duyệt/nhập tin chuyển nhượng theo **2 khung giờ cố định/ngày** (giữ `< 30` lần Save/ngày).
+- **CSKH:** Khi Google Sheet chạm `1.000 – 2.000` dòng thì tách tab/file theo từng tháng (`T12-2026`, `T01-2027`).
+- **5 mốc "Đèn đỏ" (cuối tuần chạm 1 mốc ➔ báo PO/PM & DEV chuyển sang GĐ 3: Supabase DB + Google OAuth thật + API bảo mật SĐT phía Server):**
+  1. Keystatic Save **> 35 lần/ngày** kéo dài quá 3 ngày liên tiếp.
+  2. Google Sheet vượt **2.000 dòng/tháng** hoặc chậm/sửa đè dữ liệu.
+  3. Xuất hiện **spam/cò mồi gọi Bên Bán** mà không có log Bên Mua bấm `"Mua"` trên Sheet.
+  4. Tỉ lệ tin quá hạn **20 ngày chưa đóng > 30%**.
+  5. Chuẩn bị chiến dịch viral dự kiến **> 1.000 người truy cập cùng khung giờ** vào `/tim-kiem-chuyen-nhuong`.
+

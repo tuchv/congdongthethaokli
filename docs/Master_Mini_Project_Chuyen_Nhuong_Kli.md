@@ -157,3 +157,37 @@ function doPost(e) {
 1. **Tin #1 (`HT` — 08 buổi LesMills):** [ghep-goi-kem-cap-gx-nguyen-thi-dinh-08-buoi-lesmills-ht.json](../src/content/exchange/ghep-goi-kem-cap-gx-nguyen-thi-dinh-08-buoi-lesmills-ht.json) — GX Studio Nguyễn Thị Định · Yên Hòa · `45.000đ/buổi LesMills` · Linh hoạt · SĐT bảo mật `0001122334` (ẩn mặc định, mở khi bấm "Mua").
 2. **Tin #2 (`HZ` — 02 buổi LesMills):** [ghep-goi-kem-cap-gx-nguyen-thi-dinh-02-buoi-lesmills-hz.json](../src/content/exchange/ghep-goi-kem-cap-gx-nguyen-thi-dinh-02-buoi-lesmills-hz.json) — GX Studio Nguyễn Thị Định · Yên Hòa · `45.000đ/buổi LesMills` · Linh hoạt · SĐT bảo mật `3216549873` *(ghi nhận nguyên văn chuỗi số giả định từ đề bài)*.
 3. **Tin #3 (`JJ` — 25 buổi Normal):** [ghep-goi-kem-cap-gx-nguyen-thi-dinh-25-buoi-normal-jj.json](../src/content/exchange/ghep-goi-kem-cap-gx-nguyen-thi-dinh-25-buoi-normal-jj.json) — GX Studio Nguyễn Thị Định · Yên Hòa · `35.000đ/buổi Normal` · Linh hoạt · SĐT bảo mật `0321456987`.
+
+---
+
+## 6. QUY HOẠCH NĂNG LỰC HẠ TẦNG & KIỂM SOÁT QUY MÔ THEO 4 GIAI ĐOẠN (EM PHONG DEV & CHỊ ĐÔNG)
+
+### 6.1. Định nghĩa ngưỡng quy mô "LỚN" đối với kiến trúc SSG + Google Sheet Webhook
+Kiến trúc 0đ hiện tại (**Astro SSG + Keystatic Cloud + Google Apps Script Webhook ➔ Google Sheets**) bước vào **ngưỡng quy mô "LỚN" — bắt buộc nâng cấp sang Hybrid/Backend API** khi chạm bất kỳ **1 trong 4 trần giới hạn** sau:
+
+| Điểm nghẽn | Trần kỹ thuật thực tế | Mốc cảnh báo cho Kli (Ngưỡng "LỚN") | Hệ quả nếu vượt ngưỡng |
+| :--- | :--- | :--- | :--- |
+| **1. Tần suất lưu Keystatic (Vercel Hobby SSG)** | Tối đa **100 Deploy/ngày** · **100 GB băng thông/tháng** · **1 triệu CDN requests/tháng** (1 lần Save = 1 lần build ~30–60s). | **> 35–40 lượt đăng / sửa / đóng tin mỗi ngày** *(hoặc > 150–200 tin mở cùng lúc)* | Dồn hàng đợi build; vượt 100 deploy/ngày bị Vercel tạm khóa xuất bản 24h. |
+| **2. Tải ghi đồng thời Google Apps Script** | Gmail cá nhân giới hạn **30 lượt chạy đồng thời** và **90 phút trigger/ngày**. | **> 20–25 người bấm `Hoàn thành` hoặc `Mua` trong cùng 1–2 giây** *(bài viral / livestream)* | Các request vượt ngưỡng 30 bị từ chối, gây thất thoát dòng data CSKH. |
+| **3. Sức chứa vận hành Google Sheets & CSKH** | Bảng 20 cột có lọc/công thức bắt đầu chậm trên mobile từ **3.000–5.000 dòng**. | **> 3.000 dòng tích lũy/Sheet** hoặc **> 30–50 lượt ghép mới/ngày** | CSKH dễ sửa đè dòng, sót nhắc hạn 20 ngày, chậm đóng lệnh `closed`. |
+| **4. Bảo mật SĐT & Xác thực phía Server** | SSG nhúng JSON vào trang tĩnh lúc build (người thường không thấy SĐT, nhưng người rành F12 vẫn xem được mã nguồn). | **> 100–200 Bên Bán thực tế** hoặc khi cần chống cò mồi quét SĐT tự động | Nguy cơ cò mồi spam Bên Bán ngoài luồng kiểm soát của Kli. |
+
+### 6.2. Ma trận quy hoạch 4 giai đoạn (Lượng Users · Kiến trúc · CSKH · Ban Biên Tập)
+
+| Tiêu chí | **GĐ 1: Khởi tạo / Pilot** *(Hiện tại)* | **GĐ 2: Tăng trưởng** *(Mở rộng nhiều CLB)* | **GĐ 3: Quy mô "LỚN"** *(Tự động hóa Sàn)* | **GĐ 4: Hệ sinh thái** *(Toàn quốc)* |
+| :--- | :--- | :--- | :--- | :--- |
+| **Users / Tháng** | `0 – 2.000` lượt truy cập · `10 – 150` tài khoản | `2.000 – 15.000` lượt truy cập · `150 – 1.000` tài khoản | `15.000 – 50.000` lượt truy cập · `1.000 – 5.000` tài khoản | `> 50.000+` lượt truy cập · `> 5.000+` tài khoản |
+| **Tải giao dịch / Ngày** | `< 10` tin & lượt bấm "Mua"/ngày (`< 300` dòng/tháng) | `10 – 35` tin & lượt bấm "Mua"/ngày (`300 – 1.000` dòng/tháng) | `35 – 150` tin & lượt bấm "Mua"/ngày (`1.000 – 4.500` dòng/tháng) | `> 150+` giao dịch/ngày, đa tỉnh thành |
+| **Kiến trúc kỹ thuật** | **0đ:** Astro SSG + Keystatic + Google Sheet Webhook | **0đ tối ưu:** Tách Sheet theo tháng + cảnh báo Zalo/Telegram; chuẩn bị Supabase Free | **Hybrid (Bắt buộc):** Bài viết/Danh bạ giữ **SSG + Keystatic**; riêng `/tim-kiem-chuyen-nhuong` chuyển sang **Supabase (DB + Google OAuth thật + API trả SĐT phía Server)** | **Platform độc lập:** Vercel Pro + DB nâng cấp + API đối soát chuỗi CLB đối tác |
+| **Kiểm soát của CSKH** | **1 người kiêm nhiệm:** Đọc Sheet 2 lần/ngày, ghép & nhắc hạn 20 ngày thủ công | **1–2 người:** Chia phụ trách theo cột `Nguoi_Phu_Trach_CSKH` (HN/HCM), tô màu hạn 20 ngày | **2–3 người trên Dashboard quản trị:** Tự động nhắc hạn 20 ngày & cho Bên Bán tự bấm đóng lệnh | **Đội CSKH theo SLA:** Phân bổ ticket tự động, đo tỉ lệ khớp lệnh theo CLB |
+| **Kiểm soát của Ban Biên Tập** | **1 người (Anh Trô):** Gom duyệt Keystatic **2 khung giờ/ngày** (vd 11h30 & 17h30, tốn `5–10` deploy/ngày) | **1–2 người:** Gom lô duyệt tin (< 30 lần lưu/ngày), tập trung Review & Danh bạ CLB | **Giải phóng hoàn toàn khỏi nhập tay tin chuyển nhượng:** Tập trung nội dung SEO & kiểm duyệt chất lượng | Vận hành cổng nội dung & chiến dịch cộng đồng song song với sàn tự động |
+| **Chi phí hạ tầng dự kiến** | **0đ / tháng** | **0đ / tháng** | **0đ – ~\$20–\$25/tháng** *(Supabase + Vercel)* | Theo lưu lượng thực tế |
+
+### 6.3. Checklist 5 chỉ số "Đèn đỏ" rà soát cuối tuần (Kích hoạt chuyển sang GĐ 3)
+CSKH và Ban Biên Tập kiểm tra 5 mốc sau vào cuối mỗi tuần — chạm **bất kỳ 1 mục nào** lập tức báo PO/PM và Em Phong DEV kích hoạt nâng cấp sang **Hybrid + Supabase API**:
+1. 🔴 **Số lần Save trên Keystatic > 35 lần/ngày** kéo dài quá 3 ngày liên tiếp.
+2. 🔴 **Google Sheet CSKH vượt 2.000 dòng/tháng** hoặc xuất hiện chậm/sửa đè dòng giữa các CSKH.
+3. 🔴 **Phát hiện cò mồi / spam gọi Bên Bán** dù không có log Bên Mua bấm `"Mua"` trên Sheet.
+4. 🔴 **Tỉ lệ tin tồn quá 20 ngày chưa đóng > 30%** do CSKH không kịp nhắn tay từng người bán.
+5. 🔴 **Chuẩn bị chạy chiến dịch viral / truyền thông lớn** dự kiến kéo > 1.000 lượt truy cập vào trang `/tim-kiem-chuyen-nhuong` trong cùng khung giờ.
+

@@ -75,6 +75,7 @@ const exchange = defineCollection({
     allowDisplayAvatar: z.boolean().optional().default(true),
     displayDays: z.number().optional().default(20),
     consentAccepted: z.boolean().optional().default(true),
+    sellerResponseStatus: z.enum(['none', 'seen', 'waiting', 'replied']).optional().default('none'),
     status: z.enum(['open', 'pending', 'closed']).default('open'),
     postedDate: z.coerce.date(),
     isVerified: z.boolean().default(true),

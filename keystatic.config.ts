@@ -26,7 +26,7 @@ export default config({
     navigation: {
       'Nội Dung Bài Viết': ['posts'],
       'Danh Bạ Địa Điểm': ['locations'],
-      'Tìm Kiếm & Chuyển Nhượng': ['exchangePosts'],
+      'Ghép Thẻ - Chuyển Nhượng': ['exchangePosts', 'exchangeSettings'],
       'Cấu Hình Thương Hiệu': ['brandSettings'],
     },
   },
@@ -366,10 +366,10 @@ export default config({
     }),
 
     // ========================================================================
-    // 3. TÌM KIẾM - GHÉP THẺ - CHUYỂN NHƯỢNG (EXCHANGE POSTS)
+    // 3. GHÉP THẺ - CHUYỂN NHƯỢNG (EXCHANGE POSTS)
     // ========================================================================
     exchangePosts: collection({
-      label: 'Tìm Kiếm & Chuyển Nhượng',
+      label: 'Danh Sách Tin Ghép Thẻ - Chuyển Nhượng',
       slugField: 'title',
       path: 'src/content/exchange/*',
       format: { data: 'json' },
@@ -420,7 +420,7 @@ export default config({
           description: 'Theo quy chuẩn Mini-project Chuyển nhượng Kli, không ghi SĐT vào tiêu đề hay ghi chú mô tả.',
         }),
         role: fields.select({
-          label: 'Vai trò người đăng tin',
+          label: 'Vai trò người đăng tin (Nội bộ CSKH — không hiển thị tag trên thẻ)',
           options: [
             { label: '🏷️ Bên Bán / Nhượng / Ghép thẻ', value: 'seller' },
             { label: '🛒 Bên Mua / Đang tìm thẻ', value: 'buyer' },
@@ -438,28 +438,38 @@ export default config({
           defaultValue: true,
         }),
         displayDays: fields.integer({
-          label: 'Chu kỳ thông báo hiển thị (Ngày — Mặc định 20 ngày)',
+          label: 'Chu kỳ nhắc hạn nội bộ (Ngày — Mặc định 20 ngày, không hiện tag trên thẻ)',
           defaultValue: 20,
         }),
         consentAccepted: fields.checkbox({
           label: '📜 Đã xác nhận "Cam kết và Tiếp tục" xử lý dữ liệu cá nhân (Slide 05 - 09/12/2026)',
           defaultValue: true,
         }),
-        status: fields.select({
-          label: 'Trạng thái tin đăng',
+        sellerResponseStatus: fields.select({
+          label: 'Trạng thái phản hồi của Bên Bán (Hiển thị thay cho SĐT sau khi có lệnh ghép)',
           options: [
-            { label: '🟢 Đang tìm ghép / Chuyển nhượng', value: 'open' },
+            { label: 'Mặc định (Hiện nút Mua / Kết nối)', value: 'none' },
+            { label: '👁️ Người bán đã xem / Chờ phản hồi', value: 'seen' },
+            { label: '⏳ Chờ phản hồi từ bên bán', value: 'waiting' },
+            { label: '✅ Người bán đã phản hồi', value: 'replied' },
+          ],
+          defaultValue: 'none',
+        }),
+        status: fields.select({
+          label: 'Trạng thái tin đăng (Quản lý hiển thị & lọc nội bộ)',
+          options: [
+            { label: '🟢 Đang mở tìm ghép / Chuyển nhượng', value: 'open' },
             { label: '🟡 Đang trao đổi', value: 'pending' },
-            { label: '⚪ Đã hoàn tất', value: 'closed' },
+            { label: '⚪ Đã hoàn tất (Ẩn khỏi lọc đang mở)', value: 'closed' },
           ],
           defaultValue: 'open',
         }),
         postedDate: fields.date({
-          label: 'Ngày đăng tin',
+          label: 'Ngày đăng tin (Hiển thị cạnh khu vực trên thẻ)',
           defaultValue: { kind: 'today' },
         }),
         isVerified: fields.checkbox({
-          label: '✅ Đã được BQT Kli rà soát thông tin minh bạch',
+          label: '✅ Đã được BQT Kli rà soát nội bộ (Không hiện tag thừa trên thẻ)',
           defaultValue: true,
         }),
       },
@@ -468,7 +478,111 @@ export default config({
 
   singletons: {
     // ========================================================================
-    // 3. CẤU HÌNH THƯƠNG HIỆU & NỘI DUNG HIỂN THỊ (CHUẨN ANH GIANG - BRAND GOVERNANCE)
+    // 3A. CẤU HÌNH NỘI DUNG TRANG GHÉP THẺ - CHUYỂN NHƯỢNG (BAN BIÊN TẬP CHỦ ĐỘNG)
+    // ========================================================================
+    exchangeSettings: singleton({
+      label: 'Cấu Hình Trang Ghép Thẻ - Chuyển Nhượng',
+      path: 'src/content/settings/exchange',
+      format: { data: 'json' },
+      schema: {
+        pageBadge: fields.text({
+          label: 'Nhãn nổi bật đầu trang',
+          defaultValue: '🤝 MINI-PROJECT CHUYỂN NHƯỢNG KLI • BẢO MẬT & MINH BẠCH',
+        }),
+        pageTitle: fields.text({
+          label: 'Tiêu đề chính trang Ghép thẻ - Chuyển nhượng',
+          defaultValue: 'GHÉP THẺ - CHUYỂN NHƯỢNG',
+        }),
+        pageSubtitle: fields.text({
+          label: 'Mô tả ngắn dưới tiêu đề trang',
+          multiline: true,
+          defaultValue: 'Kết nối Bên Bán (nhượng thẻ / chia sẻ Gói Kèm Cặp ngắn hạn) và Bên Mua minh bạch — ẩn SĐT công khai mặc định, gửi lệnh "Mua" để hệ thống kết nối và theo dõi phản hồi trực tiếp từ người bán.',
+        }),
+        createButtonText: fields.text({
+          label: 'Nhãn nút Đăng tin mới',
+          defaultValue: '➕ Đăng Tin Ghép Thẻ / Chuyển Nhượng',
+        }),
+        authButtonText: fields.text({
+          label: 'Nhãn nút Đăng nhập thành viên',
+          defaultValue: '🔐 Đăng Nhập (Bên Mua / Bên Bán)',
+        }),
+        zaloButtonText: fields.text({
+          label: 'Nhãn nút Nhóm Zalo cộng đồng',
+          defaultValue: '💬 Nhóm Cộng Đồng Zalo Kli',
+        }),
+        safetyTitle: fields.text({
+          label: 'Tiêu đề khối Nguyên tắc vận hành',
+          defaultValue: '🛡️ NGUYÊN TẮC VẬN HÀNH MINI-PROJECT "CHUYỂN NHƯỢNG KLI"',
+        }),
+        safetyRule1Title: fields.text({ label: 'Nguyên tắc 1 - Tiêu đề', defaultValue: '1. Bảo mật hiển thị:' }),
+        safetyRule1Text: fields.text({
+          label: 'Nguyên tắc 1 - Nội dung',
+          multiline: true,
+          defaultValue: 'Website chỉ hiển thị thông tin gói tập/nhu cầu, tên hiển thị và ảnh đại diện được người dùng cho phép — ẩn SĐT công khai mặc định.',
+        }),
+        safetyRule2Title: fields.text({ label: 'Nguyên tắc 2 - Tiêu đề', defaultValue: '2. Chu kỳ 20 ngày & Kết nối:' }),
+        safetyRule2Text: fields.text({
+          label: 'Nguyên tắc 2 - Nội dung',
+          multiline: true,
+          defaultValue: 'Tin bán hiển thị 20 ngày (tiếp tục tồn tại nếu chưa đóng lệnh). Khi Bên Mua gửi lệnh "Mua", hệ thống ghi nhận CSKH và chuyển trạng thái chờ phản hồi từ bên bán.',
+        }),
+        safetyRule3Title: fields.text({ label: 'Nguyên tắc 3 - Tiêu đề', defaultValue: '3. Nguyên tắc "3 Không":' }),
+        safetyRule3Text: fields.text({
+          label: 'Nguyên tắc 3 - Nội dung',
+          multiline: true,
+          defaultValue: 'Kli không thu tiền/giữ cọc, không đứng tên hộ — hai bên luôn đối chiếu trực tiếp tại quầy lễ tân CLB trước khi thanh toán.',
+        }),
+        boardHintText: fields.text({
+          label: 'Gợi ý hiển thị phía trên danh sách tin',
+          defaultValue: '💡 Bấm nút "🛒 Mua / Kết nối" trên tin phù hợp để gửi yêu cầu ghép lệnh tới người bán',
+        }),
+        buyButtonText: fields.text({
+          label: 'Nhãn nút hành động trên mỗi thẻ tin',
+          defaultValue: '🛒 Mua / Kết nối',
+        }),
+        postBuyStatusText: fields.text({
+          label: 'Trạng thái hiển thị thay cho SĐT sau khi đã bấm Mua / ghép lệnh',
+          defaultValue: '👁️ Người bán đã xem / Chờ phản hồi',
+        }),
+        completeButtonText: fields.text({
+          label: 'Nhãn nút Hoàn thành trong Form tạo tin',
+          defaultValue: '✅ Hoàn Thành & Lưu Thông Tin',
+        }),
+        communityPostButtonText: fields.text({
+          label: 'Nhãn nút mở ra sau khi bấm Hoàn thành',
+          defaultValue: '📢 Đăng ngay tin vào nhóm cộng đồng',
+        }),
+        rule20DaysNotice: fields.text({
+          label: 'Thông báo chu kỳ hiển thị 20 ngày cho Bên Bán',
+          multiline: true,
+          defaultValue: 'Thông tin hiển thị trong 20 ngày, nếu bạn không đóng lệnh bán thì tin sẽ tiếp tục tồn tại.',
+        }),
+        consentTitle: fields.text({
+          label: 'Tiêu đề hộp "Cam kết và Tiếp tục" (Slide 05)',
+          defaultValue: '📜 Cam kết và Tiếp tục (Xử lý dữ liệu cá nhân)',
+        }),
+        consentIntro: fields.text({
+          label: 'Đoạn mở đầu "Cam kết và Tiếp tục"',
+          multiline: true,
+          defaultValue: 'Tôi cho phép Cộng đồng thể thao Kli xử lý dữ liệu cá nhân mà tôi đã cung cấp khi đăng ký/đăng nhập tài khoản, cụ thể:',
+        }),
+        consentDataTypes: fields.text({
+          label: 'Các loại dữ liệu cá nhân được phép xử lý',
+          defaultValue: 'Email; Tên; và số điện thoại (nếu tôi cung cấp).',
+        }),
+        consentPurpose: fields.text({
+          label: 'Mục đích xử lý dữ liệu cá nhân',
+          defaultValue: 'Để cá nhân hóa trải nghiệm người dùng; Để gửi email xác thực tài khoản.',
+        }),
+        consentAgreement: fields.text({
+          label: 'Câu xác nhận đồng ý điều khoản Kli',
+          defaultValue: 'Tôi cũng đồng ý với Điều khoản minh bạch và Chính sách người dùng của Cộng đồng thể thao Kli.',
+        }),
+      },
+    }),
+
+    // ========================================================================
+    // 3B. CẤU HÌNH THƯƠNG HIỆU & NỘI DUNG HIỂN THỊ (CHUẨN ANH GIANG - BRAND GOVERNANCE)
     // ========================================================================
     brandSettings: singleton({
       label: 'Cấu Hình Chung Thương Hiệu',

@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import { getCollection } from 'astro:content';
 import brand from '../content/settings/brand.json';
+import exchangeCfg from '../content/settings/exchange.json';
 
 const rawItems = await getCollection('exchange');
 
@@ -11,23 +12,18 @@ const needTypeLabels: Record<string, string> = {
   'ghep-lich': '📅 Ghép lịch / Sân',
 };
 
-const roleLabels: Record<string, { label: string; cls: string }> = {
-  seller: { label: '🏷️ Bên Bán', cls: 'role-seller' },
-  buyer: { label: '🛒 Bên Mua', cls: 'role-buyer' },
-};
-
-const statusLabels: Record<string, { label: string; cls: string }> = {
-  open: { label: '🟢 Đang mở', cls: 'st-open' },
-  pending: { label: '🟡 Đang trao đổi', cls: 'st-pending' },
-  closed: { label: '⚪ Đã hoàn tất', cls: 'st-closed' },
-};
-
 const sportLabels: Record<string, string> = {
   'group-x': '💃 Group X / LesMills',
   gym: '🏋️ Gym & Fitness',
   yoga: '🧘 Yoga & Pilates',
   indoor: '🏸 Cầu lông / Pickleball / Bơi',
   outdoor: '🎾 Ngoài trời',
+};
+
+const sellerResponseLabels: Record<string, { label: string; cls: string }> = {
+  seen: { label: exchangeCfg.postBuyStatusText || '👁️ Người bán đã xem / Chờ phản hồi', cls: 'resp-seen' },
+  waiting: { label: '⏳ Chờ phản hồi từ bên bán', cls: 'resp-waiting' },
+  replied: { label: '✅ Người bán đã phản hồi', cls: 'resp-replied' },
 };
 
 function getInitials(name: string): string {
@@ -52,12 +48,13 @@ const items = rawItems
       priceShare: d.priceShare,
       scheduleNote: d.scheduleNote || '',
       contactName: d.contactName || 'Thành viên Kli',
-      contactPhone: d.contactPhone || '',
+      hasContactPhone: Boolean(d.contactPhone),
       role: d.role || 'seller',
       avatarImage: d.avatarImage || '',
       allowDisplayAvatar: d.allowDisplayAvatar ?? true,
       displayDays: d.displayDays ?? 20,
       consentAccepted: d.consentAccepted ?? true,
+      sellerResponseStatus: d.sellerResponseStatus || 'none',
       status: d.status || 'open',
       postedDate: d.postedDate,
       postedDateStr: new Date(d.postedDate).toLocaleDateString('vi-VN'),
@@ -81,29 +78,27 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
 ---
 
 <Layout
-  title={`Chuyển Nhượng & Ghép Thẻ Kli | ${brand.brandName}`}
-  description="Mini-project Chuyển nhượng Kli: Tìm bạn ghép Gói Kèm Cặp ngắn hạn, chuyển nhượng thẻ tập minh bạch, bảo mật SĐT mặc định và lưu vết 2 chiều Bên Bán - Bên Mua."
+  title={`${exchangeCfg.pageTitle || 'Ghép Thẻ - Chuyển Nhượng'} | ${brand.brandName}`}
+  description={exchangeCfg.pageSubtitle || 'Không gian ghép Gói Kèm Cặp ngắn hạn và chuyển nhượng thẻ tập minh bạch trong Cộng đồng Thể thao Kli.'}
 >
   <main class="exchange-page">
     <div class="container">
 
-      <!-- HEADER -->
+      <!-- HEADER (ĐỌC ĐỘNG TỪ KEYSTATIC: CẤU HÌNH TRANG GHÉP THẺ - CHUYỂN NHƯỢNG) -->
       <header class="exchange-header">
-        <span class="ex-badge">🤝 MINI-PROJECT CHUYỂN NHƯỢNG KLI • BẢO MẬT &amp; MINH BẠCH</span>
-        <h1 class="ex-title">TÌM KIẾM - GHÉP THẺ - CHUYỂN NHƯỢNG</h1>
-        <p class="ex-subtitle">
-          Kết nối <strong>Bên Bán</strong> (nhượng thẻ / chia sẻ Gói Kèm Cặp ngắn hạn) và <strong>Bên Mua</strong> minh bạch — <strong>ẩn SĐT công khai mặc định</strong>, chỉ mở thẻ SĐT khi Bên Mua bấm <strong>"Mua"</strong> và hoàn tất xác thực lưu vết.
-        </p>
+        <span class="ex-badge">{exchangeCfg.pageBadge}</span>
+        <h1 class="ex-title">{exchangeCfg.pageTitle}</h1>
+        <p class="ex-subtitle">{exchangeCfg.pageSubtitle}</p>
 
         <div class="ex-top-actions">
           <button type="button" class="btn-create-listing" id="btnOpenPostModal">
-            <span>➕ Đăng Tin Ghép Thẻ / Chuyển Nhượng</span>
+            <span>{exchangeCfg.createButtonText}</span>
           </button>
           <button type="button" class="btn-auth-trigger" id="btnOpenAuthModal">
-            <span>🔐 Đăng Nhập (Bên Mua / Bên Bán)</span>
+            <span>{exchangeCfg.authButtonText}</span>
           </button>
           <a href={zaloUrl} target="_blank" rel="noopener noreferrer" class="btn-zalo-exchange">
-            <span>💬 Nhóm Cộng Đồng Zalo Kli</span>
+            <span>{exchangeCfg.zaloButtonText}</span>
           </a>
         </div>
 
@@ -114,17 +109,17 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
         </div>
       </header>
 
-      <!-- NGUYÊN TẮC BẢO MẬT & GHÉP NỐI 20 NGÀY -->
+      <!-- NGUYÊN TẮC BẢO MẬT & GHÉP NỐI -->
       <section class="safety-box">
-        <div class="safety-title">🛡️ NGUYÊN TẮC VẬN HÀNH MINI-PROJECT "CHUYỂN NHƯỢNG KLI"</div>
+        <div class="safety-title">{exchangeCfg.safetyTitle}</div>
         <div class="safety-grid">
-          <div class="safety-item"><strong>1. Bảo mật hiển thị:</strong> Website chỉ hiển thị thông tin gói tập/nhu cầu, tên hiển thị và ảnh đại diện được người dùng cho phép — <strong>ẩn SĐT mặc định</strong>.</div>
-          <div class="safety-item"><strong>2. Chu kỳ 20 ngày &amp; Mở SĐT:</strong> Tin bán hiển thị 20 ngày (tiếp tục tồn tại nếu chưa đóng lệnh). Bên Mua thấy phù hợp chủ động bấm <strong>"Mua"</strong> để mở thẻ SĐT kết nối.</div>
-          <div class="safety-item"><strong>3. Nguyên tắc "3 Không":</strong> Kli không thu tiền/giữ cọc, không đứng tên hộ — hai bên luôn đối chiếu trực tiếp tại quầy lễ tân CLB trước khi thanh toán.</div>
+          <div class="safety-item"><strong>{exchangeCfg.safetyRule1Title}</strong> {exchangeCfg.safetyRule1Text}</div>
+          <div class="safety-item"><strong>{exchangeCfg.safetyRule2Title}</strong> {exchangeCfg.safetyRule2Text}</div>
+          <div class="safety-item"><strong>{exchangeCfg.safetyRule3Title}</strong> {exchangeCfg.safetyRule3Text}</div>
         </div>
       </section>
 
-      <!-- BỘ LỌC NHANH (THAM KHẢO JOBQUANHTA.VN) -->
+      <!-- BỘ LỌC NHANH -->
       <section class="ex-filter-panel">
         <div class="ex-search-row">
           <input type="text" id="exKeywordInput" class="ex-input" placeholder="Tìm theo CLB (vd: GX Studio Nguyễn Thị Định, Elite, Nova), khu vực, bộ môn..." />
@@ -145,15 +140,14 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
       <!-- THANH ĐẾM KẾT QUẢ -->
       <div class="ex-count-bar" id="exBoardAnchor">
         <span id="exResultsCount">Đang hiển thị {items.filter(i => i.status !== 'closed').length} tin phù hợp</span>
-        <span class="ex-count-hint">💡 Bấm nút <strong>"🛒 Mua / Mở SĐT"</strong> trên tin phù hợp để xem số điện thoại liên hệ trực tiếp</span>
+        <span class="ex-count-hint">{exchangeCfg.boardHintText}</span>
       </div>
 
-      <!-- BẢNG TIN KIỂU THẺ GỌN SẠCH (THAM KHẢO JOBQUANHTA.VN/VIEC-LAM/) -->
+      <!-- BẢNG TIN TỐI ƯU UX/UI (BỎ TAG THỪA, ĐƯA NGÀY ĐĂNG LÊN TRÊN, ẨN SĐT SAU GHÉP LỆNH) -->
       <div class="ex-grid" id="exGrid">
         {items.map(item => {
-          const st = statusLabels[item.status] || statusLabels['open'];
-          const rl = roleLabels[item.role] || roleLabels['seller'];
           const showImg = item.allowDisplayAvatar && Boolean(item.avatarImage);
+          const cmsResp = item.sellerResponseStatus !== 'none' ? sellerResponseLabels[item.sellerResponseStatus] : null;
           return (
             <article class="jq-card" data-card-id={item.id}>
               <div class="jq-card-head">
@@ -166,9 +160,7 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
                 </div>
                 <div class="jq-head-info">
                   <div class="jq-badges-row">
-                    <span class={`jq-role-pill ${rl.cls}`}>{rl.label}</span>
                     <span class="jq-type-pill">{needTypeLabels[item.needType] || item.needType}</span>
-                    <span class={`jq-status-pill ${st.cls}`}>{st.label}</span>
                   </div>
                   <h2 class="jq-title">{item.title}</h2>
                   <div class="jq-subline">{item.venueName} &bull; {sportLabels[item.sport] || item.sport}</div>
@@ -183,9 +175,7 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
               <div class="jq-tags-line">
                 <span>📍 {item.area}</span>
                 <span>&bull;</span>
-                <span>🗓️ Hiển thị {item.displayDays} ngày</span>
-                <span>&bull;</span>
-                <span>{item.isVerified ? '✅ Đã rà soát' : '🕒 Chờ BQT duyệt'}</span>
+                <span>📅 Đăng ngày {item.postedDateStr}</span>
               </div>
 
               {item.scheduleNote && (
@@ -195,12 +185,14 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
               <div class="jq-footer">
                 <div class="jq-poster">
                   <span class="jq-poster-name">👤 {item.contactName}</span>
-                  <span class="jq-post-date">Đăng ngày {item.postedDateStr} &bull; SĐT được bảo mật</span>
+                  <span class="jq-post-date">🔒 SĐT được bảo mật</span>
                 </div>
 
-                {item.contactPhone ? (
+                {cmsResp ? (
+                  <span class={`jq-response-pill ${cmsResp.cls}`}>{cmsResp.label}</span>
+                ) : item.hasContactPhone ? (
                   <button type="button" class="btn-buy-unlock" data-buy-id={item.id}>
-                    🛒 Mua / Mở SĐT
+                    {exchangeCfg.buyButtonText}
                   </button>
                 ) : (
                   <a href={zaloUrl} target="_blank" rel="noopener noreferrer" class="btn-ex-group">{noPhoneBtnText}</a>
@@ -218,7 +210,7 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
   <div class="ex-modal-backdrop" id="exPostModal">
     <div class="ex-modal-card">
       <button type="button" class="btn-close-ex" id="btnCloseExModal">✕</button>
-      <h3>➕ Tạo Tin Tìm Kiếm / Ghép Thẻ / Chuyển Nhượng</h3>
+      <h3>➕ Tạo Tin Ghép Thẻ / Chuyển Nhượng</h3>
       <p class="ex-modal-desc">
         Điền thông tin gói tập bên dưới và bấm <strong>"Hoàn thành"</strong> để hệ thống lưu hồ sơ CSKH. Sau khi hoàn thành, tin sẽ hiển thị ngay trên bảng tin (ẩn SĐT mặc định) và mở khóa nút đăng lên nhóm cộng đồng.
       </p>
@@ -292,25 +284,25 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
         </label>
 
         <div class="rule-20days-notice">
-          ⏳ <strong>Thông báo quy tắc hiển thị (20 ngày):</strong> Thông tin hiển thị trong <strong>20 ngày</strong>, nếu bạn không đóng lệnh bán thì tin sẽ tiếp tục tồn tại.
+          ⏳ <strong>Thông báo quy tắc hiển thị (20 ngày):</strong> {exchangeCfg.rule20DaysNotice}
         </div>
 
-        <!-- HỘP CAM KẾT VÀ TIẾP TỤC (SLIDE 05 - BỔ SUNG 09/12/2026) -->
+        <!-- HỘP CAM KẾT VÀ TIẾP TỤC (SLIDE 05 - ĐỌC TỪ KEYSTATIC) -->
         <div class="consent-slide05-box">
-          <div class="consent-slide05-title">📜 Cam kết và Tiếp tục (Xử lý dữ liệu cá nhân)</div>
-          <p>Tôi cho phép <strong>Cộng đồng thể thao Kli</strong> xử lý dữ liệu cá nhân mà tôi đã cung cấp khi đăng ký/đăng nhập tài khoản, cụ thể:</p>
+          <div class="consent-slide05-title">{exchangeCfg.consentTitle}</div>
+          <p>{exchangeCfg.consentIntro}</p>
           <ul>
-            <li><strong>Các loại dữ liệu cá nhân được phép xử lý:</strong> Email; Tên; và số điện thoại (nếu tôi cung cấp).</li>
-            <li><strong>Mục đích của việc xử lý dữ liệu cá nhân:</strong> Để cá nhân hóa trải nghiệm người dùng; Để gửi email xác thực tài khoản.</li>
+            <li><strong>Các loại dữ liệu cá nhân được phép xử lý:</strong> {exchangeCfg.consentDataTypes}</li>
+            <li><strong>Mục đích của việc xử lý dữ liệu cá nhân:</strong> {exchangeCfg.consentPurpose}</li>
           </ul>
           <label class="consent-check-inline">
             <input type="checkbox" id="fConsent" required checked />
-            <span>Tôi xác nhận và đồng ý với <strong>Điều khoản minh bạch</strong> và <strong>Chính sách người dùng</strong> của Cộng đồng thể thao Kli.</span>
+            <span>{exchangeCfg.consentAgreement}</span>
           </label>
         </div>
 
         <button type="submit" class="btn-submit-complete" id="btnCompleteListing">
-          ✅ Hoàn Thành &amp; Lưu Thông Tin
+          {exchangeCfg.completeButtonText}
         </button>
       </form>
 
@@ -319,7 +311,7 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
         <div class="complete-success-banner">
           <div class="csb-title">🎉 Đã hoàn thành &amp; lưu hồ sơ CSKH thành công!</div>
           <div class="csb-meta">Mã hồ sơ: <strong id="outTicketId">#KLI-BAN-...</strong> &bull; <span id="outSyncStatus">Đã ghi nhận Data &amp; hiển thị lên bảng tin</span></div>
-          <div class="csb-rule">⏳ Nhắc nhớ: <em>"Thông tin hiển thị trong 20 ngày, nếu bạn không đóng lệnh bán thì tin sẽ tiếp tục tồn tại."</em></div>
+          <div class="csb-rule">⏳ Nhắc nhớ: <em>"{exchangeCfg.rule20DaysNotice}"</em></div>
         </div>
 
         <label>Mẫu tin chuẩn đã sẵn sàng (Đã tự động copy vào bộ nhớ tạm):</label>
@@ -327,7 +319,7 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
 
         <div class="post-complete-actions">
           <a href={zaloUrl} target="_blank" rel="noopener noreferrer" class="btn-open-zalo-send" id="btnPostCommunityGroup">
-            <span>📢 Đăng ngay tin vào nhóm cộng đồng</span>
+            <span>{exchangeCfg.communityPostButtonText}</span>
           </a>
           <button type="button" class="btn-view-on-board" id="btnViewPostedCard">
             👀 Xem tin vừa hiển thị trên bảng tin
@@ -352,7 +344,7 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
       <!-- TAB BÊN MUA -->
       <form id="authBuyerForm" class="ex-form">
         <div class="google-hint-box">
-          <span>🌐 Đăng ký / Đăng nhập nhanh bằng <strong>Tài khoản Google</strong> để mở khóa SĐT người bán và nhận lịch sử đối chiếu CSKH.</span>
+          <span>🌐 Đăng ký / Đăng nhập nhanh bằng <strong>Tài khoản Google</strong> để gửi lệnh mua và theo dõi phản hồi từ người bán.</span>
         </div>
         <div class="ex-form-group">
           <label>Email Google của bạn:</label>
@@ -370,22 +362,22 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
         </div>
 
         <div class="consent-slide05-box">
-          <div class="consent-slide05-title">📜 Cam kết và Tiếp tục</div>
-          <p>Tôi cho phép Cộng đồng thể thao Kli xử lý dữ liệu cá nhân mà tôi đã cung cấp khi đăng ký/đăng nhập tài khoản, cụ thể:</p>
+          <div class="consent-slide05-title">{exchangeCfg.consentTitle}</div>
+          <p>{exchangeCfg.consentIntro}</p>
           <ul>
-            <li>Các loại dữ liệu cá nhân được phép xử lý bao gồm: <strong>Email; Tên; và số điện thoại (nếu tôi cung cấp)</strong>.</li>
-            <li>Mục đích: <strong>Để cá nhân hóa trải nghiệm người dùng; Để gửi email xác thực tài khoản</strong>.</li>
+            <li><strong>Dữ liệu xử lý:</strong> {exchangeCfg.consentDataTypes}</li>
+            <li><strong>Mục đích:</strong> {exchangeCfg.consentPurpose}</li>
           </ul>
           <label class="consent-check-inline">
             <input type="checkbox" id="authBuyerConsent" required checked />
-            <span>Tôi cũng đồng ý với <strong>Điều khoản minh bạch</strong> và <strong>Chính sách người dùng</strong> của Cộng đồng thể thao Kli.</span>
+            <span>{exchangeCfg.consentAgreement}</span>
           </label>
         </div>
 
         <button type="submit" class="btn-submit-complete">✅ Cam kết và Tiếp tục (Bên Mua)</button>
       </form>
 
-      <!-- TAB BÊN BÁN (GOOGLE HOẶC SĐT ADMIN CẤP QUYỀN - THAM CHIẾU GROUPXSTUDIO) -->
+      <!-- TAB BÊN BÁN (GOOGLE HOẶC SĐT ADMIN CẤP QUYỀN) -->
       <form id="authSellerForm" class="ex-form" style="display:none;">
         <div class="seller-method-switch">
           <label><input type="radio" name="sellerMethod" value="phone-admin" checked /> 📱 SĐT do Admin Kli cấp quyền</label>
@@ -394,7 +386,7 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
 
         <div id="sellerPhoneFields">
           <div class="gx-ref-hint">
-            Đăng nhập bằng <strong>Số điện thoại và mật khẩu</strong> do Admin Kli xác thực trực tiếp (tương tự mô hình đăng nhập phòng tập đơn giản, không cần OTP phức tạp).
+            Đăng nhập bằng <strong>Số điện thoại và mật khẩu</strong> do Admin Kli xác thực trực tiếp (không cần OTP phức tạp).
           </div>
           <div class="ex-form-group">
             <label>Số điện thoại đã xác thực với Admin:</label>
@@ -431,15 +423,15 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
         </div>
 
         <div class="consent-slide05-box">
-          <div class="consent-slide05-title">📜 Cam kết và Tiếp tục</div>
-          <p>Tôi cho phép Cộng đồng thể thao Kli xử lý dữ liệu cá nhân mà tôi đã cung cấp khi đăng ký/đăng nhập tài khoản, cụ thể:</p>
+          <div class="consent-slide05-title">{exchangeCfg.consentTitle}</div>
+          <p>{exchangeCfg.consentIntro}</p>
           <ul>
-            <li>Các loại dữ liệu cá nhân được phép xử lý bao gồm: <strong>Email; Tên; và số điện thoại (nếu tôi cung cấp)</strong>.</li>
-            <li>Mục đích: <strong>Để cá nhân hóa trải nghiệm người dùng; Để gửi email xác thực tài khoản</strong>.</li>
+            <li><strong>Dữ liệu xử lý:</strong> {exchangeCfg.consentDataTypes}</li>
+            <li><strong>Mục đích:</strong> {exchangeCfg.consentPurpose}</li>
           </ul>
           <label class="consent-check-inline">
             <input type="checkbox" id="authSellerConsent" required checked />
-            <span>Tôi cũng đồng ý với <strong>Điều khoản minh bạch</strong> và <strong>Chính sách người dùng</strong> của Cộng đồng thể thao Kli.</span>
+            <span>{exchangeCfg.consentAgreement}</span>
           </label>
         </div>
 
@@ -448,11 +440,11 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
     </div>
   </div>
 
-  <!-- ==================== MODAL 3: BÊN MUA BẤM "MUA" ĐỂ MỞ THẺ SĐT NGƯỜI BÁN ==================== -->
+  <!-- ==================== MODAL 3: BÊN MUA GỬI LỆNH "MUA" -> CHUYỂN TRẠNG THÁI CHỜ PHẢN HỒI ==================== -->
   <div class="ex-modal-backdrop" id="exBuyModal">
     <div class="ex-modal-card ex-modal-sm">
       <button type="button" class="btn-close-ex" id="btnCloseBuyModal">✕</button>
-      <h3>🛒 Xác Nhận Lệnh "Mua" &amp; Mở Thẻ SĐT Người Bán</h3>
+      <h3>🛒 Gửi Yêu Cầu Ghép Lệnh / Mua Thẻ</h3>
       <div id="buyTargetSummary" class="buy-target-summary"></div>
 
       <form id="buyUnlockForm" class="ex-form">
@@ -466,33 +458,34 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
             <input type="email" id="buyEmail" required placeholder="vd: khanhlinh@gmail.com" />
           </div>
           <div class="ex-form-group">
-            <label>SĐT / Zalo của bạn (CSKH lưu vết):</label>
+            <label>SĐT / Zalo của bạn (Để người bán &amp; CSKH liên hệ):</label>
             <input type="tel" id="buyPhone" required placeholder="Vd: 0909111221" />
           </div>
         </div>
 
         <div class="consent-slide05-box">
-          <div class="consent-slide05-title">📜 Cam kết và Tiếp tục</div>
-          <p>Tôi cho phép Cộng đồng thể thao Kli xử lý dữ liệu cá nhân (Email, Tên, Số điện thoại) để cá nhân hóa trải nghiệm, gửi email xác thực tài khoản và lưu vết kết nối CSKH. Tôi đồng ý đối chiếu trực tiếp tại quầy CLB trước khi thanh toán.</p>
+          <div class="consent-slide05-title">{exchangeCfg.consentTitle}</div>
+          <p>{exchangeCfg.consentIntro} <strong>{exchangeCfg.consentDataTypes}</strong> ({exchangeCfg.consentPurpose})</p>
           <label class="consent-check-inline">
             <input type="checkbox" id="buyConsent" required checked />
-            <span>Đồng ý Điều khoản minh bạch &amp; Chính sách người dùng của Cộng đồng thể thao Kli.</span>
+            <span>{exchangeCfg.consentAgreement}</span>
           </label>
         </div>
 
-        <button type="submit" class="btn-submit-complete">🔓 Xác Nhận "Mua" &amp; Mở Thẻ SĐT Người Bán</button>
+        <button type="submit" class="btn-submit-complete">📩 Gửi Lệnh Ghép Giao Dịch Tới Người Bán</button>
       </form>
 
-      <div id="buyUnlockedCard" class="buy-unlocked-card" style="display:none;">
-        <div class="unlocked-badge">🔓 ĐÃ MỞ KHÓA THẺ LIÊN HỆ NGƯỜI BÁN</div>
-        <div class="unlocked-seller-name" id="unlockedSellerName"></div>
-        <div class="unlocked-phone-big" id="unlockedSellerPhone"></div>
-        <div class="unlocked-ticket" id="unlockedTicketMeta"></div>
-        <div class="unlocked-actions">
-          <a href="#" id="unlockedCallBtn" class="btn-unlocked-call">📞 Gọi Điện Ngay</a>
-          <a href="#" id="unlockedZaloBtn" target="_blank" rel="noopener noreferrer" class="btn-unlocked-zalo">💬 Nhắn Zalo</a>
-        </div>
-        <p class="unlocked-safety-note">🛡️ Luôn kiểm tra thẻ gốc &amp; quyền lợi check-in tại quầy lễ tân CLB trước khi chuyển khoản. Kli không thu hộ hoặc giữ tiền cọc.</p>
+      <div id="buyStatusCard" class="buy-unlocked-card" style="display:none;">
+        <div class="unlocked-badge">📨 ĐÃ GỬI LỆNH GHÉP GIAO DỊCH THÀNH CÔNG</div>
+        <div class="unlocked-seller-name" id="statusTargetName"></div>
+        <div class="status-pill-large" id="statusPillLarge">{exchangeCfg.postBuyStatusText}</div>
+        <div class="unlocked-ticket" id="statusTicketMeta"></div>
+        <p class="unlocked-safety-note">
+          🔒 Nhằm bảo mật tuyệt đối thông tin cá nhân, số điện thoại người bán không hiển thị công khai trên các lượt tìm kiếm. CSKH Kli đã ghi nhận hồ sơ và sẽ kết nối 2 bên đối chiếu trực tiếp tại quầy lễ tân CLB.
+        </p>
+        <a href={zaloUrl} target="_blank" rel="noopener noreferrer" class="btn-unlocked-zalo-full">
+          💬 Liên Hệ CSKH Kli Qua Nhóm Zalo Để Đẩy Nhanh Phản Hồi
+        </a>
       </div>
     </div>
   </div>
@@ -502,9 +495,10 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
     zaloUrl,
     noPhoneBtnText,
     needTypeLabels,
-    roleLabels,
-    statusLabels,
     sportLabels,
+    sellerResponseLabels,
+    buyButtonText: exchangeCfg.buyButtonText || '🛒 Mua / Kết nối',
+    postBuyStatusText: exchangeCfg.postBuyStatusText || '👁️ Người bán đã xem / Chờ phản hồi',
     exchangeWebhookUrl,
   })}></script>
 
@@ -512,7 +506,7 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
     (() => {
       const STORAGE_AUTH_KEY = 'kli_exchange_user_v1';
       const STORAGE_POSTS_KEY = 'kli_exchange_local_posts_v1';
-      const STORAGE_UNLOCKED_KEY = 'kli_exchange_unlocked_ids_v1';
+      const STORAGE_REQUESTED_KEY = 'kli_exchange_requested_ids_v1';
 
       const dataEl = document.getElementById('kliExchangeData');
       const cfgEl = document.getElementById('kliExchangeConfig');
@@ -533,7 +527,10 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
 
       let currentUser = loadLocalJson(STORAGE_AUTH_KEY, null);
       let localPosts = loadLocalJson(STORAGE_POSTS_KEY, []);
-      let unlockedIds = loadLocalJson(STORAGE_UNLOCKED_KEY, []);
+      // Kế thừa luôn các ID đã bấm trước đây nếu có (chuyển sang trạng thái chờ phản hồi, KHÔNG hiện SĐT)
+      const legacyUnlocked = loadLocalJson('kli_exchange_unlocked_ids_v1', []);
+      let requestedIds = Array.from(new Set([...loadLocalJson(STORAGE_REQUESTED_KEY, []), ...legacyUnlocked]));
+      saveLocalJson(STORAGE_REQUESTED_KEY, requestedIds);
 
       function getAllItems() {
         return [...localPosts, ...cmsItems];
@@ -576,7 +573,6 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
         }
       }
 
-      // Filter state
       let activeType = 'all';
       let keyword = '';
       let onlyOpen = true;
@@ -589,7 +585,6 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
       const openChk = document.getElementById('exOnlyOpen');
       const pills = document.querySelectorAll('.ex-pill');
 
-      // Auth strip
       const authStatusStrip = document.getElementById('authStatusStrip');
       const authStatusText = document.getElementById('authStatusText');
       const btnLogoutMini = document.getElementById('btnLogoutMini');
@@ -623,19 +618,31 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
         if (!grid) return;
 
         if (filtered.length === 0) {
-          grid.innerHTML = `<div class="ex-empty">Chưa có tin đăng nào khớp bộ lọc hiện tại. Hãy bấm "➕ Đăng Tin Ghép Thẻ / Chuyển Nhượng" để khởi tạo nhu cầu đầu tiên!</div>`;
+          grid.innerHTML = `<div class="ex-empty">Chưa có tin đăng nào khớp bộ lọc hiện tại. Hãy bấm nút Đăng tin phía trên để khởi tạo nhu cầu đầu tiên!</div>`;
           return;
         }
 
         grid.innerHTML = filtered.map(item => {
-          const st = (cfg.statusLabels && cfg.statusLabels[item.status]) || { label: item.status, cls: 'st-open' };
-          const rl = (cfg.roleLabels && cfg.roleLabels[item.role || 'seller']) || { label: '🏷️ Bên Bán', cls: 'role-seller' };
           const needLbl = (cfg.needTypeLabels && cfg.needTypeLabels[item.needType]) || item.needType;
           const sportLbl = (cfg.sportLabels && cfg.sportLabels[item.sport]) || item.sport || 'Group X / Fitness';
           const showImg = (item.allowDisplayAvatar !== false) && Boolean(item.avatarImage);
           const initials = item.initials || computeInitials(item.contactName);
-          const isUnlocked = unlockedIds.includes(item.id);
+          const isRequested = requestedIds.includes(item.id);
           const isNewLocal = Boolean(item.isLocalJustPosted);
+          const cmsResp = item.sellerResponseStatus && item.sellerResponseStatus !== 'none'
+            ? (cfg.sellerResponseLabels && cfg.sellerResponseLabels[item.sellerResponseStatus])
+            : null;
+
+          let actionHtml = '';
+          if (cmsResp) {
+            actionHtml = `<span class="jq-response-pill ${cmsResp.cls}">${cmsResp.label}</span>`;
+          } else if (isRequested) {
+            actionHtml = `<span class="jq-response-pill resp-seen">${cfg.postBuyStatusText || '👁️ Người bán đã xem / Chờ phản hồi'}</span>`;
+          } else if (item.hasContactPhone || item.contactPhone) {
+            actionHtml = `<button type="button" class="btn-buy-unlock" data-buy-id="${item.id}">${cfg.buyButtonText || '🛒 Mua / Kết nối'}</button>`;
+          } else {
+            actionHtml = `<a href="${cfg.zaloUrl}" target="_blank" rel="noopener noreferrer" class="btn-ex-group">${cfg.noPhoneBtnText}</a>`;
+          }
 
           return `
             <article class="jq-card ${isNewLocal ? 'jq-card-highlight' : ''}" data-card-id="${item.id}">
@@ -648,9 +655,7 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
                 </div>
                 <div class="jq-head-info">
                   <div class="jq-badges-row">
-                    <span class="jq-role-pill ${rl.cls}">${rl.label}</span>
                     <span class="jq-type-pill">${needLbl}</span>
-                    <span class="jq-status-pill ${st.cls}">${st.label}</span>
                     ${isNewLocal ? `<span class="jq-new-pill">✨ Vừa đăng</span>` : ''}
                   </div>
                   <h2 class="jq-title">${item.title}</h2>
@@ -666,9 +671,7 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
               <div class="jq-tags-line">
                 <span>📍 ${item.area}</span>
                 <span>&bull;</span>
-                <span>🗓️ Hiển thị ${item.displayDays || 20} ngày</span>
-                <span>&bull;</span>
-                <span>${item.isVerified ? '✅ Đã rà soát' : '🕒 Đã lưu hồ sơ CSKH'}</span>
+                <span>📅 Đăng ngày ${item.postedDateStr}</span>
               </div>
 
               ${item.scheduleNote ? `<p class="jq-note">${item.scheduleNote}</p>` : ''}
@@ -676,26 +679,15 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
               <div class="jq-footer">
                 <div class="jq-poster">
                   <span class="jq-poster-name">👤 ${item.contactName}</span>
-                  <span class="jq-post-date">Đăng ngày ${item.postedDateStr} &bull; ${isUnlocked ? '🔓 Đã mở khóa SĐT' : '🔒 SĐT được bảo mật'}</span>
+                  <span class="jq-post-date">${isRequested || cmsResp ? '📨 Đã ghi nhận lệnh ghép' : '🔒 SĐT được bảo mật'}</span>
                 </div>
-
-                ${item.contactPhone
-                  ? (isUnlocked
-                      ? `<div class="jq-unlocked-inline">
-                           <a href="tel:${item.contactPhone}" class="btn-unlocked-inline-call">📞 ${item.contactPhone}</a>
-                           <a href="https://zalo.me/${item.contactPhone.replace(/[^0-9]/g, '')}" target="_blank" rel="noopener noreferrer" class="btn-unlocked-inline-zalo">Zalo</a>
-                         </div>`
-                      : `<button type="button" class="btn-buy-unlock" data-buy-id="${item.id}">🛒 Mua / Mở SĐT</button>`
-                    )
-                  : `<a href="${cfg.zaloUrl}" target="_blank" rel="noopener noreferrer" class="btn-ex-group">${cfg.noPhoneBtnText}</a>`
-                }
+                ${actionHtml}
               </div>
             </article>
           `;
         }).join('');
       }
 
-      // Filter listeners
       pills.forEach(btn => {
         btn.addEventListener('click', () => {
           activeType = btn.dataset.type || 'all';
@@ -706,7 +698,6 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
       if (kwInput) kwInput.addEventListener('input', e => { keyword = e.target.value.trim().toLowerCase(); render(); });
       if (openChk) openChk.addEventListener('change', e => { onlyOpen = e.target.checked; render(); });
 
-      // Modal helpers
       function openModalEl(el) {
         if (!el) return;
         el.classList.add('show');
@@ -780,14 +771,15 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
             area,
             durationOrRemaining: duration,
             priceShare: price,
-            scheduleNote: `Khung giờ / Lưu ý: ${schedule}. (Mã hồ sơ ${ticketId} — Hiển thị chu kỳ 20 ngày, SĐT ẩn mặc định).`,
+            scheduleNote: `Khung giờ / Lưu ý: ${schedule}. (Mã hồ sơ ${ticketId}).`,
             contactName: name,
-            contactPhone: phone,
+            hasContactPhone: Boolean(phone),
             role,
             avatarImage: allowAvatar && venue.toLowerCase().includes('gx') ? '/images/exchange/gx-studio-nguyen-thi-dinh.jpg' : '',
             allowDisplayAvatar: allowAvatar,
             displayDays: 20,
             consentAccepted: true,
+            sellerResponseStatus: 'none',
             status: 'open',
             postedDate: new Date().toISOString().slice(0, 10),
             postedDateStr: todayStr,
@@ -796,12 +788,10 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
             isLocalJustPosted: true,
           };
 
-          // Save locally immediately so card appears right on board
           localPosts = [newItem, ...localPosts];
           saveLocalJson(STORAGE_POSTS_KEY, localPosts);
           render();
 
-          // Push to CSKH Google Sheets webhook if configured
           const sent = await pushToCskhWebhook({
             maHoSo: ticketId,
             vaiTro: role === 'seller' ? 'Bên Bán' : 'Bên Mua',
@@ -823,7 +813,7 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
             ghiChu: 'Đăng mới từ nút Hoàn thành trên website',
           });
 
-          const msg = `[KLI TÌM KIẾM - GHÉP THẺ - CHUYỂN NHƯỢNG]
+          const msg = `[KLI GHÉP THẺ - CHUYỂN NHƯỢNG]
 • Mã hồ sơ: ${ticketId}
 • Nhu cầu: ${needText}
 • Cơ sở áp dụng: ${venue}
@@ -831,7 +821,7 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
 • Thời hạn / Số buổi: ${duration}
 • Chi phí chia sẻ: ${price}
 • Khung giờ / Lưu ý: ${schedule}
-• Người đăng: ${name} (Xem SĐT & kết nối trực tiếp trên bảng tin Kli)`;
+• Người đăng: ${name} (Kết nối trực tiếp trên bảng tin Kli)`;
 
           if (outTicketId) outTicketId.textContent = `#${ticketId}`;
           if (outSyncStatus) {
@@ -856,7 +846,7 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
         });
       }
 
-      // 2. AUTH MODAL (BUYER GOOGLE / SELLER GOOGLE OR ADMIN PHONE)
+      // 2. AUTH MODAL
       const authModal = document.getElementById('exAuthModal');
       const openAuthBtn = document.getElementById('btnOpenAuthModal');
       const closeAuthBtn = document.getElementById('btnCloseAuthModal');
@@ -962,24 +952,20 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
         });
       }
 
-      // 3. BUYER CLICK "MUA" -> UNLOCK SELLER PHONE MODAL
+      // 3. BUYER CLICK "MUA" -> GỬI LỆNH GHÉP & HIỂN THỊ TRẠNG THÁI CHỜ PHẢN HỒI (KHÔNG LỘ SĐT)
       const buyModal = document.getElementById('exBuyModal');
       const closeBuyBtn = document.getElementById('btnCloseBuyModal');
       const buyTargetSummary = document.getElementById('buyTargetSummary');
       const buyUnlockForm = document.getElementById('buyUnlockForm');
-      const buyUnlockedCard = document.getElementById('buyUnlockedCard');
+      const buyStatusCard = document.getElementById('buyStatusCard');
 
-      function showUnlockedPhoneBox(item, buyerTicketId) {
+      function showSubmittedStatusBox(item, buyerTicketId) {
         if (buyUnlockForm) buyUnlockForm.style.display = 'none';
-        if (buyUnlockedCard) buyUnlockedCard.style.display = 'block';
-        const cleanDigits = (item.contactPhone || '').replace(/[^0-9]/g, '');
-        document.getElementById('unlockedSellerName').textContent = `Người đăng: ${item.contactName} • ${item.venueName}`;
-        document.getElementById('unlockedSellerPhone').textContent = `📞 ${item.contactPhone}`;
-        document.getElementById('unlockedTicketMeta').textContent = buyerTicketId
-          ? `Mã đối chiếu CSKH: #${buyerTicketId} (Đã ghi nhận lịch sử kết nối)`
-          : 'Thẻ SĐT đã mở khóa trong phiên làm việc của bạn';
-        document.getElementById('unlockedCallBtn').href = `tel:${item.contactPhone}`;
-        document.getElementById('unlockedZaloBtn').href = `https://zalo.me/${cleanDigits}`;
+        if (buyStatusCard) buyStatusCard.style.display = 'block';
+        document.getElementById('statusTargetName').textContent = `Gói quan tâm: ${item.contactName} • ${item.venueName}`;
+        document.getElementById('statusTicketMeta').textContent = buyerTicketId
+          ? `Mã đối chiếu CSKH: #${buyerTicketId} (Đã gửi thông báo tới người bán & CSKH)`
+          : 'Yêu cầu của bạn đã được ghi nhận và đang chờ người bán phản hồi.';
       }
 
       if (grid) {
@@ -999,11 +985,11 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
             `;
           }
 
-          if (unlockedIds.includes(item.id)) {
-            showUnlockedPhoneBox(item, '');
+          if (requestedIds.includes(item.id)) {
+            showSubmittedStatusBox(item, '');
           } else {
             if (buyUnlockForm) buyUnlockForm.style.display = 'flex';
-            if (buyUnlockedCard) buyUnlockedCard.style.display = 'none';
+            if (buyStatusCard) buyStatusCard.style.display = 'none';
             if (currentUser) {
               document.getElementById('buyName').value = currentUser.name || '';
               document.getElementById('buyEmail').value = currentUser.email || '';
@@ -1026,14 +1012,13 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
           const phone = document.getElementById('buyPhone').value.trim();
           const ticketId = generateTicketId('buyer');
 
-          // Save user session & unlocked listing ID
           currentUser = { role: 'buyer', method: 'google', email, name, phone, consentAccepted: true };
           saveLocalJson(STORAGE_AUTH_KEY, currentUser);
           updateAuthUI();
 
-          if (!unlockedIds.includes(activeBuyItem.id)) {
-            unlockedIds.push(activeBuyItem.id);
-            saveLocalJson(STORAGE_UNLOCKED_KEY, unlockedIds);
+          if (!requestedIds.includes(activeBuyItem.id)) {
+            requestedIds.push(activeBuyItem.id);
+            saveLocalJson(STORAGE_REQUESTED_KEY, requestedIds);
           }
 
           await pushToCskhWebhook({
@@ -1044,7 +1029,7 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
             hoTenHienThi: name,
             sdtZalo: phone,
             email,
-            nhuCau: `Bấm "Mua" mở SĐT tin: ${activeBuyItem.title}`,
+            nhuCau: `Gửi lệnh "Mua" tin: ${activeBuyItem.title}`,
             coSoCLB: activeBuyItem.venueName,
             khuVuc: activeBuyItem.area,
             thoiHanSoBuoi: activeBuyItem.durationOrRemaining,
@@ -1052,12 +1037,12 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
             khungGio: 'Theo tin người bán',
             choPhepHienThiAnh: false,
             hanHienThi20Ngay: addDaysStr(20),
-            trangThaiLenh: 'Đã mở SĐT / Đang trao đổi',
+            trangThaiLenh: 'Người bán đã xem / Chờ phản hồi',
             maDoiUngKhopLenh: activeBuyItem.id,
-            ghiChu: `Đã mở khóa SĐT người bán ${activeBuyItem.contactName}`,
+            ghiChu: `Đã gửi lệnh ghép tới người bán ${activeBuyItem.contactName} - ẩn SĐT công khai`,
           });
 
-          showUnlockedPhoneBox(activeBuyItem, ticketId);
+          showSubmittedStatusBox(activeBuyItem, ticketId);
           render();
         });
       }
@@ -1136,7 +1121,7 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
   }
   .ex-count-hint { font-weight: 500; font-size: 12.5px; color: #94a3b8; }
 
-  /* THẺ TIN PHONG CÁCH JOBQUANHTA.VN (TỐI ƯU QUÉT NHANH TRÊN MOBILE & DESKTOP) */
+  /* THẺ TIN GỌN SẠCH (ĐÃ BỎ TAG THỪA & ĐẨY NGÀY ĐĂNG LÊN TRÊN) */
   .ex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 18px; }
   :global(.jq-card) {
     background: var(--bg-surface); border: 1px solid var(--border-color);
@@ -1158,15 +1143,10 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
   :global(.jq-avatar-initials) { font-size: 16px; font-weight: 900; color: #bef264; letter-spacing: 0.5px; }
   :global(.jq-head-info) { flex: 1; min-width: 0; }
   :global(.jq-badges-row) { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
-  :global(.jq-role-pill), :global(.jq-type-pill), :global(.jq-status-pill), :global(.jq-new-pill) {
-    font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 9999px;
+  :global(.jq-type-pill), :global(.jq-new-pill) {
+    font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 9999px;
   }
-  :global(.role-seller) { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
-  :global(.role-buyer) { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
   :global(.jq-type-pill) { background: rgba(255, 42, 84, 0.14); color: #ff6b8b; }
-  :global(.st-open) { background: rgba(16, 185, 129, 0.16); color: #34d399; }
-  :global(.st-pending) { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
-  :global(.st-closed) { background: rgba(148, 163, 184, 0.16); color: #94a3b8; }
   :global(.jq-new-pill) { background: #a3e635; color: #0f172a; }
   :global(.jq-title) {
     font-size: 16px; font-weight: 800; line-height: 1.35; color: #fff; margin-bottom: 3px;
@@ -1185,7 +1165,7 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
     background: rgba(245, 158, 11, 0.14); padding: 3px 9px; border-radius: 9999px;
   }
   :global(.jq-tags-line) {
-    display: flex; flex-wrap: wrap; gap: 6px; font-size: 12.5px; color: #cbd5e1; align-items: center;
+    display: flex; flex-wrap: wrap; gap: 7px; font-size: 12.5px; color: #cbd5e1; align-items: center;
   }
   :global(.jq-note) {
     font-size: 12.5px; color: #94a3b8; line-height: 1.5;
@@ -1204,14 +1184,19 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
     background: linear-gradient(135deg, #a3e635, #10b981); color: #052e16;
     font-size: 13px; font-weight: 800; white-space: nowrap;
   }
-  :global(.jq-unlocked-inline) { display: flex; gap: 6px; align-items: center; }
-  :global(.btn-unlocked-inline-call) {
-    padding: 8px 12px; border-radius: 9px; background: var(--primary); color: #fff;
-    font-size: 12.5px; font-weight: 800;
+  :global(.jq-response-pill) {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 13px; border-radius: 10px; font-size: 12.5px; font-weight: 800;
+    white-space: nowrap;
   }
-  :global(.btn-unlocked-inline-zalo) {
-    padding: 8px 11px; border-radius: 9px; background: #0068ff; color: #fff;
-    font-size: 12.5px; font-weight: 800;
+  :global(.resp-seen) {
+    background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.4); color: #fde68a;
+  }
+  :global(.resp-waiting) {
+    background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4); color: #bae6fd;
+  }
+  :global(.resp-replied) {
+    background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.4); color: #34d399;
   }
   :global(.btn-ex-group) {
     padding: 8px 14px; background: #0068ff; color: #fff; border-radius: 10px;
@@ -1318,20 +1303,25 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
     padding: 12px 14px; margin-bottom: 14px; font-size: 13.5px;
   }
   .buy-unlocked-card {
-    background: rgba(16, 185, 129, 0.1); border: 1.5px solid rgba(16, 185, 129, 0.45);
+    background: rgba(245, 158, 11, 0.08); border: 1.5px solid rgba(245, 158, 11, 0.4);
     border-radius: 14px; padding: 18px; text-align: center;
   }
   .unlocked-badge { font-size: 12px; font-weight: 800; color: #34d399; letter-spacing: 0.5px; margin-bottom: 8px; }
-  .unlocked-seller-name { font-size: 14px; font-weight: 700; color: #e2e8f0; margin-bottom: 6px; }
-  .unlocked-phone-big { font-size: 24px; font-weight: 900; color: #fff; letter-spacing: 1px; margin-bottom: 6px; }
-  .unlocked-ticket { font-size: 12px; color: #a7f3d0; margin-bottom: 14px; }
-  .unlocked-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-  .btn-unlocked-call { padding: 11px; border-radius: 10px; background: var(--primary); color: #fff; font-weight: 800; font-size: 13.5px; }
-  .btn-unlocked-zalo { padding: 11px; border-radius: 10px; background: #0068ff; color: #fff; font-weight: 800; font-size: 13.5px; }
-  .unlocked-safety-note { font-size: 12px; color: #fde68a; line-height: 1.45; }
+  .unlocked-seller-name { font-size: 14px; font-weight: 700; color: #e2e8f0; margin-bottom: 10px; }
+  .status-pill-large {
+    display: inline-block; padding: 10px 18px; border-radius: 9999px;
+    background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fde68a; font-size: 15px; font-weight: 800; margin-bottom: 10px;
+  }
+  .unlocked-ticket { font-size: 12px; color: #a7f3d0; margin-bottom: 12px; }
+  .btn-unlocked-zalo-full {
+    display: block; width: 100%; padding: 11px; border-radius: 10px;
+    background: #0068ff; color: #fff; font-weight: 800; font-size: 13.5px; margin-top: 12px;
+  }
+  .unlocked-safety-note { font-size: 12px; color: #cbd5e1; line-height: 1.5; }
 
   @media (max-width: 640px) {
-    .ex-form-row, .post-complete-actions, .unlocked-actions { grid-template-columns: 1fr; }
+    .ex-form-row, .post-complete-actions { grid-template-columns: 1fr; }
     .ex-grid { grid-template-columns: 1fr; }
   }
 </style>
