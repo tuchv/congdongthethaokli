@@ -1,0 +1,25 @@
+name: Auto-Publish Scheduled Posts (Kli CMS)
+
+on:
+  schedule:
+    # Kiểm tra mỗi 30 phút (UTC). Chỉ kích hoạt Vercel Deploy Hook khi có bài đến giờ đăng mà chưa live -> 0 build thừa.
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+jobs:
+  check-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Check due scheduled posts & trigger Vercel Deploy Hook
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+          SITE_URL: https://congdongthethaokli.vercel.app
+        run: node scripts/check-scheduled-posts.mjs

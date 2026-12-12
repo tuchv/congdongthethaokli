@@ -2,11 +2,12 @@
 import Layout from '../../layouts/Layout.astro';
 import { getCollection, render } from 'astro:content';
 import brand from '../../content/settings/brand.json';
+import { isPostLive, getEffectivePublishDate, formatDateVN } from '../../utils/postVisibility';
 
 export const prerender = true;
 
 export async function getStaticPaths() {
-  const posts = await getCollection('posts');
+  const posts = await getCollection('posts', ({ data }) => isPostLive(data));
   return posts.map(post => ({
     params: { slug: post.id.replace(/\.(md|mdoc|mdx)$/, '') },
     props: { post },
@@ -43,7 +44,7 @@ function scoreToPercent(scoreStr?: string): number {
       <header class="article-header">
         <div class="article-meta-tags">
           <span class="category-badge">{post.data.category.toUpperCase()}</span>
-          <span class="date-badge">📅 {new Date(post.data.publishedDate).toLocaleDateString('vi-VN')}</span>
+          <span class="date-badge">📅 {formatDateVN(getEffectivePublishDate(post.data))}</span>
           <span class="author-badge">✍️ {post.data.author}</span>
         </div>
 

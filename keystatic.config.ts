@@ -68,9 +68,42 @@ export default config({
           label: 'Trạng thái bài viết',
           options: [
             { label: '🟢 Xuất bản ngay (Published)', value: 'published' },
+            { label: '🕒 Lên lịch đăng bài (Scheduled)', value: 'scheduled' },
             { label: '🟡 Bản nháp (Draft)', value: 'draft' },
           ],
           defaultValue: 'published',
+        }),
+
+        scheduledDate: fields.date({
+          label: '📅 Ngày lên lịch đăng bài (Áp dụng khi chọn "Lên lịch đăng bài")',
+          description: 'Chọn ngày bài viết tự động hiển thị lên website theo giờ Việt Nam (UTC+7). Có thể bỏ trống nếu xuất bản ngay hoặc lưu nháp.',
+        }),
+
+        scheduledTime: fields.select({
+          label: '⏰ Khung giờ lên lịch đăng bài (Giờ Việt Nam UTC+7)',
+          description: 'Chọn khung giờ tự động air bài tương tự tính năng Lên lịch trên Facebook.',
+          options: [
+            { label: '06:00 — Đón nhịp tập sáng sớm', value: '06:00' },
+            { label: '07:00 — Giờ sáng đầu ngày', value: '07:00' },
+            { label: '08:00 — Giờ vàng buổi sáng (Khuyên dùng)', value: '08:00' },
+            { label: '09:00 — Giờ văn phòng sáng', value: '09:00' },
+            { label: '10:00 — Giữa buổi sáng', value: '10:00' },
+            { label: '11:30 — Trước giờ nghỉ trưa', value: '11:30' },
+            { label: '12:00 — Giờ vàng nghỉ trưa (Khuyên dùng)', value: '12:00' },
+            { label: '14:00 — Đầu giờ chiều', value: '14:00' },
+            { label: '15:00 — Giữa buổi chiều', value: '15:00' },
+            { label: '16:30 — Trước giờ tan tầm / đi tập', value: '16:30' },
+            { label: '17:30 — Giờ tan tầm chiều', value: '17:30' },
+            { label: '18:00 — Giờ vàng buổi tối sớm', value: '18:00' },
+            { label: '19:00 — Giờ vàng cộng đồng buổi tối (Khuyên dùng)', value: '19:00' },
+            { label: '19:30 — Khung giờ sau ca tập 1', value: '19:30' },
+            { label: '20:00 — Giờ vàng đọc bài buổi tối (Khuyên dùng)', value: '20:00' },
+            { label: '20:30 — Khung giờ tối muộn', value: '20:30' },
+            { label: '21:00 — Khung giờ trước khi đi ngủ', value: '21:00' },
+            { label: '21:30 — Trước giờ săn slot 22h Chủ Nhật', value: '21:30' },
+            { label: '22:00 — Đúng khung giờ mở slot hàng tuần', value: '22:00' },
+          ],
+          defaultValue: '08:00',
         }),
 
         category: fields.select({

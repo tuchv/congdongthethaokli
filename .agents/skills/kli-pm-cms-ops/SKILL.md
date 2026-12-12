@@ -39,9 +39,14 @@ Tài liệu kỹ năng này tuân thủ chuẩn **2C**:
      - Khi nhập lên `/keystatic`, Biên tập viên tải ảnh từ link và kéo thả vào ô **Ảnh đại diện** để lưu tự động vào `public/images/...`.
    - **Số điện thoại (`phone` / `hotline`):** Không để ký tự `@` đầu số (ví dụ sửa `@908866393` ➔ `0908866393`) để thẻ `tel:` quay số được trên di động.
 
-### 2.2. Quy chuẩn Bài viết, Vote Tương Tác & Hộp Đánh Giá (`posts` + `venueReview`)
-1. **Nguyên tắc kiểm duyệt & minh bạch tuyệt đối:**
-   - Mọi bài viết mới do AI hoặc Content soạn trước khi được PO/PM ký duyệt **BẮT BUỘC đặt `status: draft`** (tuyệt đối không tự ý đặt `published` hoặc tự ghi đè `featuredPosition` trang chủ).
+### 2.2. Quy chuẩn Bài viết, Lên Lịch Đăng Bài (`scheduled`), Vote Tương Tác & Hộp Đánh Giá (`posts` + `venueReview`)
+1. **Nguyên tắc kiểm duyệt, lên lịch & minh bạch tuyệt đối:**
+   - Mọi bài viết mới do AI hoặc Content soạn trước khi được PO/PM ký duyệt **đặt `status: draft`** (hoặc **`status: scheduled`** kèm `scheduledDate` + `scheduledTime` theo giờ Việt Nam `UTC+7` khi đã được PO/PM giao lên lịch theo tuần; tuyệt đối không tự ý đặt `published` hoặc tự ghi đè `featuredPosition` trang chủ khi chưa duyệt).
+   - **Cơ chế "Lên lịch đăng bài" (`status: scheduled`) tương tự Facebook:**
+     - Biên tập viên chọn **Trạng thái bài viết** = `🕒 Lên lịch đăng bài (Scheduled)`, sau đó chọn **Ngày lên lịch (`scheduledDate`)** và **Khung giờ (`scheduledTime`, UTC+7)**.
+     - Trước giờ hẹn, bài viết **tự động ẩn hoàn toàn** trên Trang chủ (`/`), trang Danh sách bài viết (`/bai-viet`) và trang chi tiết (`/bai-viet/<slug>`).
+     - Khi tới giờ hẹn, workflow tự động `.github/workflows/scheduled-publish.yml` (chạy mỗi 30 phút, chỉ kiểm tra bằng `scripts/check-scheduled-posts.mjs` và chỉ gọi `VERCEL_DEPLOY_HOOK_URL` nếu phát hiện bài đã tới giờ mà chưa live — **0 lần build thừa**) sẽ tự động kích hoạt Vercel rebuild để xuất bản bài viết.
+     - *Thiết lập 1 lần duy nhất cho PO/PM:* Tạo Deploy Hook trên Vercel (`Project Settings ➔ Git ➔ Deploy Hooks`, nhánh `main`) và dán URL vào GitHub (`Repo Settings ➔ Secrets and variables ➔ Actions ➔ New repository secret` với tên **`VERCEL_DEPLOY_HOOK_URL`**).
    - Nếu không phải bài Review chấm điểm phòng tập (`isReviewPost: false`), **không tự điền dữ liệu giả định** vào các trường `pros`, `cons`, `verdict`.
 2. **Ảnh chèn giữa thân bài (`fields.document`):** Trong `keystatic.config.ts`, `fields.document` phải luôn cấu hình `images: { directory: 'public/images/posts/content', publicPath: '/images/posts/content/' }` để Biên tập viên chèn ảnh trực tiếp vào giữa thân bài mà không gây lỗi đường dẫn tương đối trên Astro. Tên file ảnh upload nên đặt không dấu, không khoảng trắng, không ngoặc đơn `()`.
 3. **Ghim trang chủ:** Bật checkbox `isFeatured` và chọn vị trí `1`, `2`, `3` (chỉ sau khi PO/PM duyệt) để bài viết được ưu tiên lên Top 3 trang chủ.

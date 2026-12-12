@@ -2,9 +2,10 @@
 import Layout from '../layouts/Layout.astro';
 import { getCollection } from 'astro:content';
 import brand from '../content/settings/brand.json';
+import { isPostLive, getEffectivePublishDate, formatDateVN } from '../utils/postVisibility';
 
-// 1. Lấy bài viết đã xuất bản, ưu tiên bài ghim (isFeatured + featuredPosition) rồi tới ngày mới nhất
-const allPosts = await getCollection('posts', ({ data }) => data.status === 'published');
+// 1. Lấy bài viết đã xuất bản (bao gồm bài lên lịch đã tới giờ UTC+7), ưu tiên bài ghim rồi tới ngày mới nhất
+const allPosts = await getCollection('posts', ({ data }) => isPostLive(data));
 allPosts.sort((a, b) => {
   const featDiff = (b.data.isFeatured ? 1 : 0) - (a.data.isFeatured ? 1 : 0);
   if (featDiff !== 0) return featDiff;
@@ -12,7 +13,7 @@ allPosts.sort((a, b) => {
     const posDiff = Number(a.data.featuredPosition || '9') - Number(b.data.featuredPosition || '9');
     if (posDiff !== 0) return posDiff;
   }
-  return new Date(b.data.publishedDate).getTime() - new Date(a.data.publishedDate).getTime();
+  return getEffectivePublishDate(b.data).getTime() - getEffectivePublishDate(a.data).getTime();
 });
 const latestReviews = allPosts.slice(0, 3);
 
@@ -219,7 +220,7 @@ const areaOptions = [
                   )}
                 </div>
                 <div class="mini-card-body">
-                  <span class="mini-card-date">{new Date(post.data.publishedDate).toLocaleDateString('vi-VN')}</span>
+                  <span class="mini-card-date">{formatDateVN(getEffectivePublishDate(post.data))}</span>
                   <h3 class="mini-card-title"><a href={`/bai-viet/${slug}`}>{post.data.title}</a></h3>
                   <p class="mini-card-desc">{post.data.summary}</p>
                   <a href={`/bai-viet/${slug}`} class="mini-card-link">Xem đánh giá chi tiết →</a>

@@ -2,16 +2,15 @@
 import Layout from '../../layouts/Layout.astro';
 import { getCollection } from 'astro:content';
 import brand from '../../content/settings/brand.json';
+import { isPostLive, getEffectivePublishDate, formatDateVN } from '../../utils/postVisibility';
 
-const posts = await getCollection('posts', ({ data }) => {
-  return data.status === 'published';
-});
+const posts = await getCollection('posts', ({ data }) => isPostLive(data));
 
-// Sắp xếp ưu tiên bài ghim + mới nhất
+// Sắp xếp ưu tiên bài ghim + mới nhất (tính theo ngày lên lịch nếu là bài scheduled)
 posts.sort((a, b) => {
   const featDiff = (b.data.isFeatured ? 1 : 0) - (a.data.isFeatured ? 1 : 0);
   if (featDiff !== 0) return featDiff;
-  return new Date(b.data.publishedDate).getTime() - new Date(a.data.publishedDate).getTime();
+  return getEffectivePublishDate(b.data).getTime() - getEffectivePublishDate(a.data).getTime();
 });
 ---
 
@@ -51,7 +50,7 @@ posts.sort((a, b) => {
 
               <div class="post-card-body">
                 <div class="post-card-meta">
-                  <span>📅 {new Date(post.data.publishedDate).toLocaleDateString('vi-VN')}</span>
+                  <span>📅 {formatDateVN(getEffectivePublishDate(post.data))}</span>
                   <span>•</span>
                   <span>✍️ {post.data.author}</span>
                 </div>
