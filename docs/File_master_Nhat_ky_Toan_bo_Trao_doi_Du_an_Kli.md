@@ -185,6 +185,12 @@ Dựa trên nguồn mới trên NotebookLM (`Content Writting - Giáo viên và 
 3. **Thiếu tiêu chí kiểm toán trong script trước khi bàn giao:**
    - Script kiểm toán ngày `12/12/2026` mới chỉ kiểm tra *file ảnh có tồn tại trên ổ đĩa hay không* (`Test-Path`), **chưa kiểm tra điều kiện bắt buộc `coverImage` phải bắt đầu bằng `/images/posts/<chính-slug-bài-đó>/`** (và `avatarImage` bằng `/images/exchange/<chính-slug-tin-đó>/`).
 
-### 7.3. Cam kết khóa cứng (Không cho phép lặp Lần 3)
-- Bổ sung quy tắc bắt buộc cho **cả 2 loại trường ảnh (`fields.image` & `fields.document`)** và **Checklist kiểm toán đường dẫn ảnh theo `<slug>`** vào `.agents/skills/kli-pm-cms-ops/SKILL.md` (Mục 2.2 & Mục 4).
-- Từ `14/12/2026`, mọi đợt tạo/sửa file `.mdoc`/`.json` trực tiếp ngoài giao diện Keystatic **BẮT BUỘC** chạy kiểm tra `url.StartsWith("/images/<collection>/<own-slug>/")` + `Test-Path` đạt 100% trước khi bàn giao PO/PM push lên GitHub.
+### 7.3. Cam kết khóa cứng (Không cho phép lặp Lần 3) & Ghi nhận xác minh `14/12/2026`
+- **Xác minh thực tế trên `main` (`14/12/2026`):**
+  - Sau khi push commit `3b9bb07` (`14:59:55`), nếu tab trình duyệt Keystatic vẫn mở sẵn từ commit cũ `07e9b84`, state `initialFiles` bị lưu cache trong trình duyệt (lỗi upstream của `@keystatic/core` ghi nhận tại `Thinkmill/keystatic#1627` & `PR #1686`: `parseEntry` ghi đường dẫn ảnh lỗi vào `usedFiles` trước khi kiểm tra tồn tại) khiến thao tác bấm **Save** lúc `15:06` tiếp tục báo `[GraphQL] A path was requested for deletion which does not exist as of commit oid '3b9bb07...'`.
+  - Sau khi tải lại trang Keystatic mới từ `main`, commit `66f7b99` (`15:14:16`, đổi tên bài sang `group-x-nguyen-thi-dinh-tung-goi-tap-150k-tap-luyen-khong-gioi-han-trong-ngay` & thay ảnh bìa mới) đã **lưu thành công 100%** qua `keystatic-cloud[bot]`.
+  - Đã chủ động đồng bộ thêm đường dẫn ảnh chèn thân bài của `huan-luyen-vien-body-combat-va-nhung-lop-day-luon-chay-slot-sau-ngay-california-dong-cua.mdoc` vào đúng thư mục `<full-slug>` dưới `public/images/posts/content/` để phòng lỗi khi sửa bài cũ này.
+- **Quy tắc khóa cứng bắt buộc:**
+  1. Bổ sung quy tắc bắt buộc cho **cả 2 loại trường ảnh (`fields.image` & `fields.document`)** và **Checklist kiểm toán đường dẫn ảnh theo `<slug>`** vào `.agents/skills/kli-pm-cms-ops/SKILL.md` (Mục 2.2 & Mục 4).
+  2. Từ `14/12/2026`, mọi đợt tạo/sửa file `.mdoc`/`.json` trực tiếp ngoài giao diện Keystatic **BẮT BUỘC** chạy kiểm tra `url.StartsWith("/images/<collection>/<own-slug>/")` + `Test-Path` đạt 100% trước khi bàn giao PO/PM push lên GitHub.
+  3. **Quy tắc thao tác trình duyệt cho Biên tập viên:** Sau mỗi lần push code từ GitHub Desktop, **BẮT BUỘC bấm `Ctrl + Shift + R` (Hard Reload) hoặc mở lại tab `/keystatic` mới** trước khi chỉnh sửa và bấm **Save** để xóa hoàn toàn `initialFiles` cũ trong bộ nhớ trình duyệt.
