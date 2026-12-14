@@ -164,3 +164,27 @@ Dựa trên nguồn mới trên NotebookLM (`Content Writting - Giáo viên và 
    - Đã bổ sung `images: { directory: 'public/images/posts/content', publicPath: '/images/posts/content/' }` vào `fields.document` trong `keystatic.config.ts` để Biên tập viên kéo thả ảnh vào giữa thân bài thoải mái mà không gặp lỗi build.
 3. **Kiểm toán minh bạch từ Chị Đông (Các điểm cần PO/PM chốt):**
    - Mọi bài viết do AI/Anh Trô soạn thảo mới từ nay bắt buộc để **`status: draft`** chờ PO/PM duyệt, **không tự ý `published`**, không tự điền `venueReview` giả định khi không phải bài review CLB, và **rà soát 3 tin mẫu `src/content/exchange/*.json`** (ẩn/chuyển `closed` hoặc thay bằng tin thật) để giữ cam kết minh bạch tuyệt đối.
+
+---
+
+## PHẦN 7: SỔ LƯU VẾT LỖI & SỐ LẦN LẶP LẠI (CHỊ ĐÔNG — INCIDENT & RECURRENCE LOG)
+
+> **Nguyên tắc quản trị chất lượng của PO/PM (14/12/2026):** Mọi lỗi cùng bản chất/cơ chế cốt lõi phải được **gắn mã họ lỗi và đếm rõ số lần lặp lại**, phân tích nguyên nhân vì sao tài liệu cũ chưa chặn được và khóa cứng bằng tiêu chí kiểm toán tự động để không tái diễn.
+
+### 7.1. Bảng theo dõi số lần lặp lại theo Họ Lỗi
+
+| Mã họ lỗi | Bản chất cốt lõi | Số lần lặp lại | Lịch sử các lần xảy ra | Tầng gãy kỹ thuật | Trạng thái khóa lỗi |
+| :--- | :--- | :---: | :--- | :--- | :--- |
+| **`ERR-IMG-PATH`** | **Sai lệch chuẩn đường dẫn ảnh do Keystatic quản lý** *(đường dẫn ảnh trong file `.mdoc`/`.json` không khớp cấu trúc thư mục `directory` + `publicPath` + `<slug>` mà Keystatic/Astro yêu cầu)* | **`02 lần`** | • **Lần 1 (`05–06/12/2026`):** Ảnh chèn giữa thân bài (`fields.document`) dùng tên có khoảng trắng & ngoặc đơn `Communications Sport thumbnail SEO (2).jpg`, thiếu cấu hình `images` cho `fields.document`.<br>• **Lần 2 (`12/12 ➔ phát hiện 14/12/2026`):** Ảnh đại diện (`fields.image` — `coverImage` của 10 bài lên lịch & `avatarImage` của 3 tin Ghép thẻ) bị **gán chéo đường dẫn ảnh của bài khác** thay vì nằm trong thư mục riêng `public/images/<collection>/<slug>/<fieldName>.jpg`. | • **Lần 1:** Lưu được trên Keystatic nhưng **sập Vercel Build** (`npm run build exited with 1`, ảnh hưởng 7 commit liên tiếp).<br>• **Lần 2:** Vercel Build vẫn xanh, nhưng khi bấm **Save trên Keystatic Cloud** bị **GitHub GraphQL từ chối** (`A path was requested for deletion which does not exist`). | **Đã khóa cứng cả 2 nhánh (`fields.document` + `fields.image`) ngày `14/12/2026`** |
+
+### 7.2. Phân tích thẳng thắn: Vì sao Lần 2 vẫn xảy ra dù đã có File Master & Skills?
+1. **Khoảng trống phạm vi của tài liệu cũ (trước `14/12/2026`):**
+   - Phần 6 (`06/12/2026`) và `SKILL.md` mục `2.2` trước đây **chỉ mới khóa nhánh lỗi #1 (ảnh chèn giữa thân bài — `fields.document`)**, chưa ghi rõ quy tắc thư mục riêng theo `<slug>` cho **nhánh lỗi #2 (ảnh đại diện ở frontmatter/JSON — `fields.image`)**.
+2. **Thao tác tạo bài hàng loạt trực tiếp bằng file (bypass giao diện Keystatic):**
+   - Khi tạo 10 bài lên lịch (`12/12/2026`) và 3 tin Ghép thẻ (`09/12/2026`) trực tiếp trong code, DEV/Content đã tái sử dụng đường dẫn ảnh của bài cũ để tránh trùng file vật lý mà bỏ qua cơ chế quản lý xóa-ghi theo `<slug>` của Keystatic Cloud.
+3. **Thiếu tiêu chí kiểm toán trong script trước khi bàn giao:**
+   - Script kiểm toán ngày `12/12/2026` mới chỉ kiểm tra *file ảnh có tồn tại trên ổ đĩa hay không* (`Test-Path`), **chưa kiểm tra điều kiện bắt buộc `coverImage` phải bắt đầu bằng `/images/posts/<chính-slug-bài-đó>/`** (và `avatarImage` bằng `/images/exchange/<chính-slug-tin-đó>/`).
+
+### 7.3. Cam kết khóa cứng (Không cho phép lặp Lần 3)
+- Bổ sung quy tắc bắt buộc cho **cả 2 loại trường ảnh (`fields.image` & `fields.document`)** và **Checklist kiểm toán đường dẫn ảnh theo `<slug>`** vào `.agents/skills/kli-pm-cms-ops/SKILL.md` (Mục 2.2 & Mục 4).
+- Từ `14/12/2026`, mọi đợt tạo/sửa file `.mdoc`/`.json` trực tiếp ngoài giao diện Keystatic **BẮT BUỘC** chạy kiểm tra `url.StartsWith("/images/<collection>/<own-slug>/")` + `Test-Path` đạt 100% trước khi bàn giao PO/PM push lên GitHub.

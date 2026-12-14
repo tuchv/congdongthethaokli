@@ -99,3 +99,13 @@ Khi vừa xuất bản trên Keystatic hoặc vừa push giao diện mới nhưn
      - Kiểm tra file CSS/JS trong `/_astro/` trả về `public, max-age=31536000, immutable` và có tên hash mới.
 5. **Bước 5 — Kiểm tra đồng bộ Git trước khi sửa code tiếp:**
    - Trước mỗi đợt chỉnh sửa code tại máy cá nhân (local), luôn chạy **`Fetch origin` / `Pull origin`** trên GitHub Desktop để kéo về các bài viết mà Biên tập viên đã tạo trên Keystatic Cloud, tránh xung đột dữ liệu.
+
+---
+
+## 4. SỔ LƯU VẾT LỖI LẶP LẠI & CHECKLIST KHÓA LỖI (CHỊ ĐÔNG — GOVERNANCE)
+
+Mọi sự cố cùng cơ chế/cốt lõi phải được lưu vết mã lỗi và số lần tái diễn tại đây (đồng bộ với Phần 7 trong `docs/File_master_Nhat_ky_Toan_bo_Trao_doi_Du_an_Kli.md`):
+
+| Mã lỗi | Cơ chế cốt lõi | Số lần lặp | Các mốc xảy ra | Checklist khóa cứng bắt buộc trước khi bàn giao |
+| :--- | :--- | :---: | :--- | :--- |
+| **`ERR-IMG-PATH`** | Đường dẫn ảnh trong `.mdoc`/`.json` lệch chuẩn thư mục quản lý của Keystatic (`fields.document` & `fields.image`) | **`02 lần`** | • **Lần 1 (`05–06/12/2026`):** Ảnh thân bài `fields.document` sai đường dẫn tương đối & chứa ký tự `()` ➔ Sập Vercel Build.<br>• **Lần 2 (`12–14/12/2026`):** Ảnh đại diện `fields.image` (`coverImage` 10 bài lên lịch, `avatarImage` 3 tin Ghép thẻ) gán chéo slug khác ➔ Lỗi GitHub GraphQL khi bấm **Save** trên Keystatic Cloud. | 1. **Ảnh đại diện (`fields.image`):** Mọi file tạo ngoài Keystatic **PHẢI** đặt ảnh tại `public/images/<collection>/<own-slug>/<fieldName>.jpg` và URL bắt đầu đúng bằng `/images/<collection>/<own-slug>/` (tuyệt đối không dùng chung ảnh chéo slug).<br>2. **Ảnh thân bài (`fields.document`):** Luôn nằm trong `public/images/posts/content/`, tên file không dấu, không khoảng trắng, không `()`.<br>3. **Chạy kiểm toán 2 lớp trước khi bàn giao:** Kiểm tra cả `Test-Path` (file tồn tại) **LẪN** `StartsWith("/images/<collection>/<own-slug>/")` đạt 100%. |
