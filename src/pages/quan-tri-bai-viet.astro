@@ -13,63 +13,130 @@ import {
 
 export const prerender = true;
 
-const rawPosts = await getCollection('posts');
+const [rawPosts, rawLocations, rawExchange] = await Promise.all([
+  getCollection('posts'),
+  getCollection('locations'),
+  getCollection('exchange'),
+]);
 
 const categoryLabels: Record<string, string> = {
   gym: '🏋️ Gym & Thể Hình',
   'group-x': '💃 Group X & Dance',
   yoga: '🧘 Yoga & Pilates',
-  indoor: '🏸 Pickleball & Cầu Lông',
+  indoor: '🏸 Trong nhà',
   swimming: '🏊 Bơi Lội',
   outdoor: '🎾 Ngoài Trời',
   nutrition: '🥗 Dinh Dưỡng',
   community: '📢 Tin Tức & Sự Kiện',
 };
 
+const regionLabels: Record<string, string> = {
+  'ha-noi': 'Hà Nội',
+  hcm: 'TP. Hồ Chí Minh',
+  'da-nang': 'Đà Nẵng',
+  'bien-hoa': 'Biên Hòa',
+};
+
+const needTypeLabels: Record<string, string> = {
+  'ghep-the': '🤝 Ghép thẻ / Kèm cặp',
+  'chuyen-nhuong': '🔄 Chuyển nhượng',
+  'ghep-lich': '📅 Ghép lịch / sân',
+};
+
+const sellerRespLabels: Record<string, string> = {
+  none: 'Mặc định (Hiện nút Mua)',
+  seen: '👁️ Đã xem / Chờ phản hồi',
+  waiting: '⏳ Chờ phản hồi',
+  replied: '✅ Đã phản hồi',
+};
+
 const nowAtBuild = new Date();
 
-const items = rawPosts
-  .map((entry) => {
-    const slug = entry.id.replace(/\.(md|mdoc|mdx)$/, '');
-    const d = entry.data;
-    const liveAtBuild = isPostLive(d, nowAtBuild);
-    const scheduledDateObj = d.status === 'scheduled' ? getScheduledDateICT(d) : null;
-    const effectiveDate = getEffectivePublishDate(d);
-    const schedDateStr = normalizeDateOnly(d.scheduledDate) || normalizeDateOnly(d.publishedDate) || '';
-    const schedTimeStr = normalizeTimeOnly(d.scheduledTime);
+// 1. Dữ liệu Bài Viết & Tin Tức
+const postItems = rawPosts.map((entry) => {
+  const slug = entry.id.replace(/\.(md|mdoc|mdx)$/, '');
+  const d = entry.data;
+  const liveAtBuild = isPostLive(d, nowAtBuild);
+  const scheduledDateObj = d.status === 'scheduled' ? getScheduledDateICT(d) : null;
+  const effectiveDate = getEffectivePublishDate(d);
+  const schedDateStr = normalizeDateOnly(d.scheduledDate) || normalizeDateOnly(d.publishedDate) || '';
+  const schedTimeStr = normalizeTimeOnly(d.scheduledTime);
 
+  return {
+    slug,
+    title: d.title,
+    author: d.author || 'Ban Biên Tập Kli',
+    status: d.status || 'published',
+    liveAtBuild,
+    category: d.category || 'gym',
+    categoryLabel: categoryLabels[d.category] || d.category,
+    isFeatured: Boolean(d.isFeatured),
+    featuredPosition: d.featuredPosition || '1',
+    publishedDateVN: formatDateVN(effectiveDate),
+    publishedDateRaw: normalizeDateOnly(d.publishedDate) || '',
+    scheduledDateRaw: d.status === 'scheduled' ? schedDateStr : '',
+    scheduledTimeRaw: d.status === 'scheduled' ? schedTimeStr : '',
+    scheduledIsoICT: scheduledDateObj ? scheduledDateObj.toISOString() : '',
+    sortTs: effectiveDate.getTime(),
+    keystaticUrl: `/keystatic/branch/main/collection/posts/item/${slug}`,
+    liveUrl: `/bai-viet/${slug}`,
+  };
+});
+
+// 2. Dữ liệu Phòng Tập & Sân Bãi
+const locationItems = rawLocations
+  .map((entry) => {
+    const slug = entry.id.replace(/\.json$/, '');
+    const d = entry.data;
+    const hasPhone = Boolean((d.phone || '').trim());
+    const hasImage = Boolean((d.image || '').trim());
+    const hasOverdueNote = /30\/11|xác minh|hết hạn/i.test(`${d.specialOffer || ''} ${d.notes || ''}`);
+    return {
+      slug,
+      name: d.name,
+      regionLabel: regionLabels[d.region] || d.region,
+      areaName: d.areaName || '',
+      sportLabel: categoryLabels[d.sport] || d.sport,
+      phone: (d.phone || '').trim(),
+      hasPhone,
+      hasImage,
+      hasOverdueNote,
+      rating: d.rating || '4.8',
+      badge: d.badge || '',
+      priceRange: d.priceRange || '',
+      isFeatured: Boolean(d.isFeatured),
+      keystaticUrl: `/keystatic/branch/main/collection/locations/item/${slug}`,
+      liveUrl: '/#resultsSection',
+    };
+  })
+  .sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+
+// 3. Dữ liệu Tin Ghép Thẻ - Chuyển Nhượng
+const exchangeItems = rawExchange
+  .map((entry) => {
+    const slug = entry.id.replace(/\.json$/, '');
+    const d = entry.data;
+    const postedDate = new Date(d.postedDate);
     return {
       slug,
       title: d.title,
-      author: d.author || 'Ban Biên Tập Kli',
-      status: d.status || 'published',
-      liveAtBuild,
-      category: d.category || 'gym',
-      categoryLabel: categoryLabels[d.category] || d.category,
-      isFeatured: Boolean(d.isFeatured),
-      featuredPosition: d.featuredPosition || '1',
-      publishedDateVN: formatDateVN(effectiveDate),
-      publishedDateRaw: normalizeDateOnly(d.publishedDate) || '',
-      scheduledDateRaw: d.status === 'scheduled' ? schedDateStr : '',
-      scheduledTimeRaw: d.status === 'scheduled' ? schedTimeStr : '',
-      scheduledIsoICT: scheduledDateObj ? scheduledDateObj.toISOString() : '',
-      sortTs: effectiveDate.getTime(),
-      keystaticUrl: `/keystatic/branch/main/collection/posts/item/${slug}`,
-      liveUrl: `/bai-viet/${slug}`,
+      status: d.status || 'open',
+      needType: d.needType || 'ghep-the',
+      needTypeLabel: needTypeLabels[d.needType] || d.needType,
+      venueName: d.venueName || '',
+      area: d.area || '',
+      priceShare: d.priceShare || '',
+      durationOrRemaining: d.durationOrRemaining || '',
+      contactName: d.contactName || '',
+      sellerResponseStatus: d.sellerResponseStatus || 'none',
+      sellerResponseLabel: sellerRespLabels[d.sellerResponseStatus || 'none'] || 'Mặc định',
+      postedDateVN: formatDateVN(postedDate),
+      postedTs: postedDate.getTime(),
+      keystaticUrl: `/keystatic/branch/main/collection/exchangePosts/item/${slug}`,
+      liveUrl: '/tim-kiem-chuyen-nhuong',
     };
   })
-  .sort((a, b) => {
-    // Ưu tiên bài đang chờ lên lịch gần nhất -> bài đã air mới nhất -> bản nháp
-    const rank = (x: typeof a) => {
-      if (x.status === 'scheduled' && !x.liveAtBuild) return 0;
-      if (x.status === 'draft') return 1;
-      return 2;
-    };
-    const rDiff = rank(a) - rank(b);
-    if (rDiff !== 0) return rDiff;
-    if (rank(a) === 0) return a.sortTs - b.sortTs; // Lên lịch gần nhất lên trên
-    return b.sortTs - a.sortTs;
-  });
+  .sort((a, b) => b.postedTs - a.postedTs);
 
 const buildTimeLabel = nowAtBuild.toLocaleString('vi-VN', {
   timeZone: 'Asia/Ho_Chi_Minh',
@@ -79,162 +146,218 @@ const buildTimeLabel = nowAtBuild.toLocaleString('vi-VN', {
   month: '2-digit',
   year: 'numeric',
 });
+
+const dashboardPayload = {
+  posts: postItems,
+  locations: locationItems,
+  exchange: exchangeItems,
+};
 ---
 
 <Layout
-  title={`Bảng Tiến Độ Bài Viết & Lên Lịch | ${brand.brandName}`}
-  description="Bảng điều phối tiến độ bài viết nội bộ cho PO/PM & Ban Biên Tập Cộng Đồng Thể Thao Kli."
+  title={`Bảng Theo Dõi Tiến Độ CMS (Kéo Giãn Cột) | ${brand.brandName}`}
+  description="Bảng điều phối tiến độ Bài viết, Phòng tập & Tin ghép thẻ nội bộ cho PO/PM & Ban Biên Tập Cộng Đồng Thể Thao Kli."
   noindex={true}
 >
   <main class="ops-page">
-    <div class="container">
+    <div class="container ops-container">
       <!-- HEADER -->
       <header class="ops-header">
         <div class="ops-header-left">
-          <span class="ops-badge">⚡ BẢNG ĐIỀU PHỐI BAN BIÊN TẬP KLI</span>
-          <h1>Tiến Độ Bài Viết &amp; Lịch Xuất Bản</h1>
+          <span class="ops-badge">⚡ BẢNG ĐIỀU PHỐI BAN BIÊN TẬP KLI • KÉO CỘT NHƯ EXCEL</span>
+          <h1>Theo Dõi Tiến Độ Nội Dung CMS</h1>
           <p class="ops-sub">
-            Theo dõi nhanh trạng thái toàn bộ bài viết, lọc theo tiến độ và mở thẳng giao diện chỉnh sửa / Air bài trong Keystatic chỉ với 1 chạm.
-            <span class="build-stamp">Cập nhật dữ liệu lúc {buildTimeLabel} (UTC+7)</span>
+            Quản lý tập trung cả 3 mục Keystatic. <strong>Kéo vạch ngăn giữa các tiêu đề cột để giãn rộng thoải mái như Excel</strong> (nhấn đúp để trả về mặc định), tự động lưu độ rộng cột trên máy của bạn.
+            <span class="build-stamp">Cập nhật lúc {buildTimeLabel} (UTC+7)</span>
           </p>
         </div>
         <div class="ops-header-actions">
-          <a href="/keystatic/branch/main/collection/posts/create" class="btn-ops-primary">
-            ➕ Tạo Bài Mới
+          <a id="btnCreateCurrent" href="/keystatic/branch/main/collection/posts/create" class="btn-ops-primary">
+            ➕ Tạo Mới
           </a>
-          <a href="/keystatic/branch/main/collection/posts" class="btn-ops-secondary">
-            📂 Danh Sách Keystatic
+          <a id="btnOpenKeystaticList" href="/keystatic/branch/main/collection/posts" class="btn-ops-secondary">
+            📂 Mở Keystatic
           </a>
         </div>
       </header>
 
-      <!-- FILTER / PROGRESS PILLS -->
-      <section class="ops-controls">
-        <div class="filter-pills" id="statusFilterPills">
-          <button type="button" class="filter-pill active" data-filter="all">
-            📋 Tất cả <span class="pill-count" id="cntAll">{items.length}</span>
-          </button>
-          <button type="button" class="filter-pill pill-live" data-filter="live">
-            🟢 Đã Air (Đang hiển thị) <span class="pill-count" id="cntLive">0</span>
-          </button>
-          <button type="button" class="filter-pill pill-scheduled" data-filter="scheduled">
-            🕒 Đang chờ lên lịch <span class="pill-count" id="cntScheduled">0</span>
-          </button>
-          <button type="button" class="filter-pill pill-due" data-filter="due">
-            🔔 Đã tới giờ (Chờ build) <span class="pill-count" id="cntDue">0</span>
-          </button>
-          <button type="button" class="filter-pill pill-draft" data-filter="draft">
-            🟡 Bản nháp <span class="pill-count" id="cntDraft">0</span>
-          </button>
-          <button type="button" class="filter-pill pill-featured" data-filter="featured">
-            ⭐ Đang ghim Top 3 <span class="pill-count" id="cntFeatured">0</span>
-          </button>
-        </div>
+      <!-- MAIN COLLECTION TABS -->
+      <nav class="ops-main-tabs" id="opsMainTabs" aria-label="Chọn danh mục quản trị">
+        <button type="button" class="main-tab active" data-tab="posts">
+          📰 Bài Viết &amp; Tin Tức <span class="tab-badge">{postItems.length}</span>
+        </button>
+        <button type="button" class="main-tab" data-tab="locations">
+          🏋️ Phòng Tập &amp; Sân Bãi <span class="tab-badge">{locationItems.length}</span>
+        </button>
+        <button type="button" class="main-tab" data-tab="exchange">
+          🤝 Ghép Thẻ - Chuyển Nhượng <span class="tab-badge">{exchangeItems.length}</span>
+        </button>
+      </nav>
 
-        <div class="ops-search-row">
+      <!-- FILTER / SEARCH / VIEW CONTROLS -->
+      <section class="ops-controls">
+        <div class="filter-pills" id="statusFilterPills"></div>
+
+        <div class="ops-toolbar-row">
           <input
             type="search"
             id="opsSearchInput"
             class="ops-search-input"
-            placeholder="🔎 Tìm nhanh theo tiêu đề, slug, tác giả hoặc chuyên mục..."
+            placeholder="🔎 Tìm nhanh theo tiêu đề tiếng Việt, slug, khu vực, cơ sở hoặc tác giả..."
           />
-          <select id="opsSortSelect" class="ops-sort-select">
-            <option value="smart">Sắp xếp: Ưu tiên bài sắp Air &amp; Nháp</option>
-            <option value="newest">Ngày mới nhất trước</option>
-            <option value="oldest">Ngày cũ nhất trước</option>
-            <option value="title">Tiêu đề A → Z</option>
-          </select>
+          <div class="ops-view-actions">
+            <button type="button" class="btn-tool active" id="btnModeTable" title="Hiển thị dạng bảng kéo giãn cột như Excel">
+              📊 Bảng (Kéo cột)
+            </button>
+            <button type="button" class="btn-tool" id="btnModeCards" title="Hiển thị dạng thẻ gọn cho điện thoại">
+              🗂️ Thẻ
+            </button>
+            <button type="button" class="btn-tool" id="btnResetCols" title="Khôi phục độ rộng cột mặc định">
+              ↺ Reset cột
+            </button>
+          </div>
         </div>
       </section>
 
-      <!-- TABLE / CARDS LIST -->
-      <section class="ops-list-wrap">
-        <div class="ops-list" id="opsPostsList"></div>
-        <div class="ops-empty" id="opsEmptyState" style="display: none;">
-          Không tìm thấy bài viết nào khớp với bộ lọc hiện tại.
+      <!-- TABLE VIEW (EXCEL-RESIZABLE) -->
+      <section class="ops-table-section" id="opsTableSection">
+        <div class="excel-hint">
+          💡 <strong>Mẹo:</strong> Đưa chuột vào vạch ngăn <code>|</code> giữa các cột tiêu đề bên dưới rồi kéo trái/phải để mở rộng cột <strong>Tiêu đề</strong> hoặc <strong>Slug</strong> như Excel. Bấm vào tên cột để sắp xếp tăng/giảm.
+        </div>
+        <div class="ops-table-scroll">
+          <table class="ops-table" id="opsResizableTable">
+            <colgroup id="opsColGroup"></colgroup>
+            <thead id="opsTableHead"></thead>
+            <tbody id="opsTableBody"></tbody>
+          </table>
         </div>
       </section>
+
+      <!-- CARD VIEW (MOBILE / COMPACT) -->
+      <section class="ops-cards-section" id="opsCardsSection" style="display: none;">
+        <div class="ops-cards-list" id="opsCardsList"></div>
+      </section>
+
+      <div class="ops-empty" id="opsEmptyState" style="display: none;">
+        Không tìm thấy mục nào khớp với bộ lọc hiện tại.
+      </div>
     </div>
   </main>
 
-  <script id="kliOpsPostsData" type="application/json" set:html={JSON.stringify(items)}></script>
+  <script id="kliOpsAllData" type="application/json" set:html={JSON.stringify(dashboardPayload)}></script>
 
   <script is:inline>
     (() => {
-      const rawEl = document.getElementById('kliOpsPostsData');
-      const listEl = document.getElementById('opsPostsList');
-      const emptyEl = document.getElementById('opsEmptyState');
-      const searchInput = document.getElementById('opsSearchInput');
-      const sortSelect = document.getElementById('opsSortSelect');
-      const pills = Array.from(document.querySelectorAll('#statusFilterPills .filter-pill'));
+      const rawEl = document.getElementById('kliOpsAllData');
+      if (!rawEl) return;
 
-      if (!rawEl || !listEl) return;
-
-      let posts = [];
+      let db = { posts: [], locations: [], exchange: [] };
       try {
-        posts = JSON.parse(rawEl.textContent || '[]');
+        db = JSON.parse(rawEl.textContent || '{}');
       } catch {
-        posts = [];
+        db = { posts: [], locations: [], exchange: [] };
       }
 
-      function computeState(post, nowMs) {
-        if (post.status === 'draft') {
-          return {
-            bucket: 'draft',
-            badgeClass: 'st-draft',
-            badgeText: '🟡 Bản nháp',
-            subText: 'Chưa hiển thị công khai — chờ duyệt & Air',
-          };
-        }
-        if (post.status === 'published') {
-          return {
-            bucket: 'live',
-            badgeClass: 'st-live',
-            badgeText: '🟢 Đã Air (Published)',
-            subText: `Xuất bản ngày ${post.publishedDateVN}`,
-          };
-        }
-        // status === 'scheduled'
-        const schedMs = post.scheduledIsoICT ? Date.parse(post.scheduledIsoICT) : NaN;
-        const scheduleLabel = post.scheduledDateRaw
-          ? `${post.scheduledDateRaw.split('-').reverse().join('/')} · ${post.scheduledTimeRaw}`
-          : post.publishedDateVN;
+      const mainTabs = Array.from(document.querySelectorAll('#opsMainTabs .main-tab'));
+      const filterPillsEl = document.getElementById('statusFilterPills');
+      const searchInput = document.getElementById('opsSearchInput');
+      const tableSection = document.getElementById('opsTableSection');
+      const cardsSection = document.getElementById('opsCardsSection');
+      const colGroupEl = document.getElementById('opsColGroup');
+      const theadEl = document.getElementById('opsTableHead');
+      const tbodyEl = document.getElementById('opsTableBody');
+      const cardsListEl = document.getElementById('opsCardsList');
+      const emptyEl = document.getElementById('opsEmptyState');
+      const btnModeTable = document.getElementById('btnModeTable');
+      const btnModeCards = document.getElementById('btnModeCards');
+      const btnResetCols = document.getElementById('btnResetCols');
+      const btnCreateCurrent = document.getElementById('btnCreateCurrent');
+      const btnOpenKeystaticList = document.getElementById('btnOpenKeystaticList');
 
-        if (post.liveAtBuild) {
-          return {
-            bucket: 'live',
-            badgeClass: 'st-live',
-            badgeText: '🟢 Đã Air (Theo lịch)',
-            subText: `Đã tự động đăng lúc ${scheduleLabel}`,
-          };
-        }
+      let activeTab = 'posts';
+      let activeFilter = 'all';
+      let viewMode = window.innerWidth <= 768 ? 'cards' : 'table';
+      let sortState = { key: null, dir: 'asc' };
 
-        if (!Number.isNaN(schedMs) && nowMs >= schedMs) {
-          return {
-            bucket: 'due',
-            badgeClass: 'st-due',
-            badgeText: '🔔 Đã tới giờ Air',
-            subText: `Hẹn lúc ${scheduleLabel} — chờ cron/Vercel build hoặc bấm Sửa để Air ngay`,
-          };
-        }
+      const KEYSTATIC_META = {
+        posts: {
+          create: '/keystatic/branch/main/collection/posts/create',
+          list: '/keystatic/branch/main/collection/posts',
+          createLabel: '➕ Tạo Bài Viết Mới',
+        },
+        locations: {
+          create: '/keystatic/branch/main/collection/locations/create',
+          list: '/keystatic/branch/main/collection/locations',
+          createLabel: '➕ Thêm Phòng Tập Mới',
+        },
+        exchange: {
+          create: '/keystatic/branch/main/collection/exchangePosts/create',
+          list: '/keystatic/branch/main/collection/exchangePosts',
+          createLabel: '➕ Tạo Tin Ghép Thẻ Mới',
+        },
+      };
 
-        let countdown = '';
-        if (!Number.isNaN(schedMs)) {
-          const diffMin = Math.max(1, Math.round((schedMs - nowMs) / 60000));
-          const days = Math.floor(diffMin / 1440);
-          const hrs = Math.floor((diffMin % 1440) / 60);
-          const mins = diffMin % 60;
-          if (days > 0) countdown = ` (còn ${days} ngày ${hrs} giờ)`;
-          else if (hrs > 0) countdown = ` (còn ${hrs} giờ ${mins} phút)`;
-          else countdown = ` (còn ${mins} phút)`;
-        }
+      const COLUMN_DEFS = {
+        posts: [
+          { key: 'title', label: 'Tiêu đề bài viết (Tiếng Việt)', defaultWidth: 360, minWidth: 160, sortable: true },
+          { key: 'statusLabel', label: 'Tiến độ / Trạng thái', defaultWidth: 190, minWidth: 130, sortable: true },
+          { key: 'scheduleDisplay', label: 'Lịch đăng (UTC+7)', defaultWidth: 165, minWidth: 110, sortable: true },
+          { key: 'categoryLabel', label: 'Chuyên mục', defaultWidth: 150, minWidth: 100, sortable: true },
+          { key: 'featuredLabel', label: 'Ghim Top 3', defaultWidth: 105, minWidth: 85, sortable: true },
+          { key: 'slug', label: 'Slug (Đường dẫn)', defaultWidth: 220, minWidth: 120, sortable: true },
+          { key: 'actions', label: 'Thao tác', defaultWidth: 185, minWidth: 160, sortable: false },
+        ],
+        locations: [
+          { key: 'name', label: 'Tên Phòng Tập / Sân Bãi', defaultWidth: 270, minWidth: 150, sortable: true },
+          { key: 'statusLabel', label: 'Tiến độ dữ liệu', defaultWidth: 175, minWidth: 120, sortable: true },
+          { key: 'areaDisplay', label: 'Khu vực / Tỉnh TP', defaultWidth: 175, minWidth: 110, sortable: true },
+          { key: 'sportLabel', label: 'Bộ môn', defaultWidth: 150, minWidth: 100, sortable: true },
+          { key: 'phoneDisplay', label: 'SĐT liên hệ', defaultWidth: 140, minWidth: 100, sortable: true },
+          { key: 'featuredLabel', label: 'Nổi bật', defaultWidth: 100, minWidth: 80, sortable: true },
+          { key: 'actions', label: 'Thao tác', defaultWidth: 170, minWidth: 145, sortable: false },
+        ],
+        exchange: [
+          { key: 'title', label: 'Tiêu đề tin Ghép thẻ / Chuyển nhượng', defaultWidth: 320, minWidth: 160, sortable: true },
+          { key: 'statusLabel', label: 'Trạng thái tin', defaultWidth: 145, minWidth: 110, sortable: true },
+          { key: 'needTypeLabel', label: 'Nhu cầu', defaultWidth: 165, minWidth: 110, sortable: true },
+          { key: 'venueName', label: 'Cơ sở áp dụng', defaultWidth: 195, minWidth: 120, sortable: true },
+          { key: 'sellerResponseLabel', label: 'Phản hồi bên bán', defaultWidth: 175, minWidth: 120, sortable: true },
+          { key: 'postedDateVN', label: 'Ngày đăng', defaultWidth: 115, minWidth: 90, sortable: true },
+          { key: 'actions', label: 'Thao tác', defaultWidth: 175, minWidth: 150, sortable: false },
+        ],
+      };
 
-        return {
-          bucket: 'scheduled',
-          badgeClass: 'st-scheduled',
-          badgeText: `🕒 Lên lịch ${scheduleLabel}`,
-          subText: `Tự động Air đúng giờ VN${countdown}`,
-        };
+      function getWidthStorageKey(tab) {
+        return `kli_ops_col_widths_v1_${tab}`;
+      }
+
+      function loadColWidths(tab) {
+        const defs = COLUMN_DEFS[tab];
+        let saved = {};
+        try {
+          saved = JSON.parse(localStorage.getItem(getWidthStorageKey(tab)) || '{}');
+        } catch {
+          saved = {};
+        }
+        return defs.map((c) => {
+          const w = Number(saved[c.key]);
+          return Number.isFinite(w) && w >= c.minWidth ? w : c.defaultWidth;
+        });
+      }
+
+      function saveColWidth(tab, colKey, width) {
+        try {
+          const key = getWidthStorageKey(tab);
+          const saved = JSON.parse(localStorage.getItem(key) || '{}');
+          saved[colKey] = Math.round(width);
+          localStorage.setItem(key, JSON.stringify(saved));
+        } catch {}
+      }
+
+      function resetColWidths(tab) {
+        try {
+          localStorage.removeItem(getWidthStorageKey(tab));
+        } catch {}
       }
 
       function escapeHtml(str) {
@@ -245,93 +368,384 @@ const buildTimeLabel = nowAtBuild.toLocaleString('vi-VN', {
           .replace(/"/g, '&quot;');
       }
 
-      let activeFilter = 'all';
+      function enrichPosts(nowMs) {
+        return (db.posts || []).map((post) => {
+          let bucket = 'live';
+          let badgeClass = 'st-live';
+          let statusLabel = '🟢 Đã Air';
+          let subText = `Đăng ngày ${post.publishedDateVN}`;
+          let scheduleDisplay = post.publishedDateVN;
 
-      function updateCounts(enriched) {
-        const setCount = (id, val) => {
-          const el = document.getElementById(id);
-          if (el) el.textContent = String(val);
-        };
-        setCount('cntAll', enriched.length);
-        setCount('cntLive', enriched.filter((p) => p._st.bucket === 'live').length);
-        setCount('cntScheduled', enriched.filter((p) => p._st.bucket === 'scheduled').length);
-        setCount('cntDue', enriched.filter((p) => p._st.bucket === 'due').length);
-        setCount('cntDraft', enriched.filter((p) => p._st.bucket === 'draft').length);
-        setCount('cntFeatured', enriched.filter((p) => p.isFeatured).length);
+          if (post.status === 'draft') {
+            bucket = 'draft';
+            badgeClass = 'st-draft';
+            statusLabel = '🟡 Bản nháp';
+            subText = 'Chưa hiển thị công khai';
+            scheduleDisplay = 'Chưa hẹn giờ';
+          } else if (post.status === 'scheduled') {
+            const schedMs = post.scheduledIsoICT ? Date.parse(post.scheduledIsoICT) : NaN;
+            const schedTxt = post.scheduledDateRaw
+              ? `${post.scheduledDateRaw.split('-').reverse().join('/')} · ${post.scheduledTimeRaw}`
+              : post.publishedDateVN;
+            scheduleDisplay = schedTxt;
+
+            if (post.liveAtBuild) {
+              bucket = 'live';
+              badgeClass = 'st-live';
+              statusLabel = '🟢 Đã Air (Theo lịch)';
+              subText = `Đã tự động Air lúc ${schedTxt}`;
+            } else if (!Number.isNaN(schedMs) && nowMs >= schedMs) {
+              bucket = 'due';
+              badgeClass = 'st-due';
+              statusLabel = '🔔 Tới giờ Air';
+              subText = `Hẹn ${schedTxt} — chờ rebuild`;
+            } else {
+              bucket = 'scheduled';
+              badgeClass = 'st-scheduled';
+              statusLabel = '🕒 Chờ lên lịch';
+              let cd = '';
+              if (!Number.isNaN(schedMs)) {
+                const diffMin = Math.max(1, Math.round((schedMs - nowMs) / 60000));
+                const d = Math.floor(diffMin / 1440);
+                const h = Math.floor((diffMin % 1440) / 60);
+                const m = diffMin % 60;
+                cd = d > 0 ? `còn ${d} ngày ${h}g` : h > 0 ? `còn ${h}g ${m}p` : `còn ${m}p`;
+              }
+              subText = cd ? `Tự động Air (${cd})` : 'Tự động Air đúng giờ VN';
+            }
+          }
+
+          return {
+            ...post,
+            bucket,
+            badgeClass,
+            statusLabel,
+            subText,
+            scheduleDisplay,
+            featuredLabel: post.isFeatured ? `⭐ Top #${post.featuredPosition}` : '—',
+            searchBlob: `${post.title} ${post.slug} ${post.author} ${post.categoryLabel} ${scheduleDisplay} ${statusLabel}`.toLowerCase(),
+          };
+        });
       }
 
-      function render() {
-        const nowMs = Date.now();
-        const enriched = posts.map((p) => ({ ...p, _st: computeState(p, nowMs) }));
-        updateCounts(enriched);
+      function enrichLocations() {
+        return (db.locations || []).map((loc) => {
+          let bucket = 'ready';
+          let badgeClass = 'st-live';
+          let statusLabel = '🟢 Đầy đủ thông tin';
+          if (loc.hasOverdueNote) {
+            bucket = 'review';
+            badgeClass = 'st-due';
+            statusLabel = '🔔 Cần rà soát ưu đãi';
+          } else if (!loc.hasPhone) {
+            bucket = 'nophone';
+            badgeClass = 'st-draft';
+            statusLabel = '🟡 Chưa có SĐT (Link Zalo)';
+          } else if (!loc.hasImage) {
+            bucket = 'noimg';
+            badgeClass = 'st-scheduled';
+            statusLabel = '🖼️ Đang dùng ảnh mẫu';
+          }
 
+          return {
+            ...loc,
+            bucket,
+            badgeClass,
+            statusLabel,
+            areaDisplay: `${loc.areaName} · ${loc.regionLabel}`,
+            phoneDisplay: loc.hasPhone ? loc.phone : 'Xem tại nhóm Zalo',
+            featuredLabel: loc.isFeatured ? '⭐ Nổi bật' : 'Thường',
+            searchBlob: `${loc.name} ${loc.slug} ${loc.areaName} ${loc.regionLabel} ${loc.sportLabel} ${loc.phone} ${statusLabel}`.toLowerCase(),
+          };
+        });
+      }
+
+      function enrichExchange() {
+        return (db.exchange || []).map((ex) => {
+          let bucket = ex.status;
+          let badgeClass = 'st-live';
+          let statusLabel = '🟢 Đang mở';
+          if (ex.status === 'pending') {
+            badgeClass = 'st-draft';
+            statusLabel = '🟡 Đang trao đổi';
+          } else if (ex.status === 'closed') {
+            badgeClass = 'st-closed';
+            statusLabel = '⚪ Đã hoàn tất';
+          }
+
+          return {
+            ...ex,
+            bucket,
+            badgeClass,
+            statusLabel,
+            searchBlob: `${ex.title} ${ex.slug} ${ex.venueName} ${ex.area} ${ex.needTypeLabel} ${ex.contactName} ${ex.sellerResponseLabel} ${statusLabel}`.toLowerCase(),
+          };
+        });
+      }
+
+      function getFilterConfig(tab, rows) {
+        if (tab === 'posts') {
+          return [
+            { id: 'all', label: '📋 Tất cả', count: rows.length, cls: '' },
+            { id: 'live', label: '🟢 Đã Air', count: rows.filter((r) => r.bucket === 'live').length, cls: 'pill-live' },
+            { id: 'scheduled', label: '🕒 Chờ lên lịch', count: rows.filter((r) => r.bucket === 'scheduled').length, cls: 'pill-scheduled' },
+            { id: 'due', label: '🔔 Tới giờ Air', count: rows.filter((r) => r.bucket === 'due').length, cls: 'pill-due' },
+            { id: 'draft', label: '🟡 Bản nháp', count: rows.filter((r) => r.bucket === 'draft').length, cls: 'pill-draft' },
+            { id: 'featured', label: '⭐ Ghim Top 3', count: rows.filter((r) => r.isFeatured).length, cls: 'pill-featured' },
+          ];
+        }
+        if (tab === 'locations') {
+          return [
+            { id: 'all', label: '📋 Tất cả', count: rows.length, cls: '' },
+            { id: 'ready', label: '🟢 Đủ SĐT & ảnh', count: rows.filter((r) => r.bucket === 'ready').length, cls: 'pill-live' },
+            { id: 'review', label: '🔔 Cần rà soát ưu đãi', count: rows.filter((r) => r.bucket === 'review').length, cls: 'pill-due' },
+            { id: 'nophone', label: '🟡 Thiếu SĐT', count: rows.filter((r) => !r.hasPhone).length, cls: 'pill-draft' },
+            { id: 'noimg', label: '🖼️ Chưa up ảnh thật', count: rows.filter((r) => !r.hasImage).length, cls: 'pill-scheduled' },
+            { id: 'featured', label: '⭐ Đang nổi bật', count: rows.filter((r) => r.isFeatured).length, cls: 'pill-featured' },
+          ];
+        }
+        return [
+          { id: 'all', label: '📋 Tất cả', count: rows.length, cls: '' },
+          { id: 'open', label: '🟢 Đang mở', count: rows.filter((r) => r.status === 'open').length, cls: 'pill-live' },
+          { id: 'pending', label: '🟡 Đang trao đổi', count: rows.filter((r) => r.status === 'pending').length, cls: 'pill-draft' },
+          { id: 'closed', label: '⚪ Đã hoàn tất', count: rows.filter((r) => r.status === 'closed').length, cls: '' },
+          { id: 'responded', label: '👁️ Có phản hồi bán', count: rows.filter((r) => r.sellerResponseStatus !== 'none').length, cls: 'pill-scheduled' },
+        ];
+      }
+
+      function filterRows(tab, rows) {
         const q = (searchInput?.value || '').trim().toLowerCase();
-        const sortBy = sortSelect?.value || 'smart';
-
-        let filtered = enriched.filter((p) => {
-          if (activeFilter === 'featured') {
-            if (!p.isFeatured) return false;
-          } else if (activeFilter !== 'all') {
-            if (p._st.bucket !== activeFilter) return false;
+        return rows.filter((r) => {
+          if (activeFilter !== 'all') {
+            if (tab === 'posts') {
+              if (activeFilter === 'featured') { if (!r.isFeatured) return false; }
+              else if (r.bucket !== activeFilter) return false;
+            } else if (tab === 'locations') {
+              if (activeFilter === 'featured') { if (!r.isFeatured) return false; }
+              else if (activeFilter === 'nophone') { if (r.hasPhone) return false; }
+              else if (activeFilter === 'noimg') { if (r.hasImage) return false; }
+              else if (r.bucket !== activeFilter) return false;
+            } else {
+              if (activeFilter === 'responded') { if (r.sellerResponseStatus === 'none') return false; }
+              else if (r.status !== activeFilter) return false;
+            }
           }
-
-          if (q) {
-            const hay = `${p.title} ${p.slug} ${p.author} ${p.categoryLabel} ${p.scheduledDateRaw}`.toLowerCase();
-            if (!hay.includes(q)) return false;
-          }
+          if (q && !r.searchBlob.includes(q)) return false;
           return true;
         });
+      }
 
-        filtered.sort((a, b) => {
-          if (sortBy === 'newest') return b.sortTs - a.sortTs;
-          if (sortBy === 'oldest') return a.sortTs - b.sortTs;
-          if (sortBy === 'title') return a.title.localeCompare(b.title, 'vi');
-          // smart
-          const order = { due: 0, scheduled: 1, draft: 2, live: 3 };
-          const d = (order[a._st.bucket] ?? 9) - (order[b._st.bucket] ?? 9);
-          if (d !== 0) return d;
-          if (a._st.bucket === 'scheduled') return a.sortTs - b.sortTs;
-          return b.sortTs - a.sortTs;
+      function sortRows(tab, rows) {
+        const copy = [...rows];
+        if (!sortState.key) {
+          if (tab === 'posts') {
+            const ord = { due: 0, scheduled: 1, draft: 2, live: 3 };
+            return copy.sort((a, b) => {
+              const d = (ord[a.bucket] ?? 9) - (ord[b.bucket] ?? 9);
+              if (d !== 0) return d;
+              return a.bucket === 'scheduled' ? a.sortTs - b.sortTs : b.sortTs - a.sortTs;
+            });
+          }
+          return copy;
+        }
+        const { key, dir } = sortState;
+        const mult = dir === 'asc' ? 1 : -1;
+        return copy.sort((a, b) => {
+          const av = String(a[key] ?? '');
+          const bv = String(b[key] ?? '');
+          return av.localeCompare(bv, 'vi') * mult;
+        });
+      }
+
+      function attachResizeHandlers(tab, defs, colEls) {
+        const handles = theadEl.querySelectorAll('.col-resizer');
+        handles.forEach((handle) => {
+          const idx = Number(handle.dataset.colIndex);
+          const colDef = defs[idx];
+          const colEl = colEls[idx];
+          if (!colDef || !colEl) return;
+
+          handle.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const startX = e.clientX;
+            const startW = colEl.getBoundingClientRect().width || parseFloat(colEl.style.width) || colDef.defaultWidth;
+            handle.classList.add('resizing');
+            document.body.classList.add('is-col-resizing');
+
+            const onMove = (moveEv) => {
+              const nextW = Math.max(colDef.minWidth, startW + (moveEv.clientX - startX));
+              colEl.style.width = `${nextW}px`;
+            };
+
+            const onUp = () => {
+              handle.classList.remove('resizing');
+              document.body.classList.remove('is-col-resizing');
+              const finalW = parseFloat(colEl.style.width) || colDef.defaultWidth;
+              saveColWidth(tab, colDef.key, finalW);
+              window.removeEventListener('mousemove', onMove);
+              window.removeEventListener('mouseup', onUp);
+            };
+
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
+          });
+
+          // Double-click vạch ngăn cột để trả về độ rộng mặc định như Excel
+          handle.addEventListener('dblclick', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            colEl.style.width = `${colDef.defaultWidth}px`;
+            saveColWidth(tab, colDef.key, colDef.defaultWidth);
+          });
+        });
+      }
+
+      function renderTable(tab, rows) {
+        const defs = COLUMN_DEFS[tab];
+        const widths = loadColWidths(tab);
+
+        colGroupEl.innerHTML = defs
+          .map((c, i) => `<col data-col-key="${c.key}" style="width: ${widths[i]}px;" />`)
+          .join('');
+        const colEls = Array.from(colGroupEl.querySelectorAll('col'));
+
+        theadEl.innerHTML = `
+          <tr>
+            ${defs
+              .map((c, i) => {
+                const isSorted = sortState.key === c.key;
+                const arrow = isSorted ? (sortState.dir === 'asc' ? ' ↑' : ' ↓') : '';
+                const sortAttr = c.sortable ? `data-sort-key="${c.key}" class="th-sortable"` : '';
+                return `
+                  <th ${sortAttr}>
+                    <div class="th-inner">
+                      <span class="th-label">${escapeHtml(c.label)}${arrow}</span>
+                    </div>
+                    <span class="col-resizer" data-col-index="${i}" title="Kéo để giãn cột (Nhấn đúp để reset)"></span>
+                  </th>
+                `;
+              })
+              .join('')}
+          </tr>
+        `;
+
+        // Sort handlers
+        theadEl.querySelectorAll('th[data-sort-key]').forEach((th) => {
+          th.addEventListener('click', (e) => {
+            if (e.target.closest('.col-resizer')) return;
+            const k = th.dataset.sortKey;
+            if (sortState.key === k) {
+              sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
+            } else {
+              sortState = { key: k, dir: 'asc' };
+            }
+            renderAll();
+          });
         });
 
-        if (filtered.length === 0) {
-          listEl.innerHTML = '';
-          if (emptyEl) emptyEl.style.display = 'block';
-          return;
+        attachResizeHandlers(tab, defs, colEls);
+
+        if (tab === 'posts') {
+          tbodyEl.innerHTML = rows
+            .map((r) => {
+              const viewBtn = r.liveAtBuild
+                ? `<a href="${escapeHtml(r.liveUrl)}" target="_blank" rel="noopener noreferrer" class="tbl-btn-view">👁️ Xem</a>`
+                : `<span class="tbl-btn-view disabled" title="Chưa hiển thị công khai">🔒 Ẩn</span>`;
+              return `
+                <tr>
+                  <td class="td-title">
+                    <a href="${escapeHtml(r.keystaticUrl)}" class="cell-title-link" title="${escapeHtml(r.title)}">${escapeHtml(r.title)}</a>
+                    <div class="cell-sub">✍️ ${escapeHtml(r.author)} • ${escapeHtml(r.subText)}</div>
+                  </td>
+                  <td><span class="status-pill ${r.badgeClass}">${escapeHtml(r.statusLabel)}</span></td>
+                  <td class="td-mono">${escapeHtml(r.scheduleDisplay)}</td>
+                  <td>${escapeHtml(r.categoryLabel)}</td>
+                  <td>${r.isFeatured ? `<span class="ops-tag tag-featured">${escapeHtml(r.featuredLabel)}</span>` : '<span class="muted">—</span>'}</td>
+                  <td><code class="slug-code" title="${escapeHtml(r.slug)}">${escapeHtml(r.slug)}</code></td>
+                  <td>
+                    <div class="tbl-actions">
+                      <a href="${escapeHtml(r.keystaticUrl)}" class="tbl-btn-edit">✏️ Sửa / Air</a>
+                      ${viewBtn}
+                    </div>
+                  </td>
+                </tr>
+              `;
+            })
+            .join('');
+        } else if (tab === 'locations') {
+          tbodyEl.innerHTML = rows
+            .map((r) => `
+              <tr>
+                <td class="td-title">
+                  <a href="${escapeHtml(r.keystaticUrl)}" class="cell-title-link" title="${escapeHtml(r.name)}">${escapeHtml(r.name)}</a>
+                  <div class="cell-sub">${escapeHtml(r.badge)} • ⭐ ${escapeHtml(r.rating)} • <code class="slug-code">${escapeHtml(r.slug)}</code></div>
+                </td>
+                <td><span class="status-pill ${r.badgeClass}">${escapeHtml(r.statusLabel)}</span></td>
+                <td>${escapeHtml(r.areaDisplay)}</td>
+                <td>${escapeHtml(r.sportLabel)}</td>
+                <td class="td-mono">${escapeHtml(r.phoneDisplay)}</td>
+                <td>${r.isFeatured ? '<span class="ops-tag tag-featured">⭐ Nổi bật</span>' : '<span class="muted">Thường</span>'}</td>
+                <td>
+                  <div class="tbl-actions">
+                    <a href="${escapeHtml(r.keystaticUrl)}" class="tbl-btn-edit">✏️ Sửa CMS</a>
+                    <a href="${escapeHtml(r.liveUrl)}" target="_blank" rel="noopener noreferrer" class="tbl-btn-view">👁️ Web</a>
+                  </div>
+                </td>
+              </tr>
+            `)
+            .join('');
+        } else {
+          tbodyEl.innerHTML = rows
+            .map((r) => `
+              <tr>
+                <td class="td-title">
+                  <a href="${escapeHtml(r.keystaticUrl)}" class="cell-title-link" title="${escapeHtml(r.title)}">${escapeHtml(r.title)}</a>
+                  <div class="cell-sub">👤 ${escapeHtml(r.contactName)} • 💰 ${escapeHtml(r.priceShare)} • ⏳ ${escapeHtml(r.durationOrRemaining)}</div>
+                </td>
+                <td><span class="status-pill ${r.badgeClass}">${escapeHtml(r.statusLabel)}</span></td>
+                <td>${escapeHtml(r.needTypeLabel)}</td>
+                <td>${escapeHtml(r.venueName)} <span class="muted">(${escapeHtml(r.area)})</span></td>
+                <td>${escapeHtml(r.sellerResponseLabel)}</td>
+                <td class="td-mono">${escapeHtml(r.postedDateVN)}</td>
+                <td>
+                  <div class="tbl-actions">
+                    <a href="${escapeHtml(r.keystaticUrl)}" class="tbl-btn-edit">✏️ Sửa tin</a>
+                    <a href="${escapeHtml(r.liveUrl)}" target="_blank" rel="noopener noreferrer" class="tbl-btn-view">👁️ Bảng tin</a>
+                  </div>
+                </td>
+              </tr>
+            `)
+            .join('');
         }
-        if (emptyEl) emptyEl.style.display = 'none';
+      }
 
-        listEl.innerHTML = filtered
-          .map((p) => {
-            const featuredTag = p.isFeatured
-              ? `<span class="ops-tag tag-featured">⭐ Ghim #${escapeHtml(p.featuredPosition)}</span>`
-              : '';
-            const viewBtn = p.liveAtBuild
-              ? `<a href="${escapeHtml(p.liveUrl)}" target="_blank" rel="noopener noreferrer" class="btn-row-view">👁️ Xem web</a>`
-              : `<span class="btn-row-view disabled" title="Bài chưa hiển thị trên web công khai">🔒 Chưa Air</span>`;
-
+      function renderCards(tab, rows) {
+        cardsListEl.innerHTML = rows
+          .map((r) => {
+            const titleText = tab === 'locations' ? r.name : r.title;
+            const metaLine =
+              tab === 'posts'
+                ? `${r.subText} • ${r.categoryLabel} • ${r.scheduleDisplay}`
+                : tab === 'locations'
+                  ? `${r.areaDisplay} • ${r.sportLabel} • SĐT: ${r.phoneDisplay}`
+                  : `${r.needTypeLabel} • ${r.venueName} • ${r.sellerResponseLabel} • Đăng ${r.postedDateVN}`;
+            const editLabel = tab === 'posts' ? '✏️ Sửa / Air' : '✏️ Sửa trên Keystatic';
             return `
               <article class="ops-row">
                 <div class="ops-row-main">
                   <div class="ops-row-badges">
-                    <span class="status-pill ${p._st.badgeClass}">${escapeHtml(p._st.badgeText)}</span>
-                    <span class="ops-tag">${escapeHtml(p.categoryLabel)}</span>
-                    ${featuredTag}
+                    <span class="status-pill ${r.badgeClass}">${escapeHtml(r.statusLabel)}</span>
+                    ${r.isFeatured ? `<span class="ops-tag tag-featured">${escapeHtml(r.featuredLabel || '⭐ Nổi bật')}</span>` : ''}
                   </div>
                   <h2 class="ops-row-title">
-                    <a href="${escapeHtml(p.keystaticUrl)}">${escapeHtml(p.title)}</a>
+                    <a href="${escapeHtml(r.keystaticUrl)}">${escapeHtml(titleText)}</a>
                   </h2>
-                  <div class="ops-row-meta">
-                    <span>${escapeHtml(p._st.subText)}</span>
-                    <span>•</span>
-                    <span>✍️ ${escapeHtml(p.author)}</span>
-                    <span>•</span>
-                    <code class="slug-code">${escapeHtml(p.slug)}</code>
-                  </div>
+                  <div class="ops-row-meta">${escapeHtml(metaLine)}</div>
                 </div>
                 <div class="ops-row-actions">
-                  <a href="${escapeHtml(p.keystaticUrl)}" class="btn-row-edit">✏️ Sửa / Air bài</a>
-                  ${viewBtn}
+                  <a href="${escapeHtml(r.keystaticUrl)}" class="btn-row-edit">${editLabel}</a>
+                  <a href="${escapeHtml(r.liveUrl)}" target="_blank" rel="noopener noreferrer" class="btn-row-view">👁️ Xem web</a>
                 </div>
               </article>
             `;
@@ -339,25 +753,100 @@ const buildTimeLabel = nowAtBuild.toLocaleString('vi-VN', {
           .join('');
       }
 
-      pills.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          pills.forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
-          activeFilter = btn.dataset.filter || 'all';
-          render();
+      function renderAll() {
+        const meta = KEYSTATIC_META[activeTab];
+        if (btnCreateCurrent) {
+          btnCreateCurrent.href = meta.create;
+          btnCreateCurrent.textContent = meta.createLabel;
+        }
+        if (btnOpenKeystaticList) {
+          btnOpenKeystaticList.href = meta.list;
+        }
+
+        const nowMs = Date.now();
+        const allRows =
+          activeTab === 'posts'
+            ? enrichPosts(nowMs)
+            : activeTab === 'locations'
+              ? enrichLocations()
+              : enrichExchange();
+
+        // Render filter pills
+        const filters = getFilterConfig(activeTab, allRows);
+        filterPillsEl.innerHTML = filters
+          .map(
+            (f) => `
+              <button type="button" class="filter-pill ${f.cls} ${activeFilter === f.id ? 'active' : ''}" data-filter="${f.id}">
+                ${escapeHtml(f.label)} <span class="pill-count">${f.count}</span>
+              </button>
+            `
+          )
+          .join('');
+
+        filterPillsEl.querySelectorAll('.filter-pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeFilter = btn.dataset.filter || 'all';
+            renderAll();
+          });
+        });
+
+        const visible = sortRows(activeTab, filterRows(activeTab, allRows));
+
+        btnModeTable?.classList.toggle('active', viewMode === 'table');
+        btnModeCards?.classList.toggle('active', viewMode === 'cards');
+        if (btnResetCols) btnResetCols.style.display = viewMode === 'table' ? 'inline-flex' : 'none';
+
+        if (visible.length === 0) {
+          tableSection.style.display = 'none';
+          cardsSection.style.display = 'none';
+          emptyEl.style.display = 'block';
+          return;
+        }
+        emptyEl.style.display = 'none';
+
+        if (viewMode === 'table') {
+          tableSection.style.display = 'block';
+          cardsSection.style.display = 'none';
+          renderTable(activeTab, visible);
+        } else {
+          tableSection.style.display = 'none';
+          cardsSection.style.display = 'block';
+          renderCards(activeTab, visible);
+        }
+      }
+
+      mainTabs.forEach((tabBtn) => {
+        tabBtn.addEventListener('click', () => {
+          mainTabs.forEach((b) => b.classList.remove('active'));
+          tabBtn.classList.add('active');
+          activeTab = tabBtn.dataset.tab || 'posts';
+          activeFilter = 'all';
+          sortState = { key: null, dir: 'asc' };
+          renderAll();
         });
       });
 
-      if (searchInput) searchInput.addEventListener('input', render);
-      if (sortSelect) sortSelect.addEventListener('change', render);
-      render();
+      searchInput?.addEventListener('input', renderAll);
+      btnModeTable?.addEventListener('click', () => { viewMode = 'table'; renderAll(); });
+      btnModeCards?.addEventListener('click', () => { viewMode = 'cards'; renderAll(); });
+      btnResetCols?.addEventListener('click', () => { resetColWidths(activeTab); renderAll(); });
+
+      renderAll();
     })();
   </script>
 </Layout>
 
 <style>
+  :global(body.is-col-resizing) {
+    cursor: col-resize !important;
+    user-select: none !important;
+  }
+
   .ops-page {
-    padding: 40px 0 96px;
+    padding: 36px 0 110px;
+  }
+  .ops-container {
+    max-width: 1440px;
   }
 
   .ops-header {
@@ -366,11 +855,10 @@ const buildTimeLabel = nowAtBuild.toLocaleString('vi-VN', {
     justify-content: space-between;
     gap: 20px;
     flex-wrap: wrap;
-    margin-bottom: 28px;
-    padding-bottom: 24px;
+    margin-bottom: 22px;
+    padding-bottom: 20px;
     border-bottom: 1px solid var(--border-color);
   }
-
   .ops-badge {
     display: inline-block;
     padding: 5px 14px;
@@ -382,21 +870,21 @@ const buildTimeLabel = nowAtBuild.toLocaleString('vi-VN', {
     font-weight: 800;
     margin-bottom: 10px;
   }
-
   .ops-header h1 {
-    font-size: clamp(24px, 3.4vw, 36px);
+    font-size: clamp(24px, 3vw, 34px);
     font-weight: 800;
     color: #fff;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
   }
-
   .ops-sub {
     color: var(--text-muted);
-    font-size: 14.5px;
-    max-width: 680px;
+    font-size: 14px;
+    max-width: 780px;
     line-height: 1.55;
   }
-
+  .ops-sub strong {
+    color: #e2e8f0;
+  }
   .build-stamp {
     display: inline-block;
     margin-left: 6px;
@@ -410,7 +898,6 @@ const buildTimeLabel = nowAtBuild.toLocaleString('vi-VN', {
     flex-wrap: wrap;
     align-items: center;
   }
-
   .btn-ops-primary {
     padding: 11px 20px;
     border-radius: var(--radius-full);
@@ -419,12 +906,7 @@ const buildTimeLabel = nowAtBuild.toLocaleString('vi-VN', {
     font-weight: 700;
     font-size: 14px;
     box-shadow: 0 4px 14px var(--primary-glow);
-    transition: var(--transition-smooth);
   }
-  .btn-ops-primary:hover {
-    transform: translateY(-2px);
-  }
-
   .btn-ops-secondary {
     padding: 11px 18px;
     border-radius: var(--radius-full);
@@ -433,35 +915,72 @@ const buildTimeLabel = nowAtBuild.toLocaleString('vi-VN', {
     color: #e2e8f0;
     font-weight: 700;
     font-size: 14px;
-    transition: var(--transition-smooth);
   }
   .btn-ops-secondary:hover {
     border-color: var(--border-hover);
     color: #fff;
   }
 
+  /* 3 MAIN COLLECTION TABS */
+  .ops-main-tabs {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .main-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 18px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    color: #cbd5e1;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+  }
+  .main-tab:hover {
+    border-color: var(--border-hover);
+    color: #fff;
+  }
+  .main-tab.active {
+    background: linear-gradient(135deg, rgba(255, 42, 84, 0.2), rgba(225, 29, 72, 0.12));
+    border-color: var(--primary);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(255, 42, 84, 0.18);
+  }
+  .tab-badge {
+    background: rgba(255, 255, 255, 0.12);
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  /* CONTROLS */
   .ops-controls {
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
-    padding: 18px;
-    margin-bottom: 24px;
+    padding: 16px 18px;
+    margin-bottom: 18px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
   }
-
   .filter-pills {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
   }
-
-  .filter-pill {
+  .filter-pills :global(.filter-pill) {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 14px;
+    gap: 7px;
+    padding: 7px 13px;
     border-radius: var(--radius-full);
     background: var(--bg-surface-elevated);
     border: 1px solid var(--border-color);
@@ -469,52 +988,46 @@ const buildTimeLabel = nowAtBuild.toLocaleString('vi-VN', {
     font-size: 13px;
     font-weight: 700;
     cursor: pointer;
-    transition: var(--transition-smooth);
   }
-  .filter-pill:hover {
-    border-color: var(--border-hover);
-    color: #fff;
-  }
-  .filter-pill.active {
-    background: rgba(255, 42, 84, 0.16);
+  .filter-pills :global(.filter-pill.active) {
+    background: rgba(255, 42, 84, 0.18);
     border-color: var(--primary);
     color: #fff;
   }
-  .filter-pill.pill-live.active {
-    background: rgba(16, 185, 129, 0.18);
+  .filter-pills :global(.filter-pill.pill-live.active) {
+    background: rgba(16, 185, 129, 0.2);
     border-color: #10b981;
   }
-  .filter-pill.pill-scheduled.active {
-    background: rgba(59, 130, 246, 0.2);
+  .filter-pills :global(.filter-pill.pill-scheduled.active) {
+    background: rgba(59, 130, 246, 0.22);
     border-color: #3b82f6;
   }
-  .filter-pill.pill-due.active {
-    background: rgba(249, 115, 22, 0.2);
+  .filter-pills :global(.filter-pill.pill-due.active) {
+    background: rgba(249, 115, 22, 0.22);
     border-color: #f97316;
   }
-  .filter-pill.pill-draft.active {
-    background: rgba(251, 191, 36, 0.2);
+  .filter-pills :global(.filter-pill.pill-draft.active) {
+    background: rgba(251, 191, 36, 0.22);
     border-color: #fbbf24;
   }
-
-  .pill-count {
-    background: rgba(255, 255, 255, 0.1);
-    padding: 2px 8px;
+  .filter-pills :global(.pill-count) {
+    background: rgba(255, 255, 255, 0.11);
+    padding: 1px 7px;
     border-radius: var(--radius-full);
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 800;
   }
 
-  .ops-search-row {
-    display: grid;
-    grid-template-columns: 1fr 270px;
-    gap: 12px;
+  .ops-toolbar-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
   }
-
-  .ops-search-input,
-  .ops-sort-select {
-    width: 100%;
-    padding: 11px 14px;
+  .ops-search-input {
+    flex: 1;
+    min-width: 240px;
+    padding: 10px 14px;
     border-radius: var(--radius-md);
     background: var(--bg-main);
     border: 1px solid var(--border-color);
@@ -522,141 +1035,305 @@ const buildTimeLabel = nowAtBuild.toLocaleString('vi-VN', {
     font-size: 14px;
     font-family: inherit;
   }
-  .ops-search-input:focus,
-  .ops-sort-select:focus {
+  .ops-search-input:focus {
     outline: none;
     border-color: var(--primary);
   }
-
-  .ops-list {
+  .ops-view-actions {
     display: flex;
-    flex-direction: column;
-    gap: 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn-tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 13px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-elevated);
+    border: 1px solid var(--border-color);
+    color: #cbd5e1;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-tool.active {
+    background: rgba(59, 130, 246, 0.2);
+    border-color: #3b82f6;
+    color: #fff;
+  }
+  .btn-tool:hover {
+    border-color: var(--border-hover);
+    color: #fff;
   }
 
-  .ops-list :global(.ops-row) {
+  /* EXCEL RESIZABLE TABLE */
+  .excel-hint {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+  .excel-hint code {
+    background: rgba(255, 255, 255, 0.08);
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: #60a5fa;
+  }
+
+  .ops-table-scroll {
+    width: 100%;
+    overflow-x: auto;
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
-    padding: 18px 20px;
+  }
+
+  .ops-table {
+    width: max-content;
+    min-width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+
+  .ops-table :global(thead th) {
+    position: relative;
+    text-align: left;
+    padding: 13px 14px;
+    background: #171c2c;
+    color: #e2e8f0;
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    border-bottom: 1px solid var(--border-hover);
+    border-right: 1px solid rgba(255, 255, 255, 0.07);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    user-select: none;
+  }
+  .ops-table :global(thead th.th-sortable) {
+    cursor: pointer;
+  }
+  .ops-table :global(thead th.th-sortable:hover) {
+    background: #1e253a;
+    color: #fff;
+  }
+  .ops-table :global(.th-inner) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-right: 8px;
+  }
+
+  /* EXCEL COLUMN RESIZER HANDLE */
+  .ops-table :global(.col-resizer) {
+    position: absolute;
+    top: 0;
+    right: -4px;
+    width: 9px;
+    height: 100%;
+    cursor: col-resize;
+    z-index: 4;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 18px;
-    transition: var(--transition-smooth);
+    justify-content: center;
   }
-  .ops-list :global(.ops-row:hover) {
-    border-color: var(--border-hover);
-    transform: translateY(-1px);
+  .ops-table :global(.col-resizer::after) {
+    content: '';
+    width: 2px;
+    height: 56%;
+    background: rgba(148, 163, 184, 0.35);
+    border-radius: 2px;
+    transition: background 0.15s ease, width 0.15s ease;
+  }
+  .ops-table :global(.col-resizer:hover::after),
+  .ops-table :global(.col-resizer.resizing::after) {
+    width: 3px;
+    height: 100%;
+    background: #3b82f6;
   }
 
-  .ops-list :global(.ops-row-main) {
-    flex: 1;
-    min-width: 0;
+  .ops-table :global(tbody td) {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border-color);
+    border-right: 1px solid rgba(255, 255, 255, 0.04);
+    color: #cbd5e1;
+    vertical-align: middle;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ops-table :global(tbody tr:hover td) {
+    background: rgba(255, 255, 255, 0.03);
   }
 
-  .ops-list :global(.ops-row-badges) {
+  .ops-table :global(td.td-title) {
+    white-space: normal;
+  }
+  .ops-table :global(.cell-title-link) {
+    display: block;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.38;
+    margin-bottom: 3px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ops-table :global(.cell-title-link:hover) {
+    color: var(--primary);
+  }
+  .ops-table :global(.cell-sub) {
+    font-size: 12px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ops-table :global(.td-mono) {
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+  }
+  .ops-table :global(.muted) {
+    color: var(--text-dim);
+  }
+
+  .ops-table :global(.tbl-actions) {
     display: flex;
-    flex-wrap: wrap;
+    gap: 6px;
     align-items: center;
-    gap: 8px;
-    margin-bottom: 8px;
+  }
+  .ops-table :global(.tbl-btn-edit) {
+    padding: 6px 11px;
+    border-radius: 6px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .ops-table :global(.tbl-btn-edit:hover) {
+    background: var(--primary-hover);
+  }
+  .ops-table :global(.tbl-btn-view) {
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: var(--bg-surface-elevated);
+    border: 1px solid var(--border-color);
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .ops-table :global(.tbl-btn-view.disabled) {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 
-  .ops-list :global(.status-pill) {
+  /* SHARED STATUS PILLS */
+  :global(.status-pill) {
     display: inline-flex;
     align-items: center;
-    padding: 4px 11px;
+    padding: 4px 10px;
     border-radius: var(--radius-full);
     font-size: 12px;
     font-weight: 800;
+    white-space: nowrap;
   }
-  .ops-list :global(.st-live) {
+  :global(.st-live) {
     background: rgba(16, 185, 129, 0.16);
     border: 1px solid rgba(16, 185, 129, 0.45);
     color: #34d399;
   }
-  .ops-list :global(.st-scheduled) {
+  :global(.st-scheduled) {
     background: rgba(59, 130, 246, 0.16);
     border: 1px solid rgba(59, 130, 246, 0.45);
     color: #60a5fa;
   }
-  .ops-list :global(.st-due) {
+  :global(.st-due) {
     background: rgba(249, 115, 22, 0.18);
     border: 1px solid rgba(249, 115, 22, 0.5);
     color: #fb923c;
   }
-  .ops-list :global(.st-draft) {
+  :global(.st-draft) {
     background: rgba(251, 191, 36, 0.16);
     border: 1px solid rgba(251, 191, 36, 0.45);
     color: #fcd34d;
   }
-
-  .ops-list :global(.ops-tag) {
-    font-size: 12px;
-    font-weight: 600;
-    color: #cbd5e1;
-    background: var(--bg-surface-elevated);
-    padding: 4px 10px;
-    border-radius: var(--radius-sm);
+  :global(.st-closed) {
+    background: rgba(148, 163, 184, 0.16);
+    border: 1px solid rgba(148, 163, 184, 0.4);
+    color: #94a3b8;
   }
-  .ops-list :global(.tag-featured) {
+  :global(.ops-tag) {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 6px;
+  }
+  :global(.tag-featured) {
     background: rgba(251, 191, 36, 0.15);
     color: #fbbf24;
     border: 1px solid rgba(251, 191, 36, 0.35);
   }
-
-  .ops-list :global(.ops-row-title) {
-    font-size: 16.5px;
-    font-weight: 700;
-    line-height: 1.4;
-    margin-bottom: 6px;
-    color: #fff;
-  }
-  .ops-list :global(.ops-row-title a:hover) {
-    color: var(--primary);
-  }
-
-  .ops-list :global(.ops-row-meta) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    font-size: 12.5px;
-    color: var(--text-muted);
-  }
-
-  .ops-list :global(.slug-code) {
+  :global(.slug-code) {
     font-size: 11.5px;
     color: var(--text-dim);
     background: rgba(255, 255, 255, 0.05);
     padding: 2px 6px;
     border-radius: 4px;
-    word-break: break-all;
   }
 
-  .ops-list :global(.ops-row-actions) {
+  /* CARD VIEW */
+  .ops-cards-list {
     display: flex;
-    gap: 8px;
-    flex-shrink: 0;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .ops-cards-list :global(.ops-row) {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
     flex-wrap: wrap;
   }
-
-  .ops-list :global(.btn-row-edit) {
-    padding: 9px 15px;
+  .ops-cards-list :global(.ops-row-main) {
+    flex: 1;
+    min-width: 240px;
+  }
+  .ops-cards-list :global(.ops-row-badges) {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .ops-cards-list :global(.ops-row-title) {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 5px;
+    line-height: 1.4;
+  }
+  .ops-cards-list :global(.ops-row-meta) {
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+  .ops-cards-list :global(.ops-row-actions) {
+    display: flex;
+    gap: 8px;
+  }
+  .ops-cards-list :global(.btn-row-edit) {
+    padding: 9px 14px;
     border-radius: var(--radius-sm);
     background: var(--primary);
     color: #fff;
     font-size: 13px;
     font-weight: 700;
-    white-space: nowrap;
-    transition: var(--transition-smooth);
   }
-  .ops-list :global(.btn-row-edit:hover) {
-    background: var(--primary-hover);
-  }
-
-  .ops-list :global(.btn-row-view) {
+  .ops-cards-list :global(.btn-row-view) {
     padding: 9px 13px;
     border-radius: var(--radius-sm);
     background: var(--bg-surface-elevated);
@@ -664,15 +1341,6 @@ const buildTimeLabel = nowAtBuild.toLocaleString('vi-VN', {
     color: #e2e8f0;
     font-size: 13px;
     font-weight: 600;
-    white-space: nowrap;
-  }
-  .ops-list :global(.btn-row-view:hover:not(.disabled)) {
-    border-color: var(--border-hover);
-    color: #fff;
-  }
-  .ops-list :global(.btn-row-view.disabled) {
-    opacity: 0.5;
-    cursor: not-allowed;
   }
 
   .ops-empty {
@@ -682,23 +1350,5 @@ const buildTimeLabel = nowAtBuild.toLocaleString('vi-VN', {
     background: var(--bg-surface);
     border: 1px dashed var(--border-color);
     border-radius: var(--radius-md);
-  }
-
-  @media (max-width: 768px) {
-    .ops-search-row {
-      grid-template-columns: 1fr;
-    }
-    .ops-list :global(.ops-row) {
-      flex-direction: column;
-      align-items: flex-start;
-    }
-    .ops-list :global(.ops-row-actions) {
-      width: 100%;
-    }
-    .ops-list :global(.btn-row-edit),
-    .ops-list :global(.btn-row-view) {
-      flex: 1;
-      text-align: center;
-    }
   }
 </style>

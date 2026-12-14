@@ -308,6 +308,7 @@ export default config({
       slugField: 'name',
       path: 'src/content/locations/*',
       format: { data: 'json' },
+      columns: ['areaName', 'sport', 'phone', 'rating', 'isFeatured'],
       schema: {
         name: fields.slug({
           name: { label: 'Tên cơ sở / Sân bãi' },
@@ -341,10 +342,11 @@ export default config({
           defaultValue: 'cau-giay',
         }),
         areaName: fields.text({
-          label: 'Tên Khu vực / Quận hiển thị (Ví dụ: Thanh Xuân, Hai Bà Trưng, Quận 7)',
+          label: 'Khu vực',
+          description: 'Tên Khu vực / Quận hiển thị (Ví dụ: Thanh Xuân, Hai Bà Trưng, Quận 7)',
         }),
         sport: fields.select({
-          label: 'Bộ môn chính',
+          label: 'Bộ môn',
           options: [
             { label: '🏋️ Gym & Fitness', value: 'gym' },
             { label: '💃 Group X & Dance', value: 'group-x' },
@@ -357,14 +359,18 @@ export default config({
         }),
         address: fields.text({ label: 'Địa chỉ cụ thể' }),
         phone: fields.text({
-          label: 'Số điện thoại liên hệ (Để trống nếu cần hội viên xem tại nhóm tập)',
-          description: 'Nếu để trống, website tự hiển thị nút "Chi tiết xem tại nhóm tập"',
+          label: 'SĐT liên hệ',
+          description: 'Để trống nếu cần hội viên xem tại nhóm tập (website tự hiển thị nút "Chi tiết xem tại nhóm tập")',
         }),
         priceRange: fields.text({
           label: 'Khoảng giá tham khảo',
           defaultValue: 'Liên hệ / Cập nhật tại CLB',
         }),
-        rating: fields.text({ label: 'Điểm đánh giá (Ví dụ: 4.9)', defaultValue: '4.8' }),
+        rating: fields.text({
+          label: 'Điểm',
+          description: 'Điểm đánh giá tham khảo (Ví dụ: 4.9)',
+          defaultValue: '4.8',
+        }),
         reviewsCount: fields.integer({ label: 'Số lượt đánh giá', defaultValue: 50 }),
         badge: fields.text({
           label: 'Huy hiệu hiển thị (Ví dụ: Hỗ trợ Cali, HLV Cali Gốc, Sân Thể Thao)',
@@ -396,7 +402,8 @@ export default config({
           publicPath: '/images/locations/',
         }),
         isFeatured: fields.checkbox({
-          label: '⭐ Hiển thị nổi bật trên trang chủ (Cột featured)',
+          label: 'Nổi bật',
+          description: '⭐ Hiển thị nổi bật trên trang chủ (Cột featured)',
           defaultValue: true,
         }),
       },
@@ -410,12 +417,14 @@ export default config({
       slugField: 'title',
       path: 'src/content/exchange/*',
       format: { data: 'json' },
+      columns: ['status', 'needType', 'venueName', 'sellerResponseStatus', 'postedDate'],
       schema: {
         title: fields.slug({
           name: { label: 'Tiêu đề tin ghép / chuyển nhượng' },
         }),
         needType: fields.select({
-          label: 'Phân loại nhu cầu',
+          label: 'Nhu cầu',
+          description: 'Phân loại nhu cầu ghép thẻ / chuyển nhượng / ghép lịch',
           options: [
             { label: '🤝 Tìm bạn ghép thẻ / Gói Kèm Cặp', value: 'ghep-the' },
             { label: '🔄 Chuyển nhượng thẻ tập', value: 'chuyen-nhuong' },
@@ -434,7 +443,10 @@ export default config({
           ],
           defaultValue: 'group-x',
         }),
-        venueName: fields.text({ label: 'Tên phòng tập / sân bãi áp dụng' }),
+        venueName: fields.text({
+          label: 'Cơ sở',
+          description: 'Tên phòng tập / sân bãi áp dụng',
+        }),
         area: fields.text({ label: 'Khu vực / Quận (Ví dụ: Cầu Giấy, Times City, Quận 7)' }),
         durationOrRemaining: fields.text({
           label: 'Thời hạn / Số buổi còn lại (Minh bạch rõ ràng)',
@@ -483,7 +495,8 @@ export default config({
           defaultValue: true,
         }),
         sellerResponseStatus: fields.select({
-          label: 'Trạng thái phản hồi của Bên Bán (Hiển thị thay cho SĐT sau khi có lệnh ghép)',
+          label: 'Phản hồi bán',
+          description: 'Trạng thái phản hồi của Bên Bán (Hiển thị thay cho SĐT sau khi có lệnh ghép)',
           options: [
             { label: 'Mặc định (Hiện nút Mua / Kết nối)', value: 'none' },
             { label: '👁️ Người bán đã xem / Chờ phản hồi', value: 'seen' },
@@ -493,7 +506,8 @@ export default config({
           defaultValue: 'none',
         }),
         status: fields.select({
-          label: 'Trạng thái tin đăng (Quản lý hiển thị & lọc nội bộ)',
+          label: 'Trạng thái',
+          description: 'Trạng thái tin đăng (Quản lý hiển thị & lọc nội bộ)',
           options: [
             { label: '🟢 Đang mở tìm ghép / Chuyển nhượng', value: 'open' },
             { label: '🟡 Đang trao đổi', value: 'pending' },
@@ -502,7 +516,8 @@ export default config({
           defaultValue: 'open',
         }),
         postedDate: fields.date({
-          label: 'Ngày đăng tin (Hiển thị cạnh khu vực trên thẻ)',
+          label: 'Ngày đăng',
+          description: 'Ngày đăng tin (Hiển thị cạnh khu vực trên thẻ)',
           defaultValue: { kind: 'today' },
         }),
         isVerified: fields.checkbox({
