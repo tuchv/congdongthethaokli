@@ -60,6 +60,18 @@ Toàn bộ **10 bài viết** dưới đây đã được Anh Trô tạo sẵn t
 
 ---
 
+### 2.1. Bổ sung 5 bài Dinh Dưỡng lên lịch chờ tuần này (`15/12 – 19/12 · 12:00`, để trống ảnh thumbnail cho BTC edit sau)
+
+| STT | Ngày & Giờ đăng (UTC+7) | File `.mdoc` & Tiêu đề bài viết | Chuyên mục | Nguồn & Trạng thái ảnh |
+| :---: | :--- | :--- | :---: | :--- |
+| **11** | **Thứ 3, 15/12 · 12:00** | `4-khoang-chat-vang-phong-chuot-rut-khi-tap-cuong-do-cao-theo-vinmec.mdoc` — **4 Khoáng Chất Vàng Phòng Chuột Rút Khi Tập Cường Độ Cao (Body Combat, Pump & Chạy Bộ) Theo Khuyến Nghị Vinmec** | `nutrition` | Nguồn Vinmec • *Trống `coverImage` (chờ BTC edit)* |
+| **12** | **Thứ 4, 16/12 · 12:00** | `12-thuc-pham-giam-chuot-rut-co-bap-tu-nhien-de-mua-cho-nguoi-di-tap.mdoc` — **12 Thực Phẩm Giảm Chuột Rút Cơ Bắp Tự Nhiên Cho Người Đi Tập: Từ Nước Dừa, Khoai Lang Đến Sữa Chua & Cá Hồi** | `nutrition` | Nguồn Vinmec • *Trống `coverImage` (chờ BTC edit)* |
+| **13** | **Thứ 5, 17/12 · 12:00** | `thuc-don-banh-men-tu-nhien-va-healthy-food-tu-hlv-mari-cho-hoi-vien-tap-luyen.mdoc` — **Góc Bếp Cộng Đồng: Thực Đơn Bánh Men Tự Nhiên & Healthy Food Rõ Calo Từ Gia Đình HLV Mari Cho Hội Viên Tập Luyện** | `nutrition` | Nguồn NotebookLM `Dinh dưỡng tập luyện.md` • *Trống `coverImage`* |
+| **14** | **Thứ 6, 18/12 · 12:00** | `an-gi-truoc-va-sau-khi-tap-2-3-lop-group-x-de-du-suc-khong-chuot-rut.mdoc` — **Ăn Gì Trước & Sau Khi Tập 2–3 Lớp Group X Để Đủ Sức, Không Chuột Rút & Kiểm Soát Calo Hiệu Quả?** | `nutrition` | Kết hợp Vinmec + `Dinh dưỡng tập luyện.md` • *Trống `coverImage`* |
+| **15** | **Thứ 7, 19/12 · 12:00** | `sua-chua-hy-lap-kombucha-va-thuc-pham-len-men-tro-thu-phuc-hoi-co-bap-cuoi-tuan.mdoc` — **Sữa Chua Hy Lạp, Kombucha & Thực Phẩm Lên Men: Trợ Thủ Bù Điện Giải, Tiêu Hóa & Phục Hồi Cơ Bắp Cho Dân Thể Thao** | `nutrition` | Kết hợp Vinmec + `Dinh dưỡng tập luyện.md` • *Trống `coverImage`* |
+
+---
+
 ## 3. Bộ khung Content HLV (`docs/Khung_Content_HLV_HN_HCM_30-11_13-12-2026.csv`)
 
 - **Tổng quy mô:** **`57` HLV** (`27` HLV Hà Nội từ `groupxstudio.vercel.app/#hlv` + `30` HLV TP.HCM từ `gxviet.com/#hlv`), định dạng **UTF-8 with BOM** (mở thẳng bằng Excel hoặc Google Sheets không lỗi font tiếng Việt).
