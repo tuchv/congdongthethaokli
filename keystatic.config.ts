@@ -40,6 +40,7 @@ export default config({
       slugField: 'title',
       path: 'src/content/posts/*',
       format: { contentField: 'content' },
+      columns: ['status', 'scheduledDate', 'scheduledTime', 'publishedDate', 'isFeatured'],
       schema: {
         title: fields.slug({
           name: {
@@ -55,7 +56,8 @@ export default config({
         }),
 
         publishedDate: fields.date({
-          label: 'Ngày xuất bản',
+          label: 'Ngày đăng',
+          description: 'Ngày xuất bản hiển thị trên bài viết',
           defaultValue: { kind: 'today' },
         }),
 
@@ -65,7 +67,8 @@ export default config({
         }),
 
         status: fields.select({
-          label: 'Trạng thái bài viết',
+          label: 'Trạng thái',
+          description: 'Chọn Xuất bản ngay (published), Lên lịch đăng bài (scheduled) hoặc Bản nháp (draft).',
           options: [
             { label: '🟢 Xuất bản ngay (Published)', value: 'published' },
             { label: '🕒 Lên lịch đăng bài (Scheduled)', value: 'scheduled' },
@@ -75,13 +78,13 @@ export default config({
         }),
 
         scheduledDate: fields.date({
-          label: '📅 Ngày lên lịch đăng bài (Áp dụng khi chọn "Lên lịch đăng bài")',
-          description: 'Chọn ngày bài viết tự động hiển thị lên website theo giờ Việt Nam (UTC+7). Có thể bỏ trống nếu xuất bản ngay hoặc lưu nháp.',
+          label: 'Ngày lên lịch',
+          description: 'Áp dụng khi chọn "Lên lịch đăng bài" — ngày tự động hiển thị lên website theo giờ Việt Nam (UTC+7).',
         }),
 
         scheduledTime: fields.select({
-          label: '⏰ Khung giờ lên lịch đăng bài (Giờ Việt Nam UTC+7)',
-          description: 'Chọn khung giờ tự động air bài tương tự tính năng Lên lịch trên Facebook.',
+          label: 'Giờ lên lịch',
+          description: 'Khung giờ tự động air bài theo giờ Việt Nam (UTC+7), tương tự tính năng Lên lịch trên Facebook.',
           options: [
             { label: '06:00 — Đón nhịp tập sáng sớm', value: '06:00' },
             { label: '07:00 — Giờ sáng đầu ngày', value: '07:00' },
@@ -134,7 +137,8 @@ export default config({
         }),
 
         isFeatured: fields.checkbox({
-          label: '⭐ Ghim bài viết này lên vị trí nổi bật trang chủ',
+          label: 'Ghim trang chủ',
+          description: '⭐ Ghim bài viết này lên vị trí nổi bật Top 3 trang chủ',
           defaultValue: false,
         }),
 

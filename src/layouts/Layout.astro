@@ -4,11 +4,13 @@ import brand from '../content/settings/brand.json';
 interface Props {
   title?: string;
   description?: string;
+  noindex?: boolean;
 }
 
 const { 
   title = `${brand.brandName} | Tìm Sân Bãi & Phòng Tập Uy Tín Toàn Quốc`, 
-  description = brand.subTagline
+  description = brand.subTagline,
+  noindex = false,
 } = Astro.props;
 
 const shortParts = (brand.shortName || 'KLI SPORTS').split(' ');
@@ -27,6 +29,7 @@ const isExchange = currentPath.startsWith('/tim-kiem-chuyen-nhuong');
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{title}</title>
   <meta name="description" content={description}>
+  {noindex && <meta name="robots" content="noindex, nofollow" />}
   
   <!-- Google Fonts: Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -431,6 +434,7 @@ const isExchange = currentPath.startsWith('/tim-kiem-chuyen-nhuong');
             <li><a href="/bai-viet">Tin tức & Sự kiện</a></li>
             <li><a href="/tim-kiem-chuyen-nhuong">Ghép thẻ - Chuyển nhượng</a></li>
             <li><a href="/keystatic">Đăng Nhập Quản Trị CMS</a></li>
+            <li><a href="/quan-tri-bai-viet">Bảng Tiến Độ Bài Viết (BBT)</a></li>
           </ul>
         </div>
 
