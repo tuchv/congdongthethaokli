@@ -2,8 +2,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const postsDir = path.join(process.cwd(), 'src', 'content', 'posts');
-const siteUrl = (process.env.SITE_URL || 'https://congdongthethaokli.vercel.app').replace(/\/$/, '');
-const deployHook = (process.env.VERCEL_DEPLOY_HOOK_URL || '').trim();
 const now = Date.now();
 
 function extractField(frontmatter, key) {
@@ -13,26 +11,39 @@ function extractField(frontmatter, key) {
   return m[1].trim().replace(/^['"]|['"]$/g, '');
 }
 
+function appendGithubOutput(key, value) {
+  const outPath = process.env.GITHUB_OUTPUT;
+  if (!outPath) return;
+  fs.appendFileSync(outPath, `${key}=${String(value).replace(/\r?\n/g, ' ')}\n`, 'utf8');
+}
+
 async function main() {
   if (!fs.existsSync(postsDir)) {
     console.log('Posts directory not found:', postsDir);
+    appendGithubOutput('promoted_count', '0');
     return;
   }
 
   const files = fs.readdirSync(postsDir).filter((f) => /\.(md|mdoc|mdx)$/.test(f));
-  const dueNotLive = [];
+  const promoted = [];
+  const pending = [];
 
   for (const file of files) {
-    const raw = fs.readFileSync(path.join(postsDir, file), 'utf8');
-    const fmMatch = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+    const fullPath = path.join(postsDir, file);
+    const raw = fs.readFileSync(fullPath, 'utf8');
+    const fmMatch = raw.match(/^(---\r?\n)([\s\S]*?)(\r?\n---)/);
     if (!fmMatch) continue;
-    const fm = fmMatch[1];
 
-    const status = extractField(fm, 'status');
+    const fmOpen = fmMatch[1];
+    const fmBody = fmMatch[2];
+    const fmClose = fmMatch[3];
+    const rest = raw.slice(fmMatch[0].length);
+
+    const status = extractField(fmBody, 'status');
     if (status !== 'scheduled') continue;
 
-    const dateRaw = extractField(fm, 'scheduledDate') || extractField(fm, 'publishedDate');
-    const timeRaw = extractField(fm, 'scheduledTime') || '08:00';
+    const dateRaw = extractField(fmBody, 'scheduledDate') || extractField(fmBody, 'publishedDate');
+    const timeRaw = extractField(fmBody, 'scheduledTime') || '08:00';
     const dateMatch = dateRaw && dateRaw.match(/^(\d{4}-\d{2}-\d{2})/);
     const timeMatch = timeRaw.match(/^(\d{2}:\d{2})/);
     if (!dateMatch) continue;
@@ -40,44 +51,41 @@ async function main() {
     const isoICT = `${dateMatch[1]}T${timeMatch ? timeMatch[1] : '08:00'}:00+07:00`;
     const scheduledTs = Date.parse(isoICT);
     if (Number.isNaN(scheduledTs) || now < scheduledTs) {
-      console.log(`[PENDING] ${file} -> ${isoICT}`);
+      pending.push(`${file} (${isoICT})`);
       continue;
     }
 
-    const slug = file.replace(/\.(md|mdoc|mdx)$/, '');
-    const targetUrl = `${siteUrl}/bai-viet/${slug}`;
-    try {
-      const res = await fetch(targetUrl, { method: 'HEAD', redirect: 'follow' });
-      if (res.status === 404) {
-        console.log(`[DUE & NOT LIVE] ${slug} (${isoICT}) -> HTTP 404`);
-        dueNotLive.push({ slug, isoICT });
-      } else {
-        console.log(`[ALREADY LIVE] ${slug} (${isoICT}) -> HTTP ${res.status}`);
-      }
-    } catch (err) {
-      console.log(`[CHECK ERROR] ${slug}: ${err.message} -> marking for deploy`);
-      dueNotLive.push({ slug, isoICT });
+    // Tự động đổi status: scheduled -> status: published ngay trong frontmatter
+    const updatedFmBody = fmBody.replace(
+      /^status:\s*['"]?scheduled['"]?(\s*)$/m,
+      'status: published$1'
+    );
+
+    if (updatedFmBody === fmBody) {
+      console.warn(`[WARN] Could not rewrite status field in ${file}`);
+      continue;
     }
+
+    fs.writeFileSync(fullPath, `${fmOpen}${updatedFmBody}${fmClose}${rest}`, 'utf8');
+    const slug = file.replace(/\.(md|mdoc|mdx)$/, '');
+    promoted.push({ file, slug, isoICT });
+    console.log(`[AUTO-PUBLISHED] ${slug} (${isoICT}) -> status: published`);
   }
 
-  if (dueNotLive.length === 0) {
-    console.log('No newly due scheduled posts. Skipping Vercel rebuild (0 builds used).');
+  if (pending.length > 0) {
+    console.log(`Pending future scheduled posts (${pending.length}):`);
+    for (const p of pending) console.log(`  - ${p}`);
+  }
+
+  appendGithubOutput('promoted_count', String(promoted.length));
+  appendGithubOutput('promoted_slugs', promoted.map((p) => p.slug).join(', '));
+
+  if (promoted.length === 0) {
+    console.log('No newly due scheduled posts. 0 file changes, 0 Vercel builds triggered.');
     return;
   }
 
-  if (!deployHook) {
-    console.log('⚠️ Found due posts awaiting publish:', dueNotLive.map((p) => p.slug).join(', '));
-    console.log('Please add GitHub Repository Secret VERCEL_DEPLOY_HOOK_URL to enable automatic Vercel rebuilds.');
-    return;
-  }
-
-  console.log('🚀 Triggering Vercel Deploy Hook for:', dueNotLive.map((p) => p.slug).join(', '));
-  const hookRes = await fetch(deployHook, { method: 'POST' });
-  const body = await hookRes.text();
-  console.log('Vercel Deploy Hook response:', hookRes.status, body);
-  if (!hookRes.ok) {
-    process.exit(1);
-  }
+  console.log(`✅ Updated ${promoted.length} post(s) to status: published. Git push to main will auto-sync Keystatic & trigger Vercel build.`);
 }
 
 main().catch((err) => {

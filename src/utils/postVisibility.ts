@@ -63,19 +63,59 @@ export function isPostLive(data: SchedulablePostData, now: Date = new Date()): b
 }
 
 /**
- * Trả về ngày hiển thị & sắp xếp bài viết (ưu tiên ngày lên lịch đối với bài scheduled).
+ * Trả về mốc thời gian hiển thị & sắp xếp bài viết chính xác theo giờ Việt Nam (UTC+7).
+ * Giữ khung giờ scheduledTime ngay cả sau khi bài tự động chuyển từ scheduled -> published để sắp xếp chuẩn trong cùng ngày.
  */
 export function getEffectivePublishDate(data: SchedulablePostData): Date {
   if (data.status === 'scheduled') {
     const scheduledAt = getScheduledDateICT(data);
     if (scheduledAt) return scheduledAt;
   }
-  const datePart = normalizeDateOnly(data.publishedDate);
+  const datePart = normalizeDateOnly(data.publishedDate) || normalizeDateOnly(data.scheduledDate);
+  const timePart = data.scheduledTime ? normalizeTimeOnly(data.scheduledTime) : '00:00';
   if (datePart) {
-    const parsed = new Date(`${datePart}T00:00:00${ICT_OFFSET}`);
+    const parsed = new Date(`${datePart}T${timePart}:00${ICT_OFFSET}`);
     if (!Number.isNaN(parsed.getTime())) return parsed;
   }
   return new Date(data.publishedDate);
+}
+
+/**
+ * Phân tách danh sách bài viết đã live thành:
+ * 1. pinnedPosts: tối đa maxPinned (mặc định 3) bài được ghim (isFeatured = true), xếp theo featuredPosition tăng dần -> mới nhất.
+ * 2. recentPosts: toàn bộ các bài còn lại (bao gồm mọi bài không nằm trong Top 3 ghim), tự động xếp theo thời gian đăng giảm dần về quá khứ.
+ */
+export function partitionFeaturedAndRecentPosts<T extends { id: string; data: SchedulablePostData }>(
+  posts: T[],
+  maxPinned = 3
+): {
+  pinnedPosts: T[];
+  recentPosts: T[];
+  orderedPosts: T[];
+  overflowFeaturedPosts: T[];
+} {
+  const featuredCandidates = posts
+    .filter((p) => Boolean(p.data.isFeatured))
+    .sort((a, b) => {
+      const posDiff = Number(a.data.featuredPosition || '9') - Number(b.data.featuredPosition || '9');
+      if (posDiff !== 0) return posDiff;
+      return getEffectivePublishDate(b.data).getTime() - getEffectivePublishDate(a.data).getTime();
+    });
+
+  const pinnedPosts = featuredCandidates.slice(0, maxPinned);
+  const overflowFeaturedPosts = featuredCandidates.slice(maxPinned);
+  const pinnedIds = new Set(pinnedPosts.map((p) => p.id));
+
+  const recentPosts = posts
+    .filter((p) => !pinnedIds.has(p.id))
+    .sort((a, b) => getEffectivePublishDate(b.data).getTime() - getEffectivePublishDate(a.data).getTime());
+
+  return {
+    pinnedPosts,
+    recentPosts,
+    orderedPosts: [...pinnedPosts, ...recentPosts],
+    overflowFeaturedPosts,
+  };
 }
 
 /**

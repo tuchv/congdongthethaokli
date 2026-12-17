@@ -2,16 +2,18 @@
 import Layout from '../../layouts/Layout.astro';
 import { getCollection } from 'astro:content';
 import brand from '../../content/settings/brand.json';
-import { isPostLive, getEffectivePublishDate, formatDateVN } from '../../utils/postVisibility';
+import {
+  isPostLive,
+  getEffectivePublishDate,
+  formatDateVN,
+  partitionFeaturedAndRecentPosts,
+} from '../../utils/postVisibility';
 
-const posts = await getCollection('posts', ({ data }) => isPostLive(data));
+const rawLivePosts = await getCollection('posts', ({ data }) => isPostLive(data));
 
-// Sắp xếp ưu tiên bài ghim + mới nhất (tính theo ngày lên lịch nếu là bài scheduled)
-posts.sort((a, b) => {
-  const featDiff = (b.data.isFeatured ? 1 : 0) - (a.data.isFeatured ? 1 : 0);
-  if (featDiff !== 0) return featDiff;
-  return getEffectivePublishDate(b.data).getTime() - getEffectivePublishDate(a.data).getTime();
-});
+// Top 3 bài được ghim hiển thị đầu tiên, toàn bộ bài còn lại tự động xếp theo thời gian đăng giảm dần về quá khứ
+const { pinnedPosts, orderedPosts: posts } = partitionFeaturedAndRecentPosts(rawLivePosts, 3);
+const pinnedIds = new Set(pinnedPosts.map((p) => p.id));
 ---
 
 <Layout title={`Góc Đánh Giá & Tin Tức Thể Thao | ${brand.brandName}`} description="Chuyên mục thẩm định phòng tập, review sân bãi, cẩm nang phục hồi và tin tức mới nhất từ Cộng Đồng Thể Thao Kli.">
@@ -41,6 +43,9 @@ posts.sort((a, b) => {
                   alt={post.data.title} 
                 />
                 <span class="post-cat-badge">{post.data.category.toUpperCase()}</span>
+                {pinnedIds.has(post.id) && (
+                  <span class="post-pinned-badge">📌 Ghim nổi bật</span>
+                )}
                 {review && review.isReviewPost && (
                   <div class="post-rating-tag">
                     ★ {review.overallRating} ({review.rankBadge})
@@ -164,6 +169,19 @@ posts.sort((a, b) => {
     font-size: 11px;
     font-weight: 700;
     color: #fff;
+  }
+
+  .post-pinned-badge {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    background: rgba(245, 158, 11, 0.94);
+    color: #111827;
+    padding: 4px 10px;
+    border-radius: var(--radius-full);
+    font-size: 11px;
+    font-weight: 800;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   }
 
   .post-rating-tag {

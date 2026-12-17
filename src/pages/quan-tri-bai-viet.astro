@@ -1,5 +1,4 @@
 ---
-import Layout from '../layouts/Layout.astro';
 import { getCollection } from 'astro:content';
 import brand from '../content/settings/brand.json';
 import {
@@ -52,6 +51,22 @@ const sellerRespLabels: Record<string, string> = {
 
 const nowAtBuild = new Date();
 
+function addDaysYMD(ymd: string, days: number): string {
+  const m = ymd.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days));
+  const yyyy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(dt.getUTCDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function formatYMDtoVN(ymd: string): string {
+  const m = ymd.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return ymd;
+  return `${m[3]}/${m[2]}/${m[1]}`;
+}
+
 // 1. Dữ liệu Bài Viết & Tin Tức
 const postItems = rawPosts.map((entry) => {
   const slug = entry.id.replace(/\.(md|mdoc|mdx)$/, '');
@@ -59,23 +74,34 @@ const postItems = rawPosts.map((entry) => {
   const liveAtBuild = isPostLive(d, nowAtBuild);
   const scheduledDateObj = d.status === 'scheduled' ? getScheduledDateICT(d) : null;
   const effectiveDate = getEffectivePublishDate(d);
-  const schedDateStr = normalizeDateOnly(d.scheduledDate) || normalizeDateOnly(d.publishedDate) || '';
-  const schedTimeStr = normalizeTimeOnly(d.scheduledTime);
+
+  const pubDateRaw = normalizeDateOnly(d.publishedDate) || '';
+  const schedDateRaw = normalizeDateOnly(d.scheduledDate) || pubDateRaw;
+  const schedTimeRaw = normalizeTimeOnly(d.scheduledTime);
+  const effectiveDateRaw = d.status === 'scheduled' ? schedDateRaw : (pubDateRaw || schedDateRaw);
+  const effectiveTimeRaw = d.scheduledTime ? schedTimeRaw : '08:00';
+  const hasCoverImage = Boolean((d.coverImage || '').trim());
 
   return {
     slug,
     title: d.title,
+    summary: d.summary || '',
     author: d.author || 'Ban Biên Tập Kli',
     status: d.status || 'published',
     liveAtBuild,
     category: d.category || 'gym',
     categoryLabel: categoryLabels[d.category] || d.category,
+    hasCoverImage,
+    coverImage: (d.coverImage || '').trim(),
     isFeatured: Boolean(d.isFeatured),
     featuredPosition: d.featuredPosition || '1',
     publishedDateVN: formatDateVN(effectiveDate),
-    publishedDateRaw: normalizeDateOnly(d.publishedDate) || '',
-    scheduledDateRaw: d.status === 'scheduled' ? schedDateStr : '',
-    scheduledTimeRaw: d.status === 'scheduled' ? schedTimeStr : '',
+    publishedDateRaw: pubDateRaw,
+    effectiveDateRaw,
+    effectiveTimeRaw,
+    effectiveIsoICT: effectiveDate.toISOString(),
+    scheduledDateRaw: d.status === 'scheduled' ? schedDateRaw : '',
+    scheduledTimeRaw: d.status === 'scheduled' ? schedTimeRaw : '',
     scheduledIsoICT: scheduledDateObj ? scheduledDateObj.toISOString() : '',
     sortTs: effectiveDate.getTime(),
     keystaticUrl: `/keystatic/branch/main/collection/posts/item/${slug}`,
@@ -94,16 +120,19 @@ const locationItems = rawLocations
     return {
       slug,
       name: d.name,
+      region: d.region || '',
       regionLabel: regionLabels[d.region] || d.region,
       areaName: d.areaName || '',
+      sport: d.sport || '',
       sportLabel: categoryLabels[d.sport] || d.sport,
-      phone: (d.phone || '').trim(),
       hasPhone,
       hasImage,
       hasOverdueNote,
       rating: d.rating || '4.8',
       badge: d.badge || '',
       priceRange: d.priceRange || '',
+      address: d.address || '',
+      specialOffer: d.specialOffer || '',
       isFeatured: Boolean(d.isFeatured),
       keystaticUrl: `/keystatic/branch/main/collection/locations/item/${slug}`,
       liveUrl: '/#resultsSection',
@@ -111,12 +140,14 @@ const locationItems = rawLocations
   })
   .sort((a, b) => a.name.localeCompare(b.name, 'vi'));
 
-// 3. Dữ liệu Tin Ghép Thẻ - Chuyển Nhượng
+// 3. Dữ liệu Tóm Tắt Ghép Thẻ - Chuyển Nhượng (TUYỆT ĐỐI ẨN SĐT CÁ NHÂN)
 const exchangeItems = rawExchange
   .map((entry) => {
     const slug = entry.id.replace(/\.json$/, '');
     const d = entry.data;
-    const postedDate = new Date(d.postedDate);
+    const postedDateRaw = normalizeDateOnly(d.postedDate) || '2026-12-01';
+    const postedDate = new Date(`${postedDateRaw}T08:00:00+07:00`);
+    const cycle20EndRaw = addDaysYMD(postedDateRaw, 20);
     return {
       slug,
       title: d.title,
@@ -127,11 +158,14 @@ const exchangeItems = rawExchange
       area: d.area || '',
       priceShare: d.priceShare || '',
       durationOrRemaining: d.durationOrRemaining || '',
-      contactName: d.contactName || '',
+      contactAlias: d.contactName || 'Hội viên Kli',
       sellerResponseStatus: d.sellerResponseStatus || 'none',
       sellerResponseLabel: sellerRespLabels[d.sellerResponseStatus || 'none'] || 'Mặc định',
-      postedDateVN: formatDateVN(postedDate),
+      postedDateRaw,
+      postedDateVN: formatYMDtoVN(postedDateRaw),
       postedTs: postedDate.getTime(),
+      cycle20EndRaw,
+      cycle20EndVN: formatYMDtoVN(cycle20EndRaw),
       keystaticUrl: `/keystatic/branch/main/collection/exchangePosts/item/${slug}`,
       liveUrl: '/tim-kiem-chuyen-nhuong',
     };
@@ -147,1208 +181,2380 @@ const buildTimeLabel = nowAtBuild.toLocaleString('vi-VN', {
   year: 'numeric',
 });
 
-const dashboardPayload = {
+const safePayloadJson = JSON.stringify({
   posts: postItems,
   locations: locationItems,
   exchange: exchangeItems,
-};
+  buildTimeLabel,
+}).replace(/</g, '\\u003c');
 ---
 
-<Layout
-  title={`Bảng Theo Dõi Tiến Độ CMS (Kéo Giãn Cột) | ${brand.brandName}`}
-  description="Bảng điều phối tiến độ Bài viết, Phòng tập & Tin ghép thẻ nội bộ cho PO/PM & Ban Biên Tập Cộng Đồng Thể Thao Kli."
-  noindex={true}
->
-  <main class="ops-page">
-    <div class="container ops-container">
-      <!-- HEADER -->
-      <header class="ops-header">
-        <div class="ops-header-left">
-          <span class="ops-badge">⚡ BẢNG ĐIỀU PHỐI BAN BIÊN TẬP KLI • KÉO CỘT NHƯ EXCEL</span>
-          <h1>Theo Dõi Tiến Độ Nội Dung CMS</h1>
-          <p class="ops-sub">
-            Quản lý tập trung cả 3 mục Keystatic. <strong>Kéo vạch ngăn giữa các tiêu đề cột để giãn rộng thoải mái như Excel</strong> (nhấn đúp để trả về mặc định), tự động lưu độ rộng cột trên máy của bạn.
-            <span class="build-stamp">Cập nhật lúc {buildTimeLabel} (UTC+7)</span>
-          </p>
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kli Editorial OS — Lịch Xuất Bản &amp; Tiến Độ CMS | {brand.brandName}</title>
+  <meta name="description" content="Không gian điều phối nội dung chuẩn Notion & Lịch Xuất Bản kiểu Google Calendar dành cho Ban Biên Tập Cộng Đồng Thể Thao Kli." />
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="kli-os" id="kliOsRoot">
+    <!-- MOBILE BACKDROP -->
+    <div class="mobile-backdrop" id="mobileBackdrop"></div>
+
+    <!-- LEFT SIDEBAR (NOTION WORKSPACE STYLE) -->
+    <aside class="os-sidebar" id="osSidebar" aria-label="Điều hướng nội dung Kli">
+      <div class="ws-head">
+        <div class="ws-brand">
+          <div class="ws-logo">K</div>
+          <div class="ws-brand-text">
+            <strong>Kli Editorial OS</strong>
+            <span>Nội bộ · CMS Sync</span>
+          </div>
         </div>
-        <div class="ops-header-actions">
-          <a id="btnCreateCurrent" href="/keystatic/branch/main/collection/posts/create" class="btn-ops-primary">
-            ➕ Tạo Mới
-          </a>
-          <a id="btnOpenKeystaticList" href="/keystatic/branch/main/collection/posts" class="btn-ops-secondary">
-            📂 Mở Keystatic
+        <button type="button" class="icon-btn" id="btnCloseSidebarMobile" title="Đóng menu">✕</button>
+      </div>
+
+      <div class="ws-search-wrap">
+        <span class="ws-search-ico">🔍</span>
+        <input type="search" id="globalSearchInput" class="ws-search-input" placeholder="Tìm bài, CLB, tin ghép..." autocomplete="off" />
+        <kbd class="ws-kbd">⌘K</kbd>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-label">Lịch &amp; Điều phối</div>
+        <button type="button" class="nav-item active" data-section="calendar">
+          <span class="nav-item-left"><span class="nav-ico">📅</span><span>Lịch Xuất Bản</span></span>
+          <span class="nav-badge blue" id="sbPendingBadge">0 chờ</span>
+        </button>
+      </div>
+
+      <!-- INTERACTIVE MINI CALENDAR IN SIDEBAR -->
+      <div class="mini-cal" id="miniCalBox">
+        <div class="mini-cal-head">
+          <strong id="miniCalTitle">Tháng 12, 2026</strong>
+          <div class="mini-cal-arrows">
+            <button type="button" class="mini-arrow" id="miniPrevMonth" title="Tháng trước">‹</button>
+            <button type="button" class="mini-arrow" id="miniTodayBtn" title="Hôm nay">•</button>
+            <button type="button" class="mini-arrow" id="miniNextMonth" title="Tháng sau">›</button>
+          </div>
+        </div>
+        <div class="mini-cal-dows">
+          <span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span>
+        </div>
+        <div class="mini-cal-grid" id="miniCalGrid"></div>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-label">3 Hạng Mục Nội Dung</div>
+        <button type="button" class="nav-item" data-section="posts">
+          <span class="nav-item-left"><span class="nav-ico">📰</span><span>Bài Viết &amp; Tin Tức</span></span>
+          <span class="nav-badge" id="sbPostsCount">{postItems.length}</span>
+        </button>
+        <button type="button" class="nav-item" data-section="locations">
+          <span class="nav-item-left"><span class="nav-ico">🏋️</span><span>Phòng Tập &amp; Sân Bãi</span></span>
+          <span class="nav-badge" id="sbLocationsCount">{locationItems.length}</span>
+        </button>
+        <button type="button" class="nav-item" data-section="exchange">
+          <span class="nav-item-left"><span class="nav-ico">🤝</span><span>Ghép Thẻ - Chuyển Nhượng</span></span>
+          <span class="nav-badge" id="sbExchangeCount">{exchangeItems.length}</span>
+        </button>
+        <div class="nav-privacy-note">Chỉ hiện tóm tắt trạng thái &amp; hạn 20 ngày (ẩn hoàn toàn SĐT).</div>
+      </div>
+
+      <!-- PINNED TOP 3 MONITOR WIDGET -->
+      <button type="button" class="pin-widget" id="sidebarPinWidget">
+        <div class="pin-widget-top">
+          <span>⭐ Ghim Trang Chủ</span>
+          <strong id="sbPinRatio">0 / 3</strong>
+        </div>
+        <div class="pin-widget-desc" id="sbPinDesc">Đang kiểm tra 3 vị trí ghim nổi bật...</div>
+      </button>
+
+      <div class="ws-footer">
+        <a href="/keystatic/branch/main" class="ws-footer-btn primary">✏️ Mở Keystatic CMS</a>
+        <a href="/" class="ws-footer-btn ghost">🌐 Xem trang công khai Kli</a>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT WORKSPACE -->
+    <div class="os-main-wrap">
+      <header class="os-topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn mobile-only" id="btnOpenSidebarMobile" title="Mở thanh bên">☰</button>
+          <div class="breadcrumb">
+            <span class="bc-root">Kli Editorial OS</span>
+            <span class="bc-sep">/</span>
+            <strong id="topbarBreadcrumb">📅 Lịch Xuất Bản Nội Dung</strong>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="sync-badge" title="GitHub Actions kiểm tra mỗi 30 phút và tự chuyển status: scheduled sang published">
+            ⚡ Auto-Sync: BẬT (30p/lần)
+          </span>
+          <a id="btnCreateKeystatic" href="/keystatic/branch/main/collection/posts/create" class="btn-blue">
+            + Tạo mới trên Keystatic
           </a>
         </div>
       </header>
 
-      <!-- MAIN COLLECTION TABS -->
-      <nav class="ops-main-tabs" id="opsMainTabs" aria-label="Chọn danh mục quản trị">
-        <button type="button" class="main-tab active" data-tab="posts">
-          📰 Bài Viết &amp; Tin Tức <span class="tab-badge">{postItems.length}</span>
-        </button>
-        <button type="button" class="main-tab" data-tab="locations">
-          🏋️ Phòng Tập &amp; Sân Bãi <span class="tab-badge">{locationItems.length}</span>
-        </button>
-        <button type="button" class="main-tab" data-tab="exchange">
-          🤝 Ghép Thẻ - Chuyển Nhượng <span class="tab-badge">{exchangeItems.length}</span>
-        </button>
-      </nav>
-
-      <!-- FILTER / SEARCH / VIEW CONTROLS -->
-      <section class="ops-controls">
-        <div class="filter-pills" id="statusFilterPills"></div>
-
-        <div class="ops-toolbar-row">
-          <input
-            type="search"
-            id="opsSearchInput"
-            class="ops-search-input"
-            placeholder="🔎 Tìm nhanh theo tiêu đề tiếng Việt, slug, khu vực, cơ sở hoặc tác giả..."
-          />
-          <div class="ops-view-actions">
-            <button type="button" class="btn-tool active" id="btnModeTable" title="Hiển thị dạng bảng kéo giãn cột như Excel">
-              📊 Bảng (Kéo cột)
-            </button>
-            <button type="button" class="btn-tool" id="btnModeCards" title="Hiển thị dạng thẻ gọn cho điện thoại">
-              🗂️ Thẻ
-            </button>
-            <button type="button" class="btn-tool" id="btnResetCols" title="Khôi phục độ rộng cột mặc định">
-              ↺ Reset cột
-            </button>
+      <main class="os-body" id="osBody">
+        <!-- PAGE TITLE -->
+        <div class="page-head">
+          <div>
+            <h1 id="pageHeading">📅 Lịch Xuất Bản &amp; Tiến Độ Nội Dung</h1>
+            <p class="page-sub" id="pageSubheading">
+              Tự động nhận diện tiến độ theo giờ Việt Nam (UTC+7) · Cập nhật build: {buildTimeLabel}
+            </p>
           </div>
         </div>
-      </section>
 
-      <!-- TABLE VIEW (EXCEL-RESIZABLE) -->
-      <section class="ops-table-section" id="opsTableSection">
-        <div class="excel-hint">
-          💡 <strong>Mẹo:</strong> Đưa chuột vào vạch ngăn <code>|</code> giữa các cột tiêu đề bên dưới rồi kéo trái/phải để mở rộng cột <strong>Tiêu đề</strong> hoặc <strong>Slug</strong> như Excel. Bấm vào tên cột để sắp xếp tăng/giảm.
-        </div>
-        <div class="ops-table-scroll">
-          <table class="ops-table" id="opsResizableTable">
-            <colgroup id="opsColGroup"></colgroup>
-            <thead id="opsTableHead"></thead>
-            <tbody id="opsTableBody"></tbody>
-          </table>
-        </div>
-      </section>
+        <!-- KPI SUMMARY BAR -->
+        <section class="kpi-grid" id="kpiGrid"></section>
 
-      <!-- CARD VIEW (MOBILE / COMPACT) -->
-      <section class="ops-cards-section" id="opsCardsSection" style="display: none;">
-        <div class="ops-cards-list" id="opsCardsList"></div>
-      </section>
+        <!-- VIEW SWITCHER & CONTROLS BAR -->
+        <section class="view-bar" id="viewBar">
+          <div class="view-tabs" id="viewTabs"></div>
+          <div class="view-controls" id="viewControls"></div>
+        </section>
 
-      <div class="ops-empty" id="opsEmptyState" style="display: none;">
-        Không tìm thấy mục nào khớp với bộ lọc hiện tại.
-      </div>
+        <!-- FILTER CHIPS ROW (FOR TABLE / KANBAN / LOCATIONS / EXCHANGE) -->
+        <section class="filter-row" id="filterRow" style="display:none;"></section>
+
+        <!-- DYNAMIC STAGE: CALENDAR / TABLE / KANBAN / TOP3 -->
+        <section class="stage" id="mainStage"></section>
+
+        <!-- BOTTOM QUICK STATUS STRIP -->
+        <footer class="bottom-strip" id="bottomStrip"></footer>
+      </main>
     </div>
-  </main>
 
-  <script id="kliOpsAllData" type="application/json" set:html={JSON.stringify(dashboardPayload)}></script>
+    <!-- NOTION RIGHT SIDE PEEK DRAWER -->
+    <aside class="side-peek" id="sidePeek" aria-hidden="true">
+      <div class="peek-head">
+        <div class="peek-head-left">
+          <button type="button" class="icon-btn" id="btnClosePeek" title="Đóng ngăn xem nhanh (Esc)">»</button>
+          <span id="peekTypeLabel">Chi tiết mục</span>
+        </div>
+        <span class="peek-chip">Side Peek</span>
+      </div>
+      <div class="peek-content" id="peekContent"></div>
+      <div class="peek-actions" id="peekActions"></div>
+    </aside>
+  </div>
+
+  <script id="kliOpsAllData" type="application/json" set:html={safePayloadJson}></script>
 
   <script is:inline>
     (() => {
-      const rawEl = document.getElementById('kliOpsAllData');
-      if (!rawEl) return;
+      const dataEl = document.getElementById('kliOpsAllData');
+      if (!dataEl) return;
+      const DATA = JSON.parse(dataEl.textContent || '{}');
+      const POSTS = Array.isArray(DATA.posts) ? DATA.posts : [];
+      const LOCATIONS = Array.isArray(DATA.locations) ? DATA.locations : [];
+      const EXCHANGE = Array.isArray(DATA.exchange) ? DATA.exchange : [];
 
-      let db = { posts: [], locations: [], exchange: [] };
-      try {
-        db = JSON.parse(rawEl.textContent || '{}');
-      } catch {
-        db = { posts: [], locations: [], exchange: [] };
-      }
+      const STORAGE_COL_KEY = 'kli_editorial_os_col_widths_v1';
+      const DAY_MS = 24 * 60 * 60 * 1000;
+      const HOUR_MS = 60 * 60 * 1000;
+      const VN_TZ = 'Asia/Ho_Chi_Minh';
 
-      const mainTabs = Array.from(document.querySelectorAll('#opsMainTabs .main-tab'));
-      const filterPillsEl = document.getElementById('statusFilterPills');
-      const searchInput = document.getElementById('opsSearchInput');
-      const tableSection = document.getElementById('opsTableSection');
-      const cardsSection = document.getElementById('opsCardsSection');
-      const colGroupEl = document.getElementById('opsColGroup');
-      const theadEl = document.getElementById('opsTableHead');
-      const tbodyEl = document.getElementById('opsTableBody');
-      const cardsListEl = document.getElementById('opsCardsList');
-      const emptyEl = document.getElementById('opsEmptyState');
-      const btnModeTable = document.getElementById('btnModeTable');
-      const btnModeCards = document.getElementById('btnModeCards');
-      const btnResetCols = document.getElementById('btnResetCols');
-      const btnCreateCurrent = document.getElementById('btnCreateCurrent');
-      const btnOpenKeystaticList = document.getElementById('btnOpenKeystaticList');
-
-      let activeTab = 'posts';
-      let activeFilter = 'all';
-      let viewMode = window.innerWidth <= 768 ? 'cards' : 'table';
-      let sortState = { key: null, dir: 'asc' };
-
-      const KEYSTATIC_META = {
-        posts: {
-          create: '/keystatic/branch/main/collection/posts/create',
-          list: '/keystatic/branch/main/collection/posts',
-          createLabel: '➕ Tạo Bài Viết Mới',
-        },
-        locations: {
-          create: '/keystatic/branch/main/collection/locations/create',
-          list: '/keystatic/branch/main/collection/locations',
-          createLabel: '➕ Thêm Phòng Tập Mới',
-        },
-        exchange: {
-          create: '/keystatic/branch/main/collection/exchangePosts/create',
-          list: '/keystatic/branch/main/collection/exchangePosts',
-          createLabel: '➕ Tạo Tin Ghép Thẻ Mới',
-        },
-      };
-
-      const COLUMN_DEFS = {
-        posts: [
-          { key: 'title', label: 'Tiêu đề bài viết (Tiếng Việt)', defaultWidth: 360, minWidth: 160, sortable: true },
-          { key: 'statusLabel', label: 'Tiến độ / Trạng thái', defaultWidth: 190, minWidth: 130, sortable: true },
-          { key: 'scheduleDisplay', label: 'Lịch đăng (UTC+7)', defaultWidth: 165, minWidth: 110, sortable: true },
-          { key: 'categoryLabel', label: 'Chuyên mục', defaultWidth: 150, minWidth: 100, sortable: true },
-          { key: 'featuredLabel', label: 'Ghim Top 3', defaultWidth: 105, minWidth: 85, sortable: true },
-          { key: 'slug', label: 'Slug (Đường dẫn)', defaultWidth: 220, minWidth: 120, sortable: true },
-          { key: 'actions', label: 'Thao tác', defaultWidth: 185, minWidth: 160, sortable: false },
-        ],
-        locations: [
-          { key: 'name', label: 'Tên Phòng Tập / Sân Bãi', defaultWidth: 270, minWidth: 150, sortable: true },
-          { key: 'statusLabel', label: 'Tiến độ dữ liệu', defaultWidth: 175, minWidth: 120, sortable: true },
-          { key: 'areaDisplay', label: 'Khu vực / Tỉnh TP', defaultWidth: 175, minWidth: 110, sortable: true },
-          { key: 'sportLabel', label: 'Bộ môn', defaultWidth: 150, minWidth: 100, sortable: true },
-          { key: 'phoneDisplay', label: 'SĐT liên hệ', defaultWidth: 140, minWidth: 100, sortable: true },
-          { key: 'featuredLabel', label: 'Nổi bật', defaultWidth: 100, minWidth: 80, sortable: true },
-          { key: 'actions', label: 'Thao tác', defaultWidth: 170, minWidth: 145, sortable: false },
-        ],
-        exchange: [
-          { key: 'title', label: 'Tiêu đề tin Ghép thẻ / Chuyển nhượng', defaultWidth: 320, minWidth: 160, sortable: true },
-          { key: 'statusLabel', label: 'Trạng thái tin', defaultWidth: 145, minWidth: 110, sortable: true },
-          { key: 'needTypeLabel', label: 'Nhu cầu', defaultWidth: 165, minWidth: 110, sortable: true },
-          { key: 'venueName', label: 'Cơ sở áp dụng', defaultWidth: 195, minWidth: 120, sortable: true },
-          { key: 'sellerResponseLabel', label: 'Phản hồi bên bán', defaultWidth: 175, minWidth: 120, sortable: true },
-          { key: 'postedDateVN', label: 'Ngày đăng', defaultWidth: 115, minWidth: 90, sortable: true },
-          { key: 'actions', label: 'Thao tác', defaultWidth: 175, minWidth: 150, sortable: false },
-        ],
-      };
-
-      function getWidthStorageKey(tab) {
-        return `kli_ops_col_widths_v1_${tab}`;
-      }
-
-      function loadColWidths(tab) {
-        const defs = COLUMN_DEFS[tab];
-        let saved = {};
-        try {
-          saved = JSON.parse(localStorage.getItem(getWidthStorageKey(tab)) || '{}');
-        } catch {
-          saved = {};
-        }
-        return defs.map((c) => {
-          const w = Number(saved[c.key]);
-          return Number.isFinite(w) && w >= c.minWidth ? w : c.defaultWidth;
-        });
-      }
-
-      function saveColWidth(tab, colKey, width) {
-        try {
-          const key = getWidthStorageKey(tab);
-          const saved = JSON.parse(localStorage.getItem(key) || '{}');
-          saved[colKey] = Math.round(width);
-          localStorage.setItem(key, JSON.stringify(saved));
-        } catch {}
-      }
-
-      function resetColWidths(tab) {
-        try {
-          localStorage.removeItem(getWidthStorageKey(tab));
-        } catch {}
-      }
-
-      function escapeHtml(str) {
-        return String(str || '')
+      // --- Helpers ---
+      function esc(str) {
+        return String(str ?? '')
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
       }
 
-      function enrichPosts(nowMs) {
-        return (db.posts || []).map((post) => {
-          let bucket = 'live';
-          let badgeClass = 'st-live';
-          let statusLabel = '🟢 Đã Air';
-          let subText = `Đăng ngày ${post.publishedDateVN}`;
-          let scheduleDisplay = post.publishedDateVN;
-
-          if (post.status === 'draft') {
-            bucket = 'draft';
-            badgeClass = 'st-draft';
-            statusLabel = '🟡 Bản nháp';
-            subText = 'Chưa hiển thị công khai';
-            scheduleDisplay = 'Chưa hẹn giờ';
-          } else if (post.status === 'scheduled') {
-            const schedMs = post.scheduledIsoICT ? Date.parse(post.scheduledIsoICT) : NaN;
-            const schedTxt = post.scheduledDateRaw
-              ? `${post.scheduledDateRaw.split('-').reverse().join('/')} · ${post.scheduledTimeRaw}`
-              : post.publishedDateVN;
-            scheduleDisplay = schedTxt;
-
-            if (post.liveAtBuild) {
-              bucket = 'live';
-              badgeClass = 'st-live';
-              statusLabel = '🟢 Đã Air (Theo lịch)';
-              subText = `Đã tự động Air lúc ${schedTxt}`;
-            } else if (!Number.isNaN(schedMs) && nowMs >= schedMs) {
-              bucket = 'due';
-              badgeClass = 'st-due';
-              statusLabel = '🔔 Tới giờ Air';
-              subText = `Hẹn ${schedTxt} — chờ rebuild`;
-            } else {
-              bucket = 'scheduled';
-              badgeClass = 'st-scheduled';
-              statusLabel = '🕒 Chờ lên lịch';
-              let cd = '';
-              if (!Number.isNaN(schedMs)) {
-                const diffMin = Math.max(1, Math.round((schedMs - nowMs) / 60000));
-                const d = Math.floor(diffMin / 1440);
-                const h = Math.floor((diffMin % 1440) / 60);
-                const m = diffMin % 60;
-                cd = d > 0 ? `còn ${d} ngày ${h}g` : h > 0 ? `còn ${h}g ${m}p` : `còn ${m}p`;
-              }
-              subText = cd ? `Tự động Air (${cd})` : 'Tự động Air đúng giờ VN';
-            }
-          }
-
-          return {
-            ...post,
-            bucket,
-            badgeClass,
-            statusLabel,
-            subText,
-            scheduleDisplay,
-            featuredLabel: post.isFeatured ? `⭐ Top #${post.featuredPosition}` : '—',
-            searchBlob: `${post.title} ${post.slug} ${post.author} ${post.categoryLabel} ${scheduleDisplay} ${statusLabel}`.toLowerCase(),
-          };
+      function getNowVNParts() {
+        const now = new Date();
+        const fmt = new Intl.DateTimeFormat('en-CA', {
+          timeZone: VN_TZ,
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
         });
+        const ymd = fmt.format(now); // YYYY-MM-DD
+        const [y, m, d] = ymd.split('-').map(Number);
+        return { now, nowMs: now.getTime(), ymd, year: y, month: m, day: d };
       }
 
-      function enrichLocations() {
-        return (db.locations || []).map((loc) => {
-          let bucket = 'ready';
-          let badgeClass = 'st-live';
-          let statusLabel = '🟢 Đầy đủ thông tin';
-          if (loc.hasOverdueNote) {
-            bucket = 'review';
-            badgeClass = 'st-due';
-            statusLabel = '🔔 Cần rà soát ưu đãi';
-          } else if (!loc.hasPhone) {
-            bucket = 'nophone';
-            badgeClass = 'st-draft';
-            statusLabel = '🟡 Chưa có SĐT (Link Zalo)';
-          } else if (!loc.hasImage) {
-            bucket = 'noimg';
-            badgeClass = 'st-scheduled';
-            statusLabel = '🖼️ Đang dùng ảnh mẫu';
-          }
-
-          return {
-            ...loc,
-            bucket,
-            badgeClass,
-            statusLabel,
-            areaDisplay: `${loc.areaName} · ${loc.regionLabel}`,
-            phoneDisplay: loc.hasPhone ? loc.phone : 'Xem tại nhóm Zalo',
-            featuredLabel: loc.isFeatured ? '⭐ Nổi bật' : 'Thường',
-            searchBlob: `${loc.name} ${loc.slug} ${loc.areaName} ${loc.regionLabel} ${loc.sportLabel} ${loc.phone} ${statusLabel}`.toLowerCase(),
-          };
-        });
+      function ymdToUtcDate(ymd) {
+        const [y, m, d] = ymd.split('-').map(Number);
+        return new Date(Date.UTC(y, m - 1, d));
       }
 
-      function enrichExchange() {
-        return (db.exchange || []).map((ex) => {
-          let bucket = ex.status;
-          let badgeClass = 'st-live';
-          let statusLabel = '🟢 Đang mở';
-          if (ex.status === 'pending') {
-            badgeClass = 'st-draft';
-            statusLabel = '🟡 Đang trao đổi';
-          } else if (ex.status === 'closed') {
-            badgeClass = 'st-closed';
-            statusLabel = '⚪ Đã hoàn tất';
-          }
-
-          return {
-            ...ex,
-            bucket,
-            badgeClass,
-            statusLabel,
-            searchBlob: `${ex.title} ${ex.slug} ${ex.venueName} ${ex.area} ${ex.needTypeLabel} ${ex.contactName} ${ex.sellerResponseLabel} ${statusLabel}`.toLowerCase(),
-          };
-        });
+      function utcDateToYmd(dt) {
+        const y = dt.getUTCFullYear();
+        const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+        const d = String(dt.getUTCDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
       }
 
-      function getFilterConfig(tab, rows) {
-        if (tab === 'posts') {
-          return [
-            { id: 'all', label: '📋 Tất cả', count: rows.length, cls: '' },
-            { id: 'live', label: '🟢 Đã Air', count: rows.filter((r) => r.bucket === 'live').length, cls: 'pill-live' },
-            { id: 'scheduled', label: '🕒 Chờ lên lịch', count: rows.filter((r) => r.bucket === 'scheduled').length, cls: 'pill-scheduled' },
-            { id: 'due', label: '🔔 Tới giờ Air', count: rows.filter((r) => r.bucket === 'due').length, cls: 'pill-due' },
-            { id: 'draft', label: '🟡 Bản nháp', count: rows.filter((r) => r.bucket === 'draft').length, cls: 'pill-draft' },
-            { id: 'featured', label: '⭐ Ghim Top 3', count: rows.filter((r) => r.isFeatured).length, cls: 'pill-featured' },
-          ];
+      function addDaysToYmd(ymd, delta) {
+        const dt = ymdToUtcDate(ymd);
+        dt.setUTCDate(dt.getUTCDate() + delta);
+        return utcDateToYmd(dt);
+      }
+
+      function getMondayOfWeek(ymd) {
+        const dt = ymdToUtcDate(ymd);
+        const dow = dt.getUTCDay(); // 0=Sun..6=Sat
+        const diff = dow === 0 ? -6 : 1 - dow;
+        dt.setUTCDate(dt.getUTCDate() + diff);
+        return utcDateToYmd(dt);
+      }
+
+      function formatShortVN(ymd) {
+        const [, m, d] = ymd.split('-');
+        return `${d}/${m}`;
+      }
+
+      function formatFullVN(ymd) {
+        const [y, m, d] = ymd.split('-');
+        return `${d}/${m}/${y}`;
+      }
+
+      // Compute real-time post stage in browser (UTC+7)
+      function getPostState(post, nowMs) {
+        if (post.status === 'draft') {
+          return { key: 'draft', label: 'Bản nháp', short: 'Nháp', cls: 'gray', isLive: false };
         }
-        if (tab === 'locations') {
-          return [
-            { id: 'all', label: '📋 Tất cả', count: rows.length, cls: '' },
-            { id: 'ready', label: '🟢 Đủ SĐT & ảnh', count: rows.filter((r) => r.bucket === 'ready').length, cls: 'pill-live' },
-            { id: 'review', label: '🔔 Cần rà soát ưu đãi', count: rows.filter((r) => r.bucket === 'review').length, cls: 'pill-due' },
-            { id: 'nophone', label: '🟡 Thiếu SĐT', count: rows.filter((r) => !r.hasPhone).length, cls: 'pill-draft' },
-            { id: 'noimg', label: '🖼️ Chưa up ảnh thật', count: rows.filter((r) => !r.hasImage).length, cls: 'pill-scheduled' },
-            { id: 'featured', label: '⭐ Đang nổi bật', count: rows.filter((r) => r.isFeatured).length, cls: 'pill-featured' },
-          ];
+        const ts = Date.parse(post.effectiveIsoICT || '') || post.sortTs || 0;
+        if (post.status === 'published') {
+          return { key: 'live', label: 'Đã lên (Live)', short: 'Đã lên', cls: 'green', isLive: true };
         }
-        return [
-          { id: 'all', label: '📋 Tất cả', count: rows.length, cls: '' },
-          { id: 'open', label: '🟢 Đang mở', count: rows.filter((r) => r.status === 'open').length, cls: 'pill-live' },
-          { id: 'pending', label: '🟡 Đang trao đổi', count: rows.filter((r) => r.status === 'pending').length, cls: 'pill-draft' },
-          { id: 'closed', label: '⚪ Đã hoàn tất', count: rows.filter((r) => r.status === 'closed').length, cls: '' },
-          { id: 'responded', label: '👁️ Có phản hồi bán', count: rows.filter((r) => r.sellerResponseStatus !== 'none').length, cls: 'pill-scheduled' },
-        ];
+        if (post.status === 'scheduled') {
+          const diff = ts - nowMs;
+          if (diff <= 0) {
+            return {
+              key: 'live',
+              subKey: 'auto_sync_pending',
+              label: 'Đã lên (Auto-Sync)',
+              short: '⚡ Auto Air',
+              cls: 'green',
+              isLive: true,
+            };
+          }
+          if (diff <= 48 * HOUR_MS) {
+            const hrs = Math.max(1, Math.round(diff / HOUR_MS));
+            return {
+              key: 'upcoming',
+              label: `Gần lên (còn ~${hrs}h)`,
+              short: 'Gần lên',
+              cls: 'amber',
+              isLive: false,
+            };
+          }
+          return { key: 'future', label: 'Sẽ lên (>48h)', short: 'Sẽ lên', cls: 'blue', isLive: false };
+        }
+        return { key: 'live', label: 'Đã lên', short: 'Đã lên', cls: 'green', isLive: true };
       }
 
-      function filterRows(tab, rows) {
-        const q = (searchInput?.value || '').trim().toLowerCase();
-        return rows.filter((r) => {
-          if (activeFilter !== 'all') {
-            if (tab === 'posts') {
-              if (activeFilter === 'featured') { if (!r.isFeatured) return false; }
-              else if (r.bucket !== activeFilter) return false;
-            } else if (tab === 'locations') {
-              if (activeFilter === 'featured') { if (!r.isFeatured) return false; }
-              else if (activeFilter === 'nophone') { if (r.hasPhone) return false; }
-              else if (activeFilter === 'noimg') { if (r.hasImage) return false; }
-              else if (r.bucket !== activeFilter) return false;
-            } else {
-              if (activeFilter === 'responded') { if (r.sellerResponseStatus === 'none') return false; }
-              else if (r.status !== activeFilter) return false;
-            }
+      function getExchangeCycleInfo(item, todayYmd) {
+        const startDt = ymdToUtcDate(item.postedDateRaw || todayYmd);
+        const todayDt = ymdToUtcDate(todayYmd);
+        const elapsedDays = Math.max(0, Math.floor((todayDt - startDt) / DAY_MS));
+        const remainingDays = 20 - elapsedDays;
+        let badge = '';
+        let cls = 'green';
+        if (item.status !== 'open') {
+          badge = item.status === 'matched' ? 'Đã khớp lệnh' : 'Đã đóng';
+          cls = 'gray';
+        } else if (remainingDays <= 0) {
+          badge = `Quá 20 ngày (+${Math.abs(remainingDays)}d · Vẫn hiển thị)`;
+          cls = 'amber';
+        } else if (remainingDays <= 3) {
+          badge = `Sắp chạm 20 ngày (còn ${remainingDays}d)`;
+          cls = 'amber';
+        } else {
+          badge = `Ngày ${elapsedDays}/20 (còn ${remainingDays}d)`;
+          cls = 'blue';
+        }
+        return { elapsedDays, remainingDays, badge, cls };
+      }
+
+      function computeTop3Partition(nowMs) {
+        const livePosts = POSTS.filter((p) => getPostState(p, nowMs).isLive);
+        const featured = livePosts
+          .filter((p) => p.isFeatured)
+          .sort((a, b) => {
+            const posDiff = Number(a.featuredPosition || '9') - Number(b.featuredPosition || '9');
+            if (posDiff !== 0) return posDiff;
+            return (b.sortTs || 0) - (a.sortTs || 0);
+          });
+        const top3 = featured.slice(0, 3);
+        const overflow = featured.slice(3);
+        const top3Set = new Set(top3.map((p) => p.slug));
+        const chronological = livePosts
+          .filter((p) => !top3Set.has(p.slug))
+          .sort((a, b) => (b.sortTs || 0) - (a.sortTs || 0));
+        return { livePosts, featured, top3, overflow, chronological };
+      }
+
+      // --- State ---
+      const vnNow = getNowVNParts();
+      const state = {
+        section: 'calendar', // 'calendar' | 'posts' | 'locations' | 'exchange'
+        postView: 'calendar', // 'calendar' | 'table' | 'kanban' | 'top3'
+        calMode: 'week', // 'week' | 'month'
+        calAnchorYmd: vnNow.ymd,
+        miniYear: vnNow.year,
+        miniMonth: vnNow.month, // 1..12
+        showExchangeOnCal: true,
+        search: '',
+        filter: 'all',
+        sortCol: 'date',
+        sortDir: 'desc',
+        selectedPeek: null, // { type, id }
+        colWidths: loadColWidths(),
+      };
+
+      function loadColWidths() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_COL_KEY) || '{}');
+        } catch {
+          return {};
+        }
+      }
+
+      function saveColWidths() {
+        try {
+          localStorage.setItem(STORAGE_COL_KEY, JSON.stringify(state.colWidths));
+        } catch {}
+      }
+
+      // --- DOM Refs ---
+      const els = {
+        sidebar: document.getElementById('osSidebar'),
+        backdrop: document.getElementById('mobileBackdrop'),
+        searchInput: document.getElementById('globalSearchInput'),
+        sbPendingBadge: document.getElementById('sbPendingBadge'),
+        sbPinRatio: document.getElementById('sbPinRatio'),
+        sbPinDesc: document.getElementById('sbPinDesc'),
+        sidebarPinWidget: document.getElementById('sidebarPinWidget'),
+        miniCalTitle: document.getElementById('miniCalTitle'),
+        miniCalGrid: document.getElementById('miniCalGrid'),
+        topbarBreadcrumb: document.getElementById('topbarBreadcrumb'),
+        btnCreateKeystatic: document.getElementById('btnCreateKeystatic'),
+        pageHeading: document.getElementById('pageHeading'),
+        pageSubheading: document.getElementById('pageSubheading'),
+        kpiGrid: document.getElementById('kpiGrid'),
+        viewBar: document.getElementById('viewBar'),
+        viewTabs: document.getElementById('viewTabs'),
+        viewControls: document.getElementById('viewControls'),
+        filterRow: document.getElementById('filterRow'),
+        mainStage: document.getElementById('mainStage'),
+        bottomStrip: document.getElementById('bottomStrip'),
+        sidePeek: document.getElementById('sidePeek'),
+        peekTypeLabel: document.getElementById('peekTypeLabel'),
+        peekContent: document.getElementById('peekContent'),
+        peekActions: document.getElementById('peekActions'),
+      };
+
+      // --- Table Column Definitions ---
+      const TABLE_DEFS = {
+        posts: [
+          { key: 'title', label: 'Tiêu đề bài viết', width: 320, sortable: true },
+          { key: 'state', label: 'Tiến độ (Auto)', width: 150, sortable: true },
+          { key: 'date', label: 'Ngày & Giờ đăng', width: 145, sortable: true },
+          { key: 'category', label: 'Chuyên mục', width: 145, sortable: true },
+          { key: 'cover', label: 'Ảnh bìa', width: 105, sortable: true },
+          { key: 'featured', label: 'Ghim trang chủ', width: 125, sortable: true },
+          { key: 'actions', label: 'Thao tác', width: 130, sortable: false },
+        ],
+        locations: [
+          { key: 'name', label: 'Tên phòng tập / sân bãi', width: 280, sortable: true },
+          { key: 'region', label: 'Khu vực', width: 165, sortable: true },
+          { key: 'sport', label: 'Bộ môn', width: 150, sortable: true },
+          { key: 'phone', label: 'Trạng thái SĐT', width: 125, sortable: true },
+          { key: 'rating', label: 'Đánh giá', width: 95, sortable: true },
+          { key: 'featured', label: 'Nổi bật', width: 100, sortable: true },
+          { key: 'actions', label: 'Thao tác', width: 125, sortable: false },
+        ],
+        exchange: [
+          { key: 'title', label: 'Tin ghép thẻ / chuyển nhượng', width: 290, sortable: true },
+          { key: 'status', label: 'Trạng thái tin', width: 120, sortable: true },
+          { key: 'needType', label: 'Phân loại', width: 150, sortable: true },
+          { key: 'venue', label: 'Cơ sở & Khu vực', width: 195, sortable: true },
+          { key: 'cycle', label: 'Chu kỳ 20 ngày', width: 175, sortable: true },
+          { key: 'sellerResp', label: 'Phản hồi bên bán', width: 160, sortable: true },
+          { key: 'actions', label: 'Thao tác', width: 120, sortable: false },
+        ],
+      };
+
+      function getColWidth(tableKey, col) {
+        return (state.colWidths[tableKey] && state.colWidths[tableKey][col.key]) || col.width;
+      }
+
+      // --- Sidebar & Mini Calendar Render ---
+      function renderSidebarSummary() {
+        const { nowMs } = getNowVNParts();
+        let pendingCount = 0;
+        POSTS.forEach((p) => {
+          const st = getPostState(p, nowMs);
+          if (st.key === 'upcoming' || st.key === 'future') pendingCount++;
+        });
+        els.sbPendingBadge.textContent = `${pendingCount} chờ`;
+
+        const { featured, top3, overflow } = computeTop3Partition(nowMs);
+        els.sbPinRatio.textContent = `${top3.length} / 3`;
+        if (overflow.length > 0) {
+          els.sidebarPinWidget.classList.add('is-warn');
+          els.sbPinDesc.innerHTML = `⚠️ Có <strong>${featured.length} bài</strong> bật Ghim — <strong>${overflow.length} bài</strong> đang bị đẩy khỏi Top 3.`;
+        } else {
+          els.sidebarPinWidget.classList.remove('is-warn');
+          els.sbPinDesc.innerHTML = `✅ Đúng chuẩn <strong>${top3.length}/3 bài</strong> ghim. Các bài còn lại tự xếp mới nhất ➔ cũ nhất.`;
+        }
+
+        document.querySelectorAll('.nav-item[data-section]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.section === state.section);
+        });
+      }
+
+      function renderMiniCalendar() {
+        const { nowMs, ymd: todayYmd } = getNowVNParts();
+        const y = state.miniYear;
+        const m = state.miniMonth;
+        els.miniCalTitle.textContent = `Tháng ${m}, ${y}`;
+
+        // Map posts by date
+        const dotByDate = {};
+        POSTS.forEach((p) => {
+          if (!p.effectiveDateRaw || p.status === 'draft') return;
+          const st = getPostState(p, nowMs);
+          const priority = st.key === 'upcoming' ? 3 : st.key === 'future' ? 2 : 1;
+          if (!dotByDate[p.effectiveDateRaw] || priority > dotByDate[p.effectiveDateRaw].priority) {
+            dotByDate[p.effectiveDateRaw] = { cls: st.cls, priority };
           }
-          if (q && !r.searchBlob.includes(q)) return false;
+        });
+
+        const firstDayUtc = new Date(Date.UTC(y, m - 1, 1));
+        const startDow = firstDayUtc.getUTCDay(); // 0=Sun..6=Sat
+        const offset = startDow === 0 ? 6 : startDow - 1; // Monday=0
+        const gridStart = new Date(Date.UTC(y, m - 1, 1 - offset));
+
+        const activeMon = getMondayOfWeek(state.calAnchorYmd);
+        const activeSun = addDaysToYmd(activeMon, 6);
+
+        let html = '';
+        for (let i = 0; i < 42; i++) {
+          const cur = new Date(gridStart.getTime() + i * DAY_MS);
+          const curYmd = utcDateToYmd(cur);
+          const inMonth = cur.getUTCMonth() === m - 1;
+          const isToday = curYmd === todayYmd;
+          const inActiveWeek = curYmd >= activeMon && curYmd <= activeSun;
+          const dot = dotByDate[curYmd];
+          const cls = [
+            'mini-day',
+            !inMonth ? 'is-muted' : '',
+            inActiveWeek ? 'is-week' : '',
+            isToday ? 'is-today' : '',
+          ]
+            .filter(Boolean)
+            .join(' ');
+          html += `<button type="button" class="${cls}" data-mini-ymd="${curYmd}">
+            <span>${cur.getUTCDate()}</span>
+            ${dot ? `<i class="mini-dot dot-${dot.cls}"></i>` : '<i class="mini-dot-empty"></i>'}
+          </button>`;
+        }
+        els.miniCalGrid.innerHTML = html;
+      }
+
+      // --- KPI Cards ---
+      function renderKPIs() {
+        const { nowMs, ymd: todayYmd } = getNowVNParts();
+        if (state.section === 'calendar' || state.section === 'posts') {
+          let live = 0;
+          let autoPending = 0;
+          let upcoming = 0;
+          let upcomingNoImg = 0;
+          let future = 0;
+          let noImgAll = 0;
+          POSTS.forEach((p) => {
+            const st = getPostState(p, nowMs);
+            if (!p.hasCoverImage) noImgAll++;
+            if (st.key === 'live') {
+              live++;
+              if (st.subKey === 'auto_sync_pending') autoPending++;
+            } else if (st.key === 'upcoming') {
+              upcoming++;
+              if (!p.hasCoverImage) upcomingNoImg++;
+            } else if (st.key === 'future') {
+              future++;
+            }
+          });
+          const { top3, overflow } = computeTop3Partition(nowMs);
+          els.kpiGrid.innerHTML = `
+            <button type="button" class="kpi-card ${state.filter === 'live' ? 'is-active' : ''}" data-kpi-filter="live">
+              <div class="kpi-top"><span>Đã lên (Live trên Web)</span><span class="dot dot-green"></span></div>
+              <div class="kpi-val">${live} <span>bài${autoPending > 0 ? ` (${autoPending} chờ sync)` : ''}</span></div>
+            </button>
+            <button type="button" class="kpi-card ${state.filter === 'upcoming' ? 'is-active' : ''}" data-kpi-filter="upcoming">
+              <div class="kpi-top"><span>Gần lên (Trong 48h tới)</span><span class="dot dot-amber"></span></div>
+              <div class="kpi-val">${upcoming} <span>bài${upcomingNoImg > 0 ? ` · 📷 ${upcomingNoImg} thiếu ảnh` : ''}</span></div>
+            </button>
+            <button type="button" class="kpi-card ${state.filter === 'future' ? 'is-active' : ''}" data-kpi-filter="future">
+              <div class="kpi-top"><span>Sẽ lên (&gt; 48h tới)</span><span class="dot dot-blue"></span></div>
+              <div class="kpi-val">${future} <span>bài${noImgAll > 0 ? ` · ${noImgAll} bài chưa có ảnh` : ''}</span></div>
+            </button>
+            <button type="button" class="kpi-card ${overflow.length > 0 ? 'is-warn' : ''}" data-kpi-top3="1">
+              <div class="kpi-top"><span>Ghim Trang Chủ (Top 3)</span><span class="dot dot-gold"></span></div>
+              <div class="kpi-val">${top3.length}/3 <span class="${overflow.length > 0 ? 'txt-warn' : ''}">${overflow.length > 0 ? `⚠️ Dư ${overflow.length} bài` : '✅ Đúng Top 3'}</span></div>
+            </button>
+          `;
+        } else if (state.section === 'locations') {
+          const featured = LOCATIONS.filter((l) => l.isFeatured).length;
+          const noPhone = LOCATIONS.filter((l) => !l.hasPhone).length;
+          const overdue = LOCATIONS.filter((l) => l.hasOverdueNote).length;
+          els.kpiGrid.innerHTML = `
+            <button type="button" class="kpi-card ${state.filter === 'all' ? 'is-active' : ''}" data-kpi-filter="all">
+              <div class="kpi-top"><span>Tổng CLB / Studio / Sân</span><span class="dot dot-green"></span></div>
+              <div class="kpi-val">${LOCATIONS.length} <span>địa điểm</span></div>
+            </button>
+            <button type="button" class="kpi-card ${state.filter === 'featured' ? 'is-active' : ''}" data-kpi-filter="featured">
+              <div class="kpi-top"><span>Đang Ghim Nổi Bật</span><span class="dot dot-gold"></span></div>
+              <div class="kpi-val">${featured} <span>cơ sở</span></div>
+            </button>
+            <button type="button" class="kpi-card ${state.filter === 'no_phone' ? 'is-active' : ''}" data-kpi-filter="no_phone">
+              <div class="kpi-top"><span>Chưa có SĐT liên hệ</span><span class="dot dot-amber"></span></div>
+              <div class="kpi-val">${noPhone} <span>cơ sở</span></div>
+            </button>
+            <button type="button" class="kpi-card ${state.filter === 'overdue' ? 'is-active' : ''}" data-kpi-filter="overdue">
+              <div class="kpi-top"><span>Ưu đãi cần rà soát hạn</span><span class="dot dot-blue"></span></div>
+              <div class="kpi-val">${overdue} <span>cơ sở</span></div>
+            </button>
+          `;
+        } else {
+          const openItems = EXCHANGE.filter((e) => e.status === 'open');
+          const near20 = openItems.filter((e) => getExchangeCycleInfo(e, todayYmd).remainingDays <= 3).length;
+          const waiting = openItems.filter((e) => e.sellerResponseStatus !== 'none').length;
+          const closed = EXCHANGE.length - openItems.length;
+          els.kpiGrid.innerHTML = `
+            <button type="button" class="kpi-card ${state.filter === 'open' ? 'is-active' : ''}" data-kpi-filter="open">
+              <div class="kpi-top"><span>Tin đang mở công khai</span><span class="dot dot-green"></span></div>
+              <div class="kpi-val">${openItems.length} <span>tin</span></div>
+            </button>
+            <button type="button" class="kpi-card ${state.filter === 'near20' ? 'is-active' : ''}" data-kpi-filter="near20">
+              <div class="kpi-top"><span>Sắp / Đã chạm mốc 20 ngày</span><span class="dot dot-amber"></span></div>
+              <div class="kpi-val">${near20} <span>tin cần nhắc</span></div>
+            </button>
+            <button type="button" class="kpi-card ${state.filter === 'waiting' ? 'is-active' : ''}" data-kpi-filter="waiting">
+              <div class="kpi-top"><span>Đã có tương tác / Chờ phản hồi</span><span class="dot dot-blue"></span></div>
+              <div class="kpi-val">${waiting} <span>tin</span></div>
+            </button>
+            <button type="button" class="kpi-card ${state.filter === 'closed' ? 'is-active' : ''}" data-kpi-filter="closed">
+              <div class="kpi-top"><span>Đã khớp / Đóng lệnh</span><span class="dot dot-gold"></span></div>
+              <div class="kpi-val">${closed} <span>tin</span></div>
+            </button>
+          `;
+        }
+      }
+
+      // --- View Bar & Filter Chips ---
+      function renderHeaderAndViewBar() {
+        if (state.section === 'calendar' || state.section === 'posts') {
+          const isCalSection = state.section === 'calendar';
+          els.topbarBreadcrumb.textContent = isCalSection ? '📅 Lịch Xuất Bản Nội Dung' : '📰 Bài Viết & Tin Tức';
+          els.pageHeading.textContent = isCalSection
+            ? '📅 Lịch Xuất Bản & Tiến Độ Nội Dung'
+            : '📰 Quản Lý Bài Viết & Tin Tức';
+          els.pageSubheading.textContent =
+            'Tự động cập nhật tiến độ theo giờ Việt Nam (UTC+7) · Kéo giãn cột kiểu Excel hoặc xem Lịch kiểu Google Calendar.';
+          els.btnCreateKeystatic.href = '/keystatic/branch/main/collection/posts/create';
+          els.btnCreateKeystatic.textContent = '+ Lên lịch / Viết bài mới';
+
+          els.viewTabs.innerHTML = `
+            <button type="button" class="vtab ${state.postView === 'calendar' ? 'active' : ''}" data-pview="calendar">📅 Lịch</button>
+            <button type="button" class="vtab ${state.postView === 'table' ? 'active' : ''}" data-pview="table">📊 Bảng Excel</button>
+            <button type="button" class="vtab ${state.postView === 'kanban' ? 'active' : ''}" data-pview="kanban">🗂️ Kanban</button>
+            <button type="button" class="vtab ${state.postView === 'top3' ? 'active' : ''}" data-pview="top3">⭐ Top 3 Ghim</button>
+          `;
+
+          if (state.postView === 'calendar') {
+            const mon = getMondayOfWeek(state.calAnchorYmd);
+            const sun = addDaysToYmd(mon, 6);
+            const [ay, am] = state.calAnchorYmd.split('-').map(Number);
+            const rangeLabel =
+              state.calMode === 'week'
+                ? `Tuần ${formatShortVN(mon)} – ${formatFullVN(sun)}`
+                : `Tháng ${am}/${ay}`;
+            els.viewControls.innerHTML = `
+              <div class="cal-nav-group">
+                <button type="button" class="ctrl-btn" id="btnCalPrev" title="Kỳ trước">‹</button>
+                <button type="button" class="ctrl-btn" id="btnCalToday">Hôm nay</button>
+                <button type="button" class="ctrl-btn" id="btnCalNext" title="Kỳ sau">›</button>
+                <span class="cal-range-label">${esc(rangeLabel)}</span>
+              </div>
+              <div class="seg-group">
+                <button type="button" class="seg-btn ${state.calMode === 'week' ? 'active' : ''}" data-calmode="week">Tuần</button>
+                <button type="button" class="seg-btn ${state.calMode === 'month' ? 'active' : ''}" data-calmode="month">Tháng</button>
+              </div>
+              <button type="button" class="ctrl-btn ${state.showExchangeOnCal ? 'is-on' : ''}" id="btnToggleExCal" title="Hiện mốc nhắc 20 ngày tin ghép thẻ">
+                🤝 Hạn 20d: ${state.showExchangeOnCal ? 'BẬT' : 'TẮT'}
+              </button>
+            `;
+            els.filterRow.style.display = 'none';
+          } else if (state.postView === 'table') {
+            els.viewControls.innerHTML = `
+              <button type="button" class="ctrl-btn" id="btnResetCols">↺ Reset độ rộng cột</button>
+            `;
+            renderPostFilterPills();
+          } else if (state.postView === 'kanban') {
+            els.viewControls.innerHTML = `<span class="hint-inline">Nhấp vào thẻ bài bất kỳ để mở Side Peek chỉnh sửa nhanh</span>`;
+            els.filterRow.style.display = 'none';
+          } else {
+            els.viewControls.innerHTML = `<span class="hint-inline">Top 3 Ghim đứng đầu · Toàn bộ bài còn lại tự xếp mới nhất ➔ quá khứ</span>`;
+            els.filterRow.style.display = 'none';
+          }
+        } else if (state.section === 'locations') {
+          els.topbarBreadcrumb.textContent = '🏋️ Phòng Tập & Sân Bãi';
+          els.pageHeading.textContent = '🏋️ Danh Bạ Phòng Tập & Sân Bãi';
+          els.pageSubheading.textContent = 'Rà soát nhanh 15 cơ sở CLB/Studio, trạng thái SĐT, ảnh đại diện và ưu đãi cần cập nhật.';
+          els.btnCreateKeystatic.href = '/keystatic/branch/main/collection/locations/create';
+          els.btnCreateKeystatic.textContent = '+ Thêm phòng tập mới';
+          els.viewTabs.innerHTML = `<button type="button" class="vtab active">📊 Bảng Excel (Kéo giãn cột)</button>`;
+          els.viewControls.innerHTML = `<button type="button" class="ctrl-btn" id="btnResetCols">↺ Reset độ rộng cột</button>`;
+          renderSimpleFilterPills([
+            { id: 'all', label: `Tất cả (${LOCATIONS.length})` },
+            { id: 'featured', label: '⭐ Ghim nổi bật' },
+            { id: 'no_phone', label: '📞 Thiếu SĐT' },
+            { id: 'overdue', label: '⚠️ Ưu đãi cần rà soát' },
+          ]);
+        } else {
+          els.topbarBreadcrumb.textContent = '🤝 Ghép Thẻ - Chuyển Nhượng (Tóm tắt)';
+          els.pageHeading.textContent = '🤝 Theo Dõi Tin Ghép Thẻ - Chuyển Nhượng';
+          els.pageSubheading.textContent = 'Chỉ hiển thị trạng thái vận hành & chu kỳ 20 ngày (ẩn tuyệt đối SĐT cá nhân — CSKH xem chi tiết tại Google Sheet).';
+          els.btnCreateKeystatic.href = '/keystatic/branch/main/collection/exchangePosts/create';
+          els.btnCreateKeystatic.textContent = '+ Tạo tin ghép thẻ mới';
+          els.viewTabs.innerHTML = `<button type="button" class="vtab active">📊 Bảng Tóm Tắt (Kéo giãn cột)</button>`;
+          els.viewControls.innerHTML = `<button type="button" class="ctrl-btn" id="btnResetCols">↺ Reset độ rộng cột</button>`;
+          renderSimpleFilterPills([
+            { id: 'all', label: `Tất cả (${EXCHANGE.length})` },
+            { id: 'open', label: '🟢 Đang mở' },
+            { id: 'near20', label: '⏳ Sắp / Quá hạn 20 ngày' },
+            { id: 'waiting', label: '👁️ Đã xem / Chờ phản hồi' },
+            { id: 'closed', label: '✅ Đã đóng / Khớp' },
+          ]);
+        }
+      }
+
+      function renderPostFilterPills() {
+        renderSimpleFilterPills([
+          { id: 'all', label: `Tất cả (${POSTS.length})` },
+          { id: 'live', label: '🟢 Đã lên' },
+          { id: 'upcoming', label: '🟠 Gần lên (≤48h)' },
+          { id: 'future', label: '🔵 Sẽ lên (>48h)' },
+          { id: 'missing_img', label: '📷 Thiếu ảnh bìa' },
+          { id: 'featured', label: '⭐ Đang ghim' },
+          { id: 'draft', label: '⚪ Bản nháp' },
+        ]);
+      }
+
+      function renderSimpleFilterPills(pills) {
+        els.filterRow.style.display = 'flex';
+        els.filterRow.innerHTML = pills
+          .map(
+            (p) =>
+              `<button type="button" class="fpill ${state.filter === p.id ? 'active' : ''}" data-filter="${p.id}">${esc(p.label)}</button>`
+          )
+          .join('');
+      }
+
+      // --- Filtering ---
+      function getFilteredPosts() {
+        const { nowMs } = getNowVNParts();
+        const q = state.search.trim().toLowerCase();
+        return POSTS.filter((p) => {
+          const st = getPostState(p, nowMs);
+          if (state.filter === 'live' && !st.isLive) return false;
+          if (state.filter === 'upcoming' && st.key !== 'upcoming') return false;
+          if (state.filter === 'future' && st.key !== 'future') return false;
+          if (state.filter === 'draft' && st.key !== 'draft') return false;
+          if (state.filter === 'missing_img' && p.hasCoverImage) return false;
+          if (state.filter === 'featured' && !p.isFeatured) return false;
+          if (q) {
+            const hay = `${p.title} ${p.slug} ${p.author} ${p.categoryLabel}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
           return true;
         });
       }
 
-      function sortRows(tab, rows) {
-        const copy = [...rows];
-        if (!sortState.key) {
-          if (tab === 'posts') {
-            const ord = { due: 0, scheduled: 1, draft: 2, live: 3 };
-            return copy.sort((a, b) => {
-              const d = (ord[a.bucket] ?? 9) - (ord[b.bucket] ?? 9);
-              if (d !== 0) return d;
-              return a.bucket === 'scheduled' ? a.sortTs - b.sortTs : b.sortTs - a.sortTs;
-            });
+      function getFilteredLocations() {
+        const q = state.search.trim().toLowerCase();
+        return LOCATIONS.filter((l) => {
+          if (state.filter === 'featured' && !l.isFeatured) return false;
+          if (state.filter === 'no_phone' && l.hasPhone) return false;
+          if (state.filter === 'overdue' && !l.hasOverdueNote) return false;
+          if (q) {
+            const hay = `${l.name} ${l.areaName} ${l.regionLabel} ${l.sportLabel} ${l.slug}`.toLowerCase();
+            if (!hay.includes(q)) return false;
           }
-          return copy;
+          return true;
+        });
+      }
+
+      function getFilteredExchange() {
+        const { ymd: todayYmd } = getNowVNParts();
+        const q = state.search.trim().toLowerCase();
+        return EXCHANGE.filter((e) => {
+          const cyc = getExchangeCycleInfo(e, todayYmd);
+          if (state.filter === 'open' && e.status !== 'open') return false;
+          if (state.filter === 'near20' && !(e.status === 'open' && cyc.remainingDays <= 3)) return false;
+          if (state.filter === 'waiting' && !(e.status === 'open' && e.sellerResponseStatus !== 'none')) return false;
+          if (state.filter === 'closed' && e.status === 'open') return false;
+          if (q) {
+            const hay = `${e.title} ${e.venueName} ${e.area} ${e.needTypeLabel} ${e.contactAlias}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      // --- STAGE 1: GOOGLE CALENDAR VIEW (WEEK & MONTH) ---
+      function renderCalendarView() {
+        const { nowMs, ymd: todayYmd } = getNowVNParts();
+        const q = state.search.trim().toLowerCase();
+
+        // Group posts by effectiveDateRaw
+        const postsByDate = {};
+        POSTS.forEach((p) => {
+          if (p.status === 'draft' || !p.effectiveDateRaw) return;
+          if (q && !`${p.title} ${p.slug} ${p.categoryLabel}`.toLowerCase().includes(q)) return;
+          if (!postsByDate[p.effectiveDateRaw]) postsByDate[p.effectiveDateRaw] = [];
+          postsByDate[p.effectiveDateRaw].push(p);
+        });
+        Object.values(postsByDate).forEach((arr) =>
+          arr.sort((a, b) => (a.effectiveTimeRaw || '').localeCompare(b.effectiveTimeRaw || ''))
+        );
+
+        // Group exchange 20-day cycle reminders by cycle20EndRaw
+        const exByDate = {};
+        if (state.showExchangeOnCal) {
+          EXCHANGE.forEach((e) => {
+            if (e.status !== 'open' || !e.cycle20EndRaw) return;
+            if (!exByDate[e.cycle20EndRaw]) exByDate[e.cycle20EndRaw] = [];
+            exByDate[e.cycle20EndRaw].push(e);
+          });
         }
-        const { key, dir } = sortState;
-        const mult = dir === 'asc' ? 1 : -1;
-        return copy.sort((a, b) => {
-          const av = String(a[key] ?? '');
-          const bv = String(b[key] ?? '');
-          return av.localeCompare(bv, 'vi') * mult;
-        });
-      }
 
-      function attachResizeHandlers(tab, defs, colEls) {
-        const handles = theadEl.querySelectorAll('.col-resizer');
-        handles.forEach((handle) => {
-          const idx = Number(handle.dataset.colIndex);
-          const colDef = defs[idx];
-          const colEl = colEls[idx];
-          if (!colDef || !colEl) return;
+        if (state.calMode === 'week') {
+          const mon = getMondayOfWeek(state.calAnchorYmd);
+          const dowNames = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ Nhật'];
+          let colsHtml = '';
+          for (let i = 0; i < 7; i++) {
+            const curYmd = addDaysToYmd(mon, i);
+            const dayNum = Number(curYmd.split('-')[2]);
+            const isToday = curYmd === todayYmd;
+            const dayPosts = postsByDate[curYmd] || [];
+            const dayEx = exByDate[curYmd] || [];
 
-          handle.addEventListener('mousedown', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            const startX = e.clientX;
-            const startW = colEl.getBoundingClientRect().width || parseFloat(colEl.style.width) || colDef.defaultWidth;
-            handle.classList.add('resizing');
-            document.body.classList.add('is-col-resizing');
+            let liveC = 0, upC = 0, futC = 0;
+            dayPosts.forEach((p) => {
+              const st = getPostState(p, nowMs);
+              if (st.key === 'live') liveC++;
+              else if (st.key === 'upcoming') upC++;
+              else if (st.key === 'future') futC++;
+            });
 
-            const onMove = (moveEv) => {
-              const nextW = Math.max(colDef.minWidth, startW + (moveEv.clientX - startX));
-              colEl.style.width = `${nextW}px`;
-            };
+            const summaryParts = [];
+            if (liveC) summaryParts.push(`${liveC} đã lên`);
+            if (upC) summaryParts.push(`${upC} gần lên`);
+            if (futC) summaryParts.push(`${futC} sẽ lên`);
+            const countLabel = summaryParts.length ? summaryParts.join(' · ') : 'Trống lịch';
 
-            const onUp = () => {
-              handle.classList.remove('resizing');
-              document.body.classList.remove('is-col-resizing');
-              const finalW = parseFloat(colEl.style.width) || colDef.defaultWidth;
-              saveColWidth(tab, colDef.key, finalW);
-              window.removeEventListener('mousemove', onMove);
-              window.removeEventListener('mouseup', onUp);
-            };
+            let eventsHtml = '';
+            dayPosts.forEach((p) => {
+              const st = getPostState(p, nowMs);
+              const isSelected = state.selectedPeek && state.selectedPeek.type === 'post' && state.selectedPeek.id === p.slug;
+              const catShort = (p.categoryLabel || '').replace(/^[^\s]+\s/, '').split('&')[0].trim();
+              eventsHtml += `
+                <button type="button" class="ev-card ev-${st.cls} ${isSelected ? 'is-selected' : ''}" data-peek-type="post" data-peek-id="${esc(p.slug)}">
+                  <div class="ev-meta">
+                    <span class="ev-time">${esc(p.effectiveTimeRaw)}</span>
+                    <span class="ev-badge b-${st.cls}">${esc(st.short)}</span>
+                  </div>
+                  <div class="ev-title">${esc(p.title)}</div>
+                  <div class="ev-foot">
+                    <span class="ev-cat">${esc(catShort)}</span>
+                    ${p.hasCoverImage ? '<span class="has-img">✅ Ảnh</span>' : '<span class="miss-img">📷 Cần ảnh</span>'}
+                  </div>
+                </button>
+              `;
+            });
 
-            window.addEventListener('mousemove', onMove);
-            window.addEventListener('mouseup', onUp);
-          });
+            dayEx.forEach((ex) => {
+              eventsHtml += `
+                <button type="button" class="ev-card ev-ex" data-peek-type="exchange" data-peek-id="${esc(ex.slug)}">
+                  <div class="ev-meta">
+                    <span class="ev-time">Hạn 20d</span>
+                    <span class="ev-badge b-purple">🤝 Ghép thẻ</span>
+                  </div>
+                  <div class="ev-title">${esc(ex.title)}</div>
+                  <div class="ev-foot"><span>${esc(ex.venueName)}</span></div>
+                </button>
+              `;
+            });
 
-          // Double-click vạch ngăn cột để trả về độ rộng mặc định như Excel
-          handle.addEventListener('dblclick', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            colEl.style.width = `${colDef.defaultWidth}px`;
-            saveColWidth(tab, colDef.key, colDef.defaultWidth);
-          });
-        });
-      }
-
-      function renderTable(tab, rows) {
-        const defs = COLUMN_DEFS[tab];
-        const widths = loadColWidths(tab);
-
-        colGroupEl.innerHTML = defs
-          .map((c, i) => `<col data-col-key="${c.key}" style="width: ${widths[i]}px;" />`)
-          .join('');
-        const colEls = Array.from(colGroupEl.querySelectorAll('col'));
-
-        theadEl.innerHTML = `
-          <tr>
-            ${defs
-              .map((c, i) => {
-                const isSorted = sortState.key === c.key;
-                const arrow = isSorted ? (sortState.dir === 'asc' ? ' ↑' : ' ↓') : '';
-                const sortAttr = c.sortable ? `data-sort-key="${c.key}" class="th-sortable"` : '';
-                return `
-                  <th ${sortAttr}>
-                    <div class="th-inner">
-                      <span class="th-label">${escapeHtml(c.label)}${arrow}</span>
-                    </div>
-                    <span class="col-resizer" data-col-index="${i}" title="Kéo để giãn cột (Nhấn đúp để reset)"></span>
-                  </th>
-                `;
-              })
-              .join('')}
-          </tr>
-        `;
-
-        // Sort handlers
-        theadEl.querySelectorAll('th[data-sort-key]').forEach((th) => {
-          th.addEventListener('click', (e) => {
-            if (e.target.closest('.col-resizer')) return;
-            const k = th.dataset.sortKey;
-            if (sortState.key === k) {
-              sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
-            } else {
-              sortState = { key: k, dir: 'asc' };
+            if (!eventsHtml) {
+              eventsHtml = `<div class="cal-empty-slot">Không có lịch bài</div>`;
             }
-            renderAll();
+
+            colsHtml += `
+              <div class="cal-col ${isToday ? 'is-today' : ''}">
+                <div class="cal-col-head">
+                  <div class="cal-dow">${isToday ? `Hôm nay · ${dowNames[i]}` : dowNames[i]}</div>
+                  <div class="cal-day-num">${dayNum}</div>
+                  <div class="cal-day-count ${upC ? 'c-amber' : futC ? 'c-blue' : ''}">${esc(countLabel)}</div>
+                </div>
+                <div class="cal-events">${eventsHtml}</div>
+              </div>
+            `;
+          }
+          els.mainStage.innerHTML = `<div class="cal-week-grid">${colsHtml}</div>`;
+        } else {
+          // MONTH VIEW (Google Calendar style)
+          const [ay, am] = state.calAnchorYmd.split('-').map(Number);
+          const firstDay = new Date(Date.UTC(ay, am - 1, 1));
+          const dow = firstDay.getUTCDay();
+          const offset = dow === 0 ? 6 : dow - 1;
+          const start = new Date(Date.UTC(ay, am - 1, 1 - offset));
+
+          const dows = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ Nhật'];
+          let headHtml = dows.map((d) => `<div class="mcal-dow">${d}</div>`).join('');
+          let cellsHtml = '';
+
+          for (let i = 0; i < 42; i++) {
+            const cur = new Date(start.getTime() + i * DAY_MS);
+            const curYmd = utcDateToYmd(cur);
+            const inMonth = cur.getUTCMonth() === am - 1;
+            const isToday = curYmd === todayYmd;
+            const dayPosts = postsByDate[curYmd] || [];
+            const dayEx = exByDate[curYmd] || [];
+
+            let pillsHtml = '';
+            dayPosts.forEach((p) => {
+              const st = getPostState(p, nowMs);
+              pillsHtml += `
+                <button type="button" class="mcal-pill mcal-${st.cls}" data-peek-type="post" data-peek-id="${esc(p.slug)}" title="${esc(p.effectiveTimeRaw)} — ${esc(p.title)}">
+                  <span class="mcal-t">${esc(p.effectiveTimeRaw)}</span>
+                  <span class="mcal-txt">${esc(p.title)}</span>
+                  ${!p.hasCoverImage ? '<span class="mcal-warn">📷</span>' : ''}
+                </button>
+              `;
+            });
+            dayEx.forEach((ex) => {
+              pillsHtml += `
+                <button type="button" class="mcal-pill mcal-purple" data-peek-type="exchange" data-peek-id="${esc(ex.slug)}" title="Mốc 20 ngày: ${esc(ex.title)}">
+                  <span class="mcal-t">20d</span>
+                  <span class="mcal-txt">🤝 ${esc(ex.title)}</span>
+                </button>
+              `;
+            });
+
+            cellsHtml += `
+              <div class="mcal-cell ${!inMonth ? 'is-muted' : ''} ${isToday ? 'is-today' : ''}">
+                <div class="mcal-cell-head">
+                  <span class="mcal-day-num">${cur.getUTCDate()}${cur.getUTCDate() === 1 ? `/${cur.getUTCMonth() + 1}` : ''}</span>
+                  ${dayPosts.length > 0 ? `<span class="mcal-cnt">${dayPosts.length} bài</span>` : ''}
+                </div>
+                <div class="mcal-pills">${pillsHtml}</div>
+              </div>
+            `;
+          }
+
+          els.mainStage.innerHTML = `
+            <div class="mcal-wrap">
+              <div class="mcal-head">${headHtml}</div>
+              <div class="mcal-grid">${cellsHtml}</div>
+            </div>
+          `;
+        }
+      }
+
+      // --- STAGE 2: EXCEL-RESIZABLE NOTION TABLE ---
+      function renderTableView(tableKey) {
+        const cols = TABLE_DEFS[tableKey];
+        const { nowMs, ymd: todayYmd } = getNowVNParts();
+        let rows = [];
+
+        if (tableKey === 'posts') {
+          rows = getFilteredPosts().slice();
+          rows.sort((a, b) => {
+            let cmp = 0;
+            if (state.sortCol === 'title') cmp = a.title.localeCompare(b.title, 'vi');
+            else if (state.sortCol === 'state') cmp = getPostState(a, nowMs).key.localeCompare(getPostState(b, nowMs).key);
+            else if (state.sortCol === 'category') cmp = a.categoryLabel.localeCompare(b.categoryLabel, 'vi');
+            else if (state.sortCol === 'cover') cmp = Number(a.hasCoverImage) - Number(b.hasCoverImage);
+            else if (state.sortCol === 'featured') cmp = Number(a.isFeatured) - Number(b.isFeatured);
+            else cmp = (a.sortTs || 0) - (b.sortTs || 0);
+            return state.sortDir === 'asc' ? cmp : -cmp;
           });
-        });
+        } else if (tableKey === 'locations') {
+          rows = getFilteredLocations().slice();
+          rows.sort((a, b) => {
+            let cmp = 0;
+            if (state.sortCol === 'region') cmp = `${a.regionLabel} ${a.areaName}`.localeCompare(`${b.regionLabel} ${b.areaName}`, 'vi');
+            else if (state.sortCol === 'sport') cmp = a.sportLabel.localeCompare(b.sportLabel, 'vi');
+            else if (state.sortCol === 'phone') cmp = Number(a.hasPhone) - Number(b.hasPhone);
+            else if (state.sortCol === 'rating') cmp = Number(a.rating) - Number(b.rating);
+            else if (state.sortCol === 'featured') cmp = Number(a.isFeatured) - Number(b.isFeatured);
+            else cmp = a.name.localeCompare(b.name, 'vi');
+            return state.sortDir === 'asc' ? cmp : -cmp;
+          });
+        } else {
+          rows = getFilteredExchange().slice();
+          rows.sort((a, b) => {
+            let cmp = 0;
+            if (state.sortCol === 'title') cmp = a.title.localeCompare(b.title, 'vi');
+            else if (state.sortCol === 'status') cmp = a.status.localeCompare(b.status);
+            else if (state.sortCol === 'needType') cmp = a.needTypeLabel.localeCompare(b.needTypeLabel, 'vi');
+            else if (state.sortCol === 'venue') cmp = a.venueName.localeCompare(b.venueName, 'vi');
+            else if (state.sortCol === 'sellerResp') cmp = a.sellerResponseLabel.localeCompare(b.sellerResponseLabel, 'vi');
+            else cmp = (a.postedTs || 0) - (b.postedTs || 0);
+            return state.sortDir === 'asc' ? cmp : -cmp;
+          });
+        }
 
-        attachResizeHandlers(tab, defs, colEls);
+        const colgroupHtml = cols
+          .map((c) => `<col data-col-key="${c.key}" style="width:${getColWidth(tableKey, c)}px" />`)
+          .join('');
 
-        if (tab === 'posts') {
-          tbodyEl.innerHTML = rows
-            .map((r) => {
-              const viewBtn = r.liveAtBuild
-                ? `<a href="${escapeHtml(r.liveUrl)}" target="_blank" rel="noopener noreferrer" class="tbl-btn-view">👁️ Xem</a>`
-                : `<span class="tbl-btn-view disabled" title="Chưa hiển thị công khai">🔒 Ẩn</span>`;
+        const theadHtml = `<tr>${cols
+          .map((c) => {
+            const arrow = c.sortable && state.sortCol === c.key ? (state.sortDir === 'asc' ? ' ↑' : ' ↓') : '';
+            return `<th data-sort-key="${c.sortable ? c.key : ''}" class="${c.sortable ? 'is-sortable' : ''}">
+              <div class="th-inner">
+                <span>${esc(c.label)}${arrow}</span>
+                <span class="col-resizer" data-resize-table="${tableKey}" data-resize-key="${c.key}" title="Kéo để giãn cột · Nhấn đúp để mặc định"></span>
+              </div>
+            </th>`;
+          })
+          .join('')}</tr>`;
+
+        let tbodyHtml = '';
+        if (rows.length === 0) {
+          tbodyHtml = `<tr><td colspan="${cols.length}" class="tbl-empty">Không có dữ liệu khớp bộ lọc hiện tại.</td></tr>`;
+        } else if (tableKey === 'posts') {
+          tbodyHtml = rows
+            .map((p) => {
+              const st = getPostState(p, nowMs);
+              const dateLabel = `${p.publishedDateVN}${p.effectiveTimeRaw ? ` · ${p.effectiveTimeRaw}` : ''}`;
               return `
-                <tr>
-                  <td class="td-title">
-                    <a href="${escapeHtml(r.keystaticUrl)}" class="cell-title-link" title="${escapeHtml(r.title)}">${escapeHtml(r.title)}</a>
-                    <div class="cell-sub">✍️ ${escapeHtml(r.author)} • ${escapeHtml(r.subText)}</div>
-                  </td>
-                  <td><span class="status-pill ${r.badgeClass}">${escapeHtml(r.statusLabel)}</span></td>
-                  <td class="td-mono">${escapeHtml(r.scheduleDisplay)}</td>
-                  <td>${escapeHtml(r.categoryLabel)}</td>
-                  <td>${r.isFeatured ? `<span class="ops-tag tag-featured">${escapeHtml(r.featuredLabel)}</span>` : '<span class="muted">—</span>'}</td>
-                  <td><code class="slug-code" title="${escapeHtml(r.slug)}">${escapeHtml(r.slug)}</code></td>
+                <tr class="tbl-row" data-peek-type="post" data-peek-id="${esc(p.slug)}">
                   <td>
-                    <div class="tbl-actions">
-                      <a href="${escapeHtml(r.keystaticUrl)}" class="tbl-btn-edit">✏️ Sửa / Air</a>
-                      ${viewBtn}
-                    </div>
+                    <div class="cell-title">${esc(p.title)}</div>
+                    <div class="cell-sub">${esc(p.slug)}</div>
+                  </td>
+                  <td><span class="pill p-${st.cls}">● ${esc(st.label)}</span></td>
+                  <td><span class="cell-mono">${esc(dateLabel)}</span></td>
+                  <td><span class="pill p-gray">${esc(p.categoryLabel)}</span></td>
+                  <td>${p.hasCoverImage ? '<span class="pill p-green">✅ Đã có</span>' : '<span class="pill p-amber">📷 Thiếu</span>'}</td>
+                  <td>${p.isFeatured ? `<span class="pill p-gold">⭐ Ghim #${esc(p.featuredPosition)}</span>` : '<span class="cell-muted">—</span>'}</td>
+                  <td class="cell-actions">
+                    <a href="${esc(p.keystaticUrl)}" class="tbl-btn" onclick="event.stopPropagation()">✏️ Sửa</a>
+                    ${st.isLive ? `<a href="${esc(p.liveUrl)}" target="_blank" class="tbl-btn ghost" onclick="event.stopPropagation()">👁️ Web</a>` : ''}
                   </td>
                 </tr>
               `;
             })
             .join('');
-        } else if (tab === 'locations') {
-          tbodyEl.innerHTML = rows
-            .map((r) => `
-              <tr>
-                <td class="td-title">
-                  <a href="${escapeHtml(r.keystaticUrl)}" class="cell-title-link" title="${escapeHtml(r.name)}">${escapeHtml(r.name)}</a>
-                  <div class="cell-sub">${escapeHtml(r.badge)} • ⭐ ${escapeHtml(r.rating)} • <code class="slug-code">${escapeHtml(r.slug)}</code></div>
-                </td>
-                <td><span class="status-pill ${r.badgeClass}">${escapeHtml(r.statusLabel)}</span></td>
-                <td>${escapeHtml(r.areaDisplay)}</td>
-                <td>${escapeHtml(r.sportLabel)}</td>
-                <td class="td-mono">${escapeHtml(r.phoneDisplay)}</td>
-                <td>${r.isFeatured ? '<span class="ops-tag tag-featured">⭐ Nổi bật</span>' : '<span class="muted">Thường</span>'}</td>
+        } else if (tableKey === 'locations') {
+          tbodyHtml = rows
+            .map(
+              (l) => `
+              <tr class="tbl-row" data-peek-type="location" data-peek-id="${esc(l.slug)}">
                 <td>
-                  <div class="tbl-actions">
-                    <a href="${escapeHtml(r.keystaticUrl)}" class="tbl-btn-edit">✏️ Sửa CMS</a>
-                    <a href="${escapeHtml(r.liveUrl)}" target="_blank" rel="noopener noreferrer" class="tbl-btn-view">👁️ Web</a>
-                  </div>
+                  <div class="cell-title">${esc(l.name)}</div>
+                  <div class="cell-sub">${esc(l.address || l.slug)}</div>
+                </td>
+                <td><div>${esc(l.areaName)}</div><div class="cell-sub">${esc(l.regionLabel)}</div></td>
+                <td><span class="pill p-gray">${esc(l.sportLabel)}</span></td>
+                <td>${l.hasPhone ? '<span class="pill p-green">📞 Đã có SĐT</span>' : '<span class="pill p-amber">⚠️ Thiếu SĐT</span>'}</td>
+                <td><strong>★ ${esc(l.rating)}</strong></td>
+                <td>${l.isFeatured ? '<span class="pill p-gold">⭐ Nổi bật</span>' : '<span class="cell-muted">—</span>'}</td>
+                <td class="cell-actions">
+                  <a href="${esc(l.keystaticUrl)}" class="tbl-btn" onclick="event.stopPropagation()">✏️ Sửa</a>
                 </td>
               </tr>
-            `)
+            `
+            )
             .join('');
         } else {
-          tbodyEl.innerHTML = rows
-            .map((r) => `
-              <tr>
-                <td class="td-title">
-                  <a href="${escapeHtml(r.keystaticUrl)}" class="cell-title-link" title="${escapeHtml(r.title)}">${escapeHtml(r.title)}</a>
-                  <div class="cell-sub">👤 ${escapeHtml(r.contactName)} • 💰 ${escapeHtml(r.priceShare)} • ⏳ ${escapeHtml(r.durationOrRemaining)}</div>
-                </td>
-                <td><span class="status-pill ${r.badgeClass}">${escapeHtml(r.statusLabel)}</span></td>
-                <td>${escapeHtml(r.needTypeLabel)}</td>
-                <td>${escapeHtml(r.venueName)} <span class="muted">(${escapeHtml(r.area)})</span></td>
-                <td>${escapeHtml(r.sellerResponseLabel)}</td>
-                <td class="td-mono">${escapeHtml(r.postedDateVN)}</td>
-                <td>
-                  <div class="tbl-actions">
-                    <a href="${escapeHtml(r.keystaticUrl)}" class="tbl-btn-edit">✏️ Sửa tin</a>
-                    <a href="${escapeHtml(r.liveUrl)}" target="_blank" rel="noopener noreferrer" class="tbl-btn-view">👁️ Bảng tin</a>
-                  </div>
-                </td>
-              </tr>
-            `)
+          tbodyHtml = rows
+            .map((e) => {
+              const cyc = getExchangeCycleInfo(e, todayYmd);
+              const stCls = e.status === 'open' ? 'green' : e.status === 'matched' ? 'blue' : 'gray';
+              const stLbl = e.status === 'open' ? 'Đang mở' : e.status === 'matched' ? 'Đã khớp' : 'Đã đóng';
+              return `
+                <tr class="tbl-row" data-peek-type="exchange" data-peek-id="${esc(e.slug)}">
+                  <td>
+                    <div class="cell-title">${esc(e.title)}</div>
+                    <div class="cell-sub">Đăng ${esc(e.postedDateVN)} · Đại diện: ${esc(e.contactAlias)} (SĐT đã ẩn)</div>
+                  </td>
+                  <td><span class="pill p-${stCls}">● ${stLbl}</span></td>
+                  <td><span class="pill p-gray">${esc(e.needTypeLabel)}</span></td>
+                  <td><div>${esc(e.venueName)}</div><div class="cell-sub">${esc(e.area)}</div></td>
+                  <td><span class="pill p-${cyc.cls}">${esc(cyc.badge)}</span></td>
+                  <td><span class="cell-sub-dark">${esc(e.sellerResponseLabel)}</span></td>
+                  <td class="cell-actions">
+                    <a href="${esc(e.keystaticUrl)}" class="tbl-btn" onclick="event.stopPropagation()">✏️ Sửa</a>
+                  </td>
+                </tr>
+              `;
+            })
             .join('');
         }
+
+        els.mainStage.innerHTML = `
+          <div class="excel-tip">
+            💡 <strong>Mẹo Notion + Excel:</strong> Kéo vạch <code>|</code> giữa các tiêu đề cột để giãn rộng thoải mái (nhấn đúp để reset). Nhấp vào bất kỳ dòng nào để mở <strong>Side Peek</strong>.
+          </div>
+          <div class="tbl-scroll">
+            <table class="notion-table" id="notionTable" data-table-key="${tableKey}">
+              <colgroup>${colgroupHtml}</colgroup>
+              <thead>${theadHtml}</thead>
+              <tbody>${tbodyHtml}</tbody>
+            </table>
+          </div>
+        `;
+        attachColumnResizers(tableKey);
       }
 
-      function renderCards(tab, rows) {
-        cardsListEl.innerHTML = rows
-          .map((r) => {
-            const titleText = tab === 'locations' ? r.name : r.title;
-            const metaLine =
-              tab === 'posts'
-                ? `${r.subText} • ${r.categoryLabel} • ${r.scheduleDisplay}`
-                : tab === 'locations'
-                  ? `${r.areaDisplay} • ${r.sportLabel} • SĐT: ${r.phoneDisplay}`
-                  : `${r.needTypeLabel} • ${r.venueName} • ${r.sellerResponseLabel} • Đăng ${r.postedDateVN}`;
-            const editLabel = tab === 'posts' ? '✏️ Sửa / Air' : '✏️ Sửa trên Keystatic';
-            return `
-              <article class="ops-row">
-                <div class="ops-row-main">
-                  <div class="ops-row-badges">
-                    <span class="status-pill ${r.badgeClass}">${escapeHtml(r.statusLabel)}</span>
-                    ${r.isFeatured ? `<span class="ops-tag tag-featured">${escapeHtml(r.featuredLabel || '⭐ Nổi bật')}</span>` : ''}
-                  </div>
-                  <h2 class="ops-row-title">
-                    <a href="${escapeHtml(r.keystaticUrl)}">${escapeHtml(titleText)}</a>
-                  </h2>
-                  <div class="ops-row-meta">${escapeHtml(metaLine)}</div>
-                </div>
-                <div class="ops-row-actions">
-                  <a href="${escapeHtml(r.keystaticUrl)}" class="btn-row-edit">${editLabel}</a>
-                  <a href="${escapeHtml(r.liveUrl)}" target="_blank" rel="noopener noreferrer" class="btn-row-view">👁️ Xem web</a>
-                </div>
-              </article>
-            `;
-          })
-          .join('');
-      }
+      function attachColumnResizers(tableKey) {
+        document.querySelectorAll('.col-resizer').forEach((handle) => {
+          const colKey = handle.dataset.resizeKey;
+          const colDef = TABLE_DEFS[tableKey].find((c) => c.key === colKey);
+          const colEl = document.querySelector(`#notionTable col[data-col-key="${colKey}"]`);
+          if (!colDef || !colEl) return;
 
-      function renderAll() {
-        const meta = KEYSTATIC_META[activeTab];
-        if (btnCreateCurrent) {
-          btnCreateCurrent.href = meta.create;
-          btnCreateCurrent.textContent = meta.createLabel;
-        }
-        if (btnOpenKeystaticList) {
-          btnOpenKeystaticList.href = meta.list;
-        }
+          handle.addEventListener('click', (e) => e.stopPropagation());
+          handle.addEventListener('dblclick', (e) => {
+            e.stopPropagation();
+            if (state.colWidths[tableKey]) delete state.colWidths[tableKey][colKey];
+            saveColWidths();
+            colEl.style.width = `${colDef.width}px`;
+          });
 
-        const nowMs = Date.now();
-        const allRows =
-          activeTab === 'posts'
-            ? enrichPosts(nowMs)
-            : activeTab === 'locations'
-              ? enrichLocations()
-              : enrichExchange();
+          handle.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const startX = e.clientX;
+            const startW = colEl.getBoundingClientRect().width || getColWidth(tableKey, colDef);
+            document.body.classList.add('is-resizing');
 
-        // Render filter pills
-        const filters = getFilterConfig(activeTab, allRows);
-        filterPillsEl.innerHTML = filters
-          .map(
-            (f) => `
-              <button type="button" class="filter-pill ${f.cls} ${activeFilter === f.id ? 'active' : ''}" data-filter="${f.id}">
-                ${escapeHtml(f.label)} <span class="pill-count">${f.count}</span>
-              </button>
-            `
-          )
-          .join('');
-
-        filterPillsEl.querySelectorAll('.filter-pill').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            activeFilter = btn.dataset.filter || 'all';
-            renderAll();
+            const onMove = (ev) => {
+              const nextW = Math.max(80, Math.min(720, Math.round(startW + (ev.clientX - startX))));
+              colEl.style.width = `${nextW}px`;
+              if (!state.colWidths[tableKey]) state.colWidths[tableKey] = {};
+              state.colWidths[tableKey][colKey] = nextW;
+            };
+            const onUp = () => {
+              document.body.classList.remove('is-resizing');
+              saveColWidths();
+              window.removeEventListener('mousemove', onMove);
+              window.removeEventListener('mouseup', onUp);
+            };
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
           });
         });
-
-        const visible = sortRows(activeTab, filterRows(activeTab, allRows));
-
-        btnModeTable?.classList.toggle('active', viewMode === 'table');
-        btnModeCards?.classList.toggle('active', viewMode === 'cards');
-        if (btnResetCols) btnResetCols.style.display = viewMode === 'table' ? 'inline-flex' : 'none';
-
-        if (visible.length === 0) {
-          tableSection.style.display = 'none';
-          cardsSection.style.display = 'none';
-          emptyEl.style.display = 'block';
-          return;
-        }
-        emptyEl.style.display = 'none';
-
-        if (viewMode === 'table') {
-          tableSection.style.display = 'block';
-          cardsSection.style.display = 'none';
-          renderTable(activeTab, visible);
-        } else {
-          tableSection.style.display = 'none';
-          cardsSection.style.display = 'block';
-          renderCards(activeTab, visible);
-        }
       }
 
-      mainTabs.forEach((tabBtn) => {
-        tabBtn.addEventListener('click', () => {
-          mainTabs.forEach((b) => b.classList.remove('active'));
-          tabBtn.classList.add('active');
-          activeTab = tabBtn.dataset.tab || 'posts';
-          activeFilter = 'all';
-          sortState = { key: null, dir: 'asc' };
-          renderAll();
+      // --- STAGE 3: NOTION KANBAN VIEW ---
+      function renderKanbanView() {
+        const { nowMs } = getNowVNParts();
+        const q = state.search.trim().toLowerCase();
+        const cols = [
+          { key: 'draft', title: '⚪ Bản nháp', cls: 'gray', items: [] },
+          { key: 'future', title: '🔵 Sẽ lên (> 48h)', cls: 'blue', items: [] },
+          { key: 'upcoming', title: '🟠 Gần lên (≤ 48h)', cls: 'amber', items: [] },
+          { key: 'live', title: '🟢 Đã lên (Live)', cls: 'green', items: [] },
+        ];
+        const byKey = Object.fromEntries(cols.map((c) => [c.key, c]));
+
+        POSTS.forEach((p) => {
+          if (q && !`${p.title} ${p.slug} ${p.categoryLabel}`.toLowerCase().includes(q)) return;
+          const st = getPostState(p, nowMs);
+          if (byKey[st.key]) byKey[st.key].items.push({ post: p, st });
         });
+
+        cols.forEach((c) => c.items.sort((a, b) => (b.post.sortTs || 0) - (a.post.sortTs || 0)));
+
+        els.mainStage.innerHTML = `
+          <div class="kanban-grid">
+            ${cols
+              .map(
+                (col) => `
+              <div class="kanban-col">
+                <div class="kanban-head">
+                  <span class="pill p-${col.cls}">${col.title}</span>
+                  <span class="kanban-cnt">${col.items.length}</span>
+                </div>
+                <div class="kanban-cards">
+                  ${
+                    col.items.length === 0
+                      ? '<div class="kanban-empty">Không có bài viết</div>'
+                      : col.items
+                          .map(
+                            ({ post: p, st }) => `
+                        <button type="button" class="k-card" data-peek-type="post" data-peek-id="${esc(p.slug)}">
+                          <div class="k-card-top">
+                            <span class="k-date">📅 ${esc(p.publishedDateVN)} · ${esc(p.effectiveTimeRaw)}</span>
+                            ${p.isFeatured ? '<span class="k-pin">⭐</span>' : ''}
+                          </div>
+                          <div class="k-title">${esc(p.title)}</div>
+                          <div class="k-foot">
+                            <span class="k-cat">${esc(p.categoryLabel)}</span>
+                            ${p.hasCoverImage ? '<span class="has-img">✅ Ảnh</span>' : '<span class="miss-img">📷 Cần ảnh</span>'}
+                          </div>
+                        </button>
+                      `
+                          )
+                          .join('')
+                  }
+                </div>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+        `;
+      }
+
+      // --- STAGE 4: TOP 3 FEATURED & AUTOMATIC CHRONOLOGICAL QUEUE ---
+      function renderTop3View() {
+        const { nowMs } = getNowVNParts();
+        const { top3, overflow, chronological } = computeTop3Partition(nowMs);
+
+        els.mainStage.innerHTML = `
+          <div class="top3-layout">
+            <div class="top3-panel">
+              <div class="top3-head">
+                <h3>⭐ 3 Vị Trí Ghim Cố Định Đầu Trang Chủ &amp; Trang Tin Tức</h3>
+                <span class="pill ${overflow.length > 0 ? 'p-amber' : 'p-green'}">${top3.length} / 3 vị trí</span>
+              </div>
+              <div class="top3-slots">
+                ${top3
+                  .map(
+                    (p, idx) => `
+                  <div class="slot-card" data-peek-type="post" data-peek-id="${esc(p.slug)}">
+                    <div class="slot-rank">Slot #${idx + 1}</div>
+                    <div class="slot-body">
+                      <div class="slot-title">${esc(p.title)}</div>
+                      <div class="slot-meta">📅 ${esc(p.publishedDateVN)} · Vị trí ghim CMS: #${esc(p.featuredPosition)} · ${esc(p.categoryLabel)}</div>
+                    </div>
+                    <a href="${esc(p.keystaticUrl)}" class="tbl-btn" onclick="event.stopPropagation()">✏️ Sửa</a>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+
+              ${
+                overflow.length > 0
+                  ? `<div class="overflow-box">
+                      <div class="overflow-head">⚠️ Phát hiện ${overflow.length} bài đang bật <code>isFeatured: true</code> nhưng bị đẩy khỏi Top 3:</div>
+                      ${overflow
+                        .map(
+                          (p) => `
+                        <div class="overflow-row" data-peek-type="post" data-peek-id="${esc(p.slug)}">
+                          <span>${esc(p.title)} (${esc(p.publishedDateVN)})</span>
+                          <a href="${esc(p.keystaticUrl)}" class="tbl-btn" onclick="event.stopPropagation()">Tắt Ghim</a>
+                        </div>
+                      `
+                        )
+                        .join('')}
+                    </div>`
+                  : `<div class="ok-box">✅ Không có bài ghim thừa. Thứ tự hiển thị trên Trang chủ &amp; Tin tức đã tối ưu hoàn toàn.</div>`
+              }
+            </div>
+
+            <div class="top3-panel">
+              <div class="top3-head">
+                <h3>🕒 Dòng Thời Gian Tự Động (${chronological.length} Bài Còn Lại: Mới Nhất ➔ Quá Khứ)</h3>
+                <span class="pill p-blue">Tự động sắp xếp</span>
+              </div>
+              <div class="chrono-list">
+                ${chronological
+                  .map(
+                    (p, idx) => `
+                  <div class="chrono-row" data-peek-type="post" data-peek-id="${esc(p.slug)}">
+                    <span class="chrono-idx">#${idx + 4}</span>
+                    <span class="chrono-date">${esc(p.publishedDateVN)} · ${esc(p.effectiveTimeRaw)}</span>
+                    <span class="chrono-title">${esc(p.title)}</span>
+                    ${!p.hasCoverImage ? '<span class="miss-img">📷 Thiếu ảnh</span>' : ''}
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // --- Bottom Summary Strip ---
+      function renderBottomStrip() {
+        const { ymd: todayYmd } = getNowVNParts();
+        const openEx = EXCHANGE.filter((e) => e.status === 'open');
+        const near20 = openEx.filter((e) => getExchangeCycleInfo(e, todayYmd).remainingDays <= 3).length;
+        els.bottomStrip.innerHTML = `
+          <div class="bs-left">
+            <strong>Tổng quan nhanh:</strong>
+            <span class="bs-chip">📰 ${POSTS.length} bài viết</span>
+            <span class="bs-chip">🏋️ ${LOCATIONS.length} CLB/Studio</span>
+            <span class="bs-chip">🤝 ${openEx.length} tin ghép thẻ mở (${near20} sắp chạm 20 ngày)</span>
+          </div>
+          <span class="bs-right">🔒 Ẩn hoàn toàn SĐT cá nhân · Dữ liệu CSKH xem riêng tại Google Sheet</span>
+        `;
+      }
+
+      // --- Side Peek Drawer ---
+      function openPeek(type, id) {
+        state.selectedPeek = { type, id };
+        const { nowMs, ymd: todayYmd } = getNowVNParts();
+
+        if (type === 'post') {
+          const p = POSTS.find((x) => x.slug === id);
+          if (!p) return;
+          const st = getPostState(p, nowMs);
+          els.peekTypeLabel.textContent = '📰 Chi tiết Bài Viết';
+          els.peekContent.innerHTML = `
+            <h2 class="peek-title">${esc(p.title)}</h2>
+            <div class="prop-table">
+              <div class="prop-row"><span>Trạng thái</span><strong><span class="pill p-${st.cls}">● ${esc(st.label)}</span></strong></div>
+              <div class="prop-row"><span>Lịch xuất bản</span><strong>${esc(p.publishedDateVN)} · ${esc(p.effectiveTimeRaw)} (VN)</strong></div>
+              <div class="prop-row"><span>Ghim trang chủ</span><strong>${p.isFeatured ? `<span class="pill p-gold">⭐ Ghim (Vị trí #${esc(p.featuredPosition)})</span>` : '<span class="pill p-gray">Không ghim</span>'}</strong></div>
+              <div class="prop-row"><span>Chuyên mục</span><strong>${esc(p.categoryLabel)}</strong></div>
+              <div class="prop-row"><span>Tác giả</span><strong>${esc(p.author)}</strong></div>
+              <div class="prop-row"><span>Ảnh đại diện</span><strong>${p.hasCoverImage ? '<span class="pill p-green">✅ Đã có ảnh</span>' : '<span class="pill p-amber">📷 Chưa có ảnh bìa</span>'}</strong></div>
+              <div class="prop-row"><span>Slug</span><code class="peek-slug">${esc(p.slug)}</code></div>
+            </div>
+            ${p.summary ? `<div class="peek-note"><div class="peek-note-head">📝 Tóm tắt bài viết</div><p>${esc(p.summary)}</p></div>` : ''}
+            ${
+              !p.hasCoverImage
+                ? `<div class="peek-note warn"><div class="peek-note-head">📷 Nhắc BBT bổ sung thumbnail</div><p>Bài viết này đang để trống ảnh bìa. Bấm <strong>Mở sửa trên Keystatic</strong> để tải ảnh trước khi Air.</p></div>`
+                : ''
+            }
+            <div class="peek-note">
+              <div class="peek-note-head">⚡ Cơ chế tự cập nhật trạng thái</div>
+              <p>GitHub Actions kiểm tra mỗi 30 phút và tự đổi <code>scheduled ➔ published</code> thẳng trong file bài viết khi tới giờ (UTC+7).</p>
+            </div>
+          `;
+          els.peekActions.innerHTML = `
+            <a href="${esc(p.keystaticUrl)}" class="act-btn primary">✏️ Mở sửa trên Keystatic CMS</a>
+            ${st.isLive ? `<a href="${esc(p.liveUrl)}" target="_blank" class="act-btn secondary">👁️ Xem bài đang Air trên Web</a>` : ''}
+          `;
+        } else if (type === 'location') {
+          const l = LOCATIONS.find((x) => x.slug === id);
+          if (!l) return;
+          els.peekTypeLabel.textContent = '🏋️ Chi tiết Phòng Tập / Sân Bãi';
+          els.peekContent.innerHTML = `
+            <h2 class="peek-title">${esc(l.name)}</h2>
+            <div class="prop-table">
+              <div class="prop-row"><span>Khu vực</span><strong>${esc(l.areaName)} · ${esc(l.regionLabel)}</strong></div>
+              <div class="prop-row"><span>Bộ môn</span><strong>${esc(l.sportLabel)}</strong></div>
+              <div class="prop-row"><span>Đánh giá</span><strong>★ ${esc(l.rating)}</strong></div>
+              <div class="prop-row"><span>Khoảng giá</span><strong>${esc(l.priceRange || 'Chưa cập nhật')}</strong></div>
+              <div class="prop-row"><span>SĐT liên hệ</span><strong>${l.hasPhone ? '<span class="pill p-green">📞 Đã có SĐT</span>' : '<span class="pill p-amber">⚠️ Thiếu SĐT</span>'}</strong></div>
+              <div class="prop-row"><span>Ghim nổi bật</span><strong>${l.isFeatured ? '<span class="pill p-gold">⭐ Có</span>' : 'Không'}</strong></div>
+            </div>
+            ${l.address ? `<div class="peek-note"><div class="peek-note-head">📍 Địa chỉ</div><p>${esc(l.address)}</p></div>` : ''}
+            ${l.specialOffer ? `<div class="peek-note ${l.hasOverdueNote ? 'warn' : ''}"><div class="peek-note-head">🎁 Chính sách / Ưu đãi</div><p>${esc(l.specialOffer)}</p></div>` : ''}
+          `;
+          els.peekActions.innerHTML = `
+            <a href="${esc(l.keystaticUrl)}" class="act-btn primary">✏️ Sửa thông tin trên Keystatic</a>
+            <a href="${esc(l.liveUrl)}" target="_blank" class="act-btn secondary">👁️ Xem danh bạ trên Web</a>
+          `;
+        } else if (type === 'exchange') {
+          const e = EXCHANGE.find((x) => x.slug === id);
+          if (!e) return;
+          const cyc = getExchangeCycleInfo(e, todayYmd);
+          els.peekTypeLabel.textContent = '🤝 Tóm tắt Tin Ghép Thẻ';
+          els.peekContent.innerHTML = `
+            <h2 class="peek-title">${esc(e.title)}</h2>
+            <div class="prop-table">
+              <div class="prop-row"><span>Trạng thái</span><strong><span class="pill p-${e.status === 'open' ? 'green' : 'gray'}">${esc(e.status)}</span></strong></div>
+              <div class="prop-row"><span>Phân loại</span><strong>${esc(e.needTypeLabel)}</strong></div>
+              <div class="prop-row"><span>Cơ sở</span><strong>${esc(e.venueName)} (${esc(e.area)})</strong></div>
+              <div class="prop-row"><span>Chi phí chia sẻ</span><strong>${esc(e.priceShare || '—')}</strong></div>
+              <div class="prop-row"><span>Thời hạn / Buổi</span><strong>${esc(e.durationOrRemaining || '—')}</strong></div>
+              <div class="prop-row"><span>Ngày đăng</span><strong>${esc(e.postedDateVN)}</strong></div>
+              <div class="prop-row"><span>Mốc 20 ngày</span><strong><span class="pill p-${cyc.cls}">${esc(cyc.badge)}</span></strong></div>
+              <div class="prop-row"><span>Phản hồi bán</span><strong>${esc(e.sellerResponseLabel)}</strong></div>
+            </div>
+            <div class="peek-note">
+              <div class="peek-note-head">🔒 Quy chuẩn bảo mật 2C</div>
+              <p>Số điện thoại người dùng được ẩn tuyệt đối khỏi màn hình biên tập này. CSKH đối chiếu liên hệ trực tiếp tại Google Sheet nội bộ.</p>
+            </div>
+          `;
+          els.peekActions.innerHTML = `
+            <a href="${esc(e.keystaticUrl)}" class="act-btn primary">✏️ Cập nhật trạng thái trên Keystatic</a>
+            <a href="${esc(e.liveUrl)}" target="_blank" class="act-btn secondary">👁️ Xem trang Ghép thẻ trên Web</a>
+          `;
+        }
+
+        els.sidePeek.classList.add('is-open');
+        els.sidePeek.setAttribute('aria-hidden', 'false');
+      }
+
+      function closePeek() {
+        state.selectedPeek = null;
+        els.sidePeek.classList.remove('is-open');
+        els.sidePeek.setAttribute('aria-hidden', 'true');
+        document.querySelectorAll('.ev-card.is-selected').forEach((el) => el.classList.remove('is-selected'));
+      }
+
+      // --- Master Render ---
+      function renderAll() {
+        renderSidebarSummary();
+        renderMiniCalendar();
+        renderKPIs();
+        renderHeaderAndViewBar();
+
+        if (state.section === 'calendar' || state.section === 'posts') {
+          if (state.postView === 'calendar') renderCalendarView();
+          else if (state.postView === 'table') renderTableView('posts');
+          else if (state.postView === 'kanban') renderKanbanView();
+          else renderTop3View();
+        } else if (state.section === 'locations') {
+          renderTableView('locations');
+        } else {
+          renderTableView('exchange');
+        }
+
+        renderBottomStrip();
+      }
+
+      // --- Event Delegation ---
+      document.addEventListener('click', (e) => {
+        const navBtn = e.target.closest('.nav-item[data-section]');
+        if (navBtn) {
+          const sec = navBtn.dataset.section;
+          state.section = sec;
+          state.filter = 'all';
+          if (sec === 'calendar') state.postView = 'calendar';
+          if (sec === 'posts' && state.postView === 'calendar') state.postView = 'table';
+          closeMobileSidebar();
+          renderAll();
+          return;
+        }
+
+        if (e.target.closest('#sidebarPinWidget') || e.target.closest('[data-kpi-top3]')) {
+          state.section = 'posts';
+          state.postView = 'top3';
+          state.filter = 'all';
+          closeMobileSidebar();
+          renderAll();
+          return;
+        }
+
+        const kpiBtn = e.target.closest('[data-kpi-filter]');
+        if (kpiBtn) {
+          const f = kpiBtn.dataset.kpiFilter;
+          state.filter = state.filter === f ? 'all' : f;
+          if ((state.section === 'calendar' || state.section === 'posts') && state.postView === 'calendar' && state.filter !== 'all') {
+            state.postView = 'table';
+          }
+          renderAll();
+          return;
+        }
+
+        const pviewBtn = e.target.closest('.vtab[data-pview]');
+        if (pviewBtn) {
+          state.postView = pviewBtn.dataset.pview;
+          if (state.postView === 'calendar') state.section = 'calendar';
+          renderAll();
+          return;
+        }
+
+        const fpill = e.target.closest('.fpill[data-filter]');
+        if (fpill) {
+          state.filter = fpill.dataset.filter;
+          renderAll();
+          return;
+        }
+
+        const calModeBtn = e.target.closest('[data-calmode]');
+        if (calModeBtn) {
+          state.calMode = calModeBtn.dataset.calmode;
+          renderAll();
+          return;
+        }
+
+        if (e.target.closest('#btnCalPrev')) {
+          if (state.calMode === 'week') {
+            state.calAnchorYmd = addDaysToYmd(state.calAnchorYmd, -7);
+          } else {
+            const [y, m] = state.calAnchorYmd.split('-').map(Number);
+            const dt = new Date(Date.UTC(y, m - 2, 1));
+            state.calAnchorYmd = utcDateToYmd(dt);
+          }
+          const [ny, nm] = state.calAnchorYmd.split('-').map(Number);
+          state.miniYear = ny;
+          state.miniMonth = nm;
+          renderAll();
+          return;
+        }
+
+        if (e.target.closest('#btnCalNext')) {
+          if (state.calMode === 'week') {
+            state.calAnchorYmd = addDaysToYmd(state.calAnchorYmd, 7);
+          } else {
+            const [y, m] = state.calAnchorYmd.split('-').map(Number);
+            const dt = new Date(Date.UTC(y, m, 1));
+            state.calAnchorYmd = utcDateToYmd(dt);
+          }
+          const [ny, nm] = state.calAnchorYmd.split('-').map(Number);
+          state.miniYear = ny;
+          state.miniMonth = nm;
+          renderAll();
+          return;
+        }
+
+        if (e.target.closest('#btnCalToday') || e.target.closest('#miniTodayBtn')) {
+          const cur = getNowVNParts();
+          state.calAnchorYmd = cur.ymd;
+          state.miniYear = cur.year;
+          state.miniMonth = cur.month;
+          renderAll();
+          return;
+        }
+
+        if (e.target.closest('#miniPrevMonth')) {
+          state.miniMonth--;
+          if (state.miniMonth < 1) {
+            state.miniMonth = 12;
+            state.miniYear--;
+          }
+          renderMiniCalendar();
+          return;
+        }
+
+        if (e.target.closest('#miniNextMonth')) {
+          state.miniMonth++;
+          if (state.miniMonth > 12) {
+            state.miniMonth = 1;
+            state.miniYear++;
+          }
+          renderMiniCalendar();
+          return;
+        }
+
+        const miniDay = e.target.closest('.mini-day[data-mini-ymd]');
+        if (miniDay) {
+          state.calAnchorYmd = miniDay.dataset.miniYmd;
+          state.section = 'calendar';
+          state.postView = 'calendar';
+          closeMobileSidebar();
+          renderAll();
+          return;
+        }
+
+        if (e.target.closest('#btnToggleExCal')) {
+          state.showExchangeOnCal = !state.showExchangeOnCal;
+          renderAll();
+          return;
+        }
+
+        if (e.target.closest('#btnResetCols')) {
+          const tKey = state.section === 'locations' ? 'locations' : state.section === 'exchange' ? 'exchange' : 'posts';
+          delete state.colWidths[tKey];
+          saveColWidths();
+          renderAll();
+          return;
+        }
+
+        const sortTh = e.target.closest('th.is-sortable[data-sort-key]');
+        if (sortTh && !e.target.closest('.col-resizer')) {
+          const k = sortTh.dataset.sortKey;
+          if (state.sortCol === k) state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+          else {
+            state.sortCol = k;
+            state.sortDir = k === 'date' ? 'desc' : 'asc';
+          }
+          renderAll();
+          return;
+        }
+
+        const peekTarget = e.target.closest('[data-peek-type][data-peek-id]');
+        if (peekTarget && !e.target.closest('a')) {
+          openPeek(peekTarget.dataset.peekType, peekTarget.dataset.peekId);
+          if (state.postView === 'calendar') {
+            document.querySelectorAll('.ev-card.is-selected').forEach((el) => el.classList.remove('is-selected'));
+            if (peekTarget.classList.contains('ev-card')) peekTarget.classList.add('is-selected');
+          }
+          return;
+        }
       });
 
-      searchInput?.addEventListener('input', renderAll);
-      btnModeTable?.addEventListener('click', () => { viewMode = 'table'; renderAll(); });
-      btnModeCards?.addEventListener('click', () => { viewMode = 'cards'; renderAll(); });
-      btnResetCols?.addEventListener('click', () => { resetColWidths(activeTab); renderAll(); });
+      els.searchInput.addEventListener('input', (e) => {
+        state.search = e.target.value || '';
+        renderAll();
+      });
+
+      document.getElementById('btnClosePeek').addEventListener('click', closePeek);
+
+      function openMobileSidebar() {
+        els.sidebar.classList.add('is-open');
+        els.backdrop.classList.add('is-open');
+      }
+      function closeMobileSidebar() {
+        els.sidebar.classList.remove('is-open');
+        els.backdrop.classList.remove('is-open');
+      }
+      document.getElementById('btnOpenSidebarMobile').addEventListener('click', openMobileSidebar);
+      document.getElementById('btnCloseSidebarMobile').addEventListener('click', closeMobileSidebar);
+      els.backdrop.addEventListener('click', closeMobileSidebar);
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          els.searchInput.focus();
+        } else if (e.key === 'Escape') {
+          closePeek();
+          closeMobileSidebar();
+        }
+      });
+
+      // Refresh live status automatically every 60 seconds
+      setInterval(() => {
+        renderSidebarSummary();
+        renderKPIs();
+      }, 60000);
 
       renderAll();
     })();
   </script>
-</Layout>
 
-<style>
-  :global(body.is-col-resizing) {
-    cursor: col-resize !important;
-    user-select: none !important;
-  }
+  <style is:global>
+    :root {
+      --bg-canvas: #ffffff;
+      --bg-sidebar: #f7f7f5;
+      --bg-hover: #efefed;
+      --border: #e9e9e7;
+      --border-strong: #d9d9d6;
+      --text: #37352f;
+      --text-muted: #787774;
+      --text-soft: #9b9a97;
+      --accent: #2383e2;
+      --accent-soft: #eff6ff;
+      --green-bg: #dbeddb;
+      --green-fg: #22543d;
+      --amber-bg: #fdecc8;
+      --amber-fg: #8a5300;
+      --blue-bg: #d3e5ef;
+      --blue-fg: #1e547a;
+      --gold-bg: #fef3c7;
+      --gold-fg: #92400e;
+      --purple-bg: #efe6fb;
+      --purple-fg: #5b21b6;
+      --gray-bg: #f1f1ef;
+      --gray-fg: #5f5e5b;
+    }
 
-  .ops-page {
-    padding: 36px 0 110px;
-  }
-  .ops-container {
-    max-width: 1440px;
-  }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-canvas);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    body.is-resizing { cursor: col-resize !important; user-select: none; }
+    button { font-family: inherit; cursor: pointer; background: none; border: none; color: inherit; }
+    a { color: inherit; text-decoration: none; }
 
-  .ops-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 20px;
-    flex-wrap: wrap;
-    margin-bottom: 22px;
-    padding-bottom: 20px;
-    border-bottom: 1px solid var(--border-color);
-  }
-  .ops-badge {
-    display: inline-block;
-    padding: 5px 14px;
-    border-radius: var(--radius-full);
-    background: rgba(255, 42, 84, 0.14);
-    border: 1px solid rgba(255, 42, 84, 0.32);
-    color: var(--primary);
-    font-size: 12px;
-    font-weight: 800;
-    margin-bottom: 10px;
-  }
-  .ops-header h1 {
-    font-size: clamp(24px, 3vw, 34px);
-    font-weight: 800;
-    color: #fff;
-    margin-bottom: 6px;
-  }
-  .ops-sub {
-    color: var(--text-muted);
-    font-size: 14px;
-    max-width: 780px;
-    line-height: 1.55;
-  }
-  .ops-sub strong {
-    color: #e2e8f0;
-  }
-  .build-stamp {
-    display: inline-block;
-    margin-left: 6px;
-    color: var(--text-dim);
-    font-size: 12.5px;
-  }
+    .kli-os {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+      position: relative;
+    }
 
-  .ops-header-actions {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-  .btn-ops-primary {
-    padding: 11px 20px;
-    border-radius: var(--radius-full);
-    background: linear-gradient(135deg, var(--primary), #e11d48);
-    color: #fff;
-    font-weight: 700;
-    font-size: 14px;
-    box-shadow: 0 4px 14px var(--primary-glow);
-  }
-  .btn-ops-secondary {
-    padding: 11px 18px;
-    border-radius: var(--radius-full);
-    background: var(--bg-surface-elevated);
-    border: 1px solid var(--border-color);
-    color: #e2e8f0;
-    font-weight: 700;
-    font-size: 14px;
-  }
-  .btn-ops-secondary:hover {
-    border-color: var(--border-hover);
-    color: #fff;
-  }
+    /* SIDEBAR */
+    .os-sidebar {
+      width: 260px;
+      min-width: 260px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 14px 10px;
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      overflow-y: auto;
+      z-index: 40;
+    }
+    .ws-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px 12px;
+    }
+    .ws-brand { display: flex; align-items: center; gap: 9px; }
+    .ws-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      color: #f59e0b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .ws-brand-text { display: flex; flex-direction: column; line-height: 1.2; }
+    .ws-brand-text strong { font-size: 13.5px; font-weight: 700; }
+    .ws-brand-text span { font-size: 10.5px; color: var(--text-muted); }
 
-  /* 3 MAIN COLLECTION TABS */
-  .ops-main-tabs {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-bottom: 16px;
-  }
-  .main-tab {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    padding: 11px 18px;
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    color: #cbd5e1;
-    font-size: 14.5px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: var(--transition-smooth);
-  }
-  .main-tab:hover {
-    border-color: var(--border-hover);
-    color: #fff;
-  }
-  .main-tab.active {
-    background: linear-gradient(135deg, rgba(255, 42, 84, 0.2), rgba(225, 29, 72, 0.12));
-    border-color: var(--primary);
-    color: #fff;
-    box-shadow: 0 4px 16px rgba(255, 42, 84, 0.18);
-  }
-  .tab-badge {
-    background: rgba(255, 255, 255, 0.12);
-    padding: 2px 8px;
-    border-radius: var(--radius-full);
-    font-size: 12px;
-    font-weight: 800;
-  }
+    #btnCloseSidebarMobile { display: none; }
+    .icon-btn.mobile-only { display: none; }
+    .mobile-backdrop { display: none; }
 
-  /* CONTROLS */
-  .ops-controls {
-    background: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
-    padding: 16px 18px;
-    margin-bottom: 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .filter-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .filter-pills :global(.filter-pill) {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 7px 13px;
-    border-radius: var(--radius-full);
-    background: var(--bg-surface-elevated);
-    border: 1px solid var(--border-color);
-    color: #cbd5e1;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .filter-pills :global(.filter-pill.active) {
-    background: rgba(255, 42, 84, 0.18);
-    border-color: var(--primary);
-    color: #fff;
-  }
-  .filter-pills :global(.filter-pill.pill-live.active) {
-    background: rgba(16, 185, 129, 0.2);
-    border-color: #10b981;
-  }
-  .filter-pills :global(.filter-pill.pill-scheduled.active) {
-    background: rgba(59, 130, 246, 0.22);
-    border-color: #3b82f6;
-  }
-  .filter-pills :global(.filter-pill.pill-due.active) {
-    background: rgba(249, 115, 22, 0.22);
-    border-color: #f97316;
-  }
-  .filter-pills :global(.filter-pill.pill-draft.active) {
-    background: rgba(251, 191, 36, 0.22);
-    border-color: #fbbf24;
-  }
-  .filter-pills :global(.pill-count) {
-    background: rgba(255, 255, 255, 0.11);
-    padding: 1px 7px;
-    border-radius: var(--radius-full);
-    font-size: 11.5px;
-    font-weight: 800;
-  }
+    .ws-search-wrap {
+      margin: 0 4px 12px;
+      background: #fff;
+      border: 1px solid #e3e2df;
+      border-radius: 7px;
+      padding: 5px 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ws-search-wrap:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(35,131,226,0.14); }
+    .ws-search-ico { font-size: 12px; opacity: 0.7; }
+    .ws-search-input {
+      border: none;
+      outline: none;
+      width: 100%;
+      font-size: 12px;
+      color: var(--text);
+      background: transparent;
+    }
+    .ws-kbd {
+      font-size: 10px;
+      color: var(--text-muted);
+      background: var(--gray-bg);
+      border: 1px solid #e3e2df;
+      border-radius: 4px;
+      padding: 1px 4px;
+      flex-shrink: 0;
+    }
 
-  .ops-toolbar-row {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-  .ops-search-input {
-    flex: 1;
-    min-width: 240px;
-    padding: 10px 14px;
-    border-radius: var(--radius-md);
-    background: var(--bg-main);
-    border: 1px solid var(--border-color);
-    color: #fff;
-    font-size: 14px;
-    font-family: inherit;
-  }
-  .ops-search-input:focus {
-    outline: none;
-    border-color: var(--primary);
-  }
-  .ops-view-actions {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .btn-tool {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 9px 13px;
-    border-radius: var(--radius-sm);
-    background: var(--bg-surface-elevated);
-    border: 1px solid var(--border-color);
-    color: #cbd5e1;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .btn-tool.active {
-    background: rgba(59, 130, 246, 0.2);
-    border-color: #3b82f6;
-    color: #fff;
-  }
-  .btn-tool:hover {
-    border-color: var(--border-hover);
-    color: #fff;
-  }
+    .nav-group { margin-bottom: 12px; }
+    .nav-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 4px 10px 6px;
+    }
+    .nav-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 9px;
+      border-radius: 6px;
+      font-size: 12.4px;
+      font-weight: 500;
+      text-align: left;
+      transition: background 0.12s;
+      margin-bottom: 2px;
+    }
+    .nav-item:hover { background: var(--bg-hover); }
+    .nav-item.active { background: var(--bg-hover); font-weight: 700; }
+    .nav-item-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .nav-ico { flex-shrink: 0; }
+    .nav-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 99px;
+      background: var(--border);
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .nav-badge.blue { background: var(--blue-bg); color: var(--blue-fg); }
+    .nav-privacy-note {
+      font-size: 10.8px;
+      color: var(--text-muted);
+      padding: 3px 10px 4px 32px;
+      line-height: 1.35;
+    }
 
-  /* EXCEL RESIZABLE TABLE */
-  .excel-hint {
-    font-size: 12.5px;
-    color: var(--text-muted);
-    margin-bottom: 10px;
-  }
-  .excel-hint code {
-    background: rgba(255, 255, 255, 0.08);
-    padding: 1px 6px;
-    border-radius: 4px;
-    color: #60a5fa;
-  }
+    /* MINI CALENDAR */
+    .mini-cal {
+      margin: 2px 4px 14px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px;
+    }
+    .mini-cal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 11.5px;
+    }
+    .mini-cal-arrows { display: flex; gap: 3px; }
+    .mini-arrow {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+    .mini-arrow:hover { background: var(--bg-hover); color: var(--text); }
+    .mini-cal-dows, .mini-cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+      text-align: center;
+    }
+    .mini-cal-dows { font-size: 10px; font-weight: 700; color: var(--text-soft); margin-bottom: 3px; }
+    .mini-day {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 3px 0 2px;
+      border-radius: 5px;
+      font-size: 10.5px;
+      color: var(--text);
+    }
+    .mini-day:hover { background: var(--bg-hover); }
+    .mini-day.is-muted { color: #c7c6c3; }
+    .mini-day.is-week { background: #f1f6fc; color: var(--blue-fg); font-weight: 600; }
+    .mini-day.is-today { background: var(--accent); color: #fff; font-weight: 700; }
+    .mini-dot { width: 4px; height: 4px; border-radius: 50%; margin-top: 1px; }
+    .mini-dot-empty { width: 4px; height: 4px; margin-top: 1px; }
 
-  .ops-table-scroll {
-    width: 100%;
-    overflow-x: auto;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
-  }
+    /* PIN WIDGET */
+    .pin-widget {
+      margin: 0 4px 12px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: #f2faf5;
+      border: 1px solid #d0e8d7;
+      text-align: left;
+      transition: transform 0.12s;
+    }
+    .pin-widget:hover { transform: translateY(-1px); }
+    .pin-widget.is-warn { background: #fffbf0; border-color: #f3dfb1; }
+    .pin-widget-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--green-fg);
+    }
+    .pin-widget.is-warn .pin-widget-top { color: var(--amber-fg); }
+    .pin-widget-desc { font-size: 11px; color: var(--text-muted); line-height: 1.35; }
 
-  .ops-table {
-    width: max-content;
-    min-width: 100%;
-    table-layout: fixed;
-    border-collapse: collapse;
-    font-size: 13.5px;
-  }
+    .ws-footer {
+      margin-top: auto;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .ws-footer-btn {
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .ws-footer-btn.primary { background: #fff; border: 1px solid #e3e2df; }
+    .ws-footer-btn.primary:hover { background: var(--bg-hover); }
+    .ws-footer-btn.ghost { color: var(--text-muted); font-weight: 500; }
+    .ws-footer-btn.ghost:hover { background: var(--bg-hover); color: var(--text); }
 
-  .ops-table :global(thead th) {
-    position: relative;
-    text-align: left;
-    padding: 13px 14px;
-    background: #171c2c;
-    color: #e2e8f0;
-    font-size: 12.5px;
-    font-weight: 800;
-    letter-spacing: 0.2px;
-    border-bottom: 1px solid var(--border-hover);
-    border-right: 1px solid rgba(255, 255, 255, 0.07);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    user-select: none;
-  }
-  .ops-table :global(thead th.th-sortable) {
-    cursor: pointer;
-  }
-  .ops-table :global(thead th.th-sortable:hover) {
-    background: #1e253a;
-    color: #fff;
-  }
-  .ops-table :global(.th-inner) {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    padding-right: 8px;
-  }
+    /* MAIN WRAP */
+    .os-main-wrap {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .os-topbar {
+      height: 48px;
+      border-bottom: 1px solid var(--border);
+      padding: 0 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      z-index: 20;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .breadcrumb { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .breadcrumb strong { color: var(--text); font-weight: 600; }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .sync-badge {
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--green-bg);
+      color: var(--green-fg);
+      padding: 4px 10px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+    .btn-blue {
+      background: var(--accent);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .btn-blue:hover { background: #1a73cc; }
 
-  /* EXCEL COLUMN RESIZER HANDLE */
-  .ops-table :global(.col-resizer) {
-    position: absolute;
-    top: 0;
-    right: -4px;
-    width: 9px;
-    height: 100%;
-    cursor: col-resize;
-    z-index: 4;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .ops-table :global(.col-resizer::after) {
-    content: '';
-    width: 2px;
-    height: 56%;
-    background: rgba(148, 163, 184, 0.35);
-    border-radius: 2px;
-    transition: background 0.15s ease, width 0.15s ease;
-  }
-  .ops-table :global(.col-resizer:hover::after),
-  .ops-table :global(.col-resizer.resizing::after) {
-    width: 3px;
-    height: 100%;
-    background: #3b82f6;
-  }
+    .os-body {
+      padding: 18px 24px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+    .page-head h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+    .page-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 
-  .ops-table :global(tbody td) {
-    padding: 12px 14px;
-    border-bottom: 1px solid var(--border-color);
-    border-right: 1px solid rgba(255, 255, 255, 0.04);
-    color: #cbd5e1;
-    vertical-align: middle;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .ops-table :global(tbody tr:hover td) {
-    background: rgba(255, 255, 255, 0.03);
-  }
+    /* KPI CARDS */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .kpi-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #fff;
+      text-align: left;
+      transition: border-color 0.14s, background 0.14s;
+    }
+    .kpi-card:hover { border-color: var(--border-strong); background: #fcfcfb; }
+    .kpi-card.is-active { border-color: var(--accent); background: var(--accent-soft); }
+    .kpi-card.is-warn { border-color: #f3dfb1; background: #fffdf7; }
+    .kpi-top { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: var(--text-muted); font-weight: 600; margin-bottom: 4px; }
+    .kpi-val { font-size: 20px; font-weight: 800; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+    .kpi-val span { font-size: 11px; font-weight: 500; color: var(--text-muted); }
+    .kpi-val .txt-warn { color: #b45309; font-weight: 700; }
 
-  .ops-table :global(td.td-title) {
-    white-space: normal;
-  }
-  .ops-table :global(.cell-title-link) {
-    display: block;
-    font-weight: 700;
-    color: #fff;
-    line-height: 1.38;
-    margin-bottom: 3px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .ops-table :global(.cell-title-link:hover) {
-    color: var(--primary);
-  }
-  .ops-table :global(.cell-sub) {
-    font-size: 12px;
-    color: var(--text-muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .ops-table :global(.td-mono) {
-    font-variant-numeric: tabular-nums;
-    font-size: 13px;
-  }
-  .ops-table :global(.muted) {
-    color: var(--text-dim);
-  }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .dot-green { background: #2d8a56; }
+    .dot-amber { background: #d97706; }
+    .dot-blue { background: #2383e2; }
+    .dot-gold { background: #eab308; }
 
-  .ops-table :global(.tbl-actions) {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-  }
-  .ops-table :global(.tbl-btn-edit) {
-    padding: 6px 11px;
-    border-radius: 6px;
-    background: var(--primary);
-    color: #fff;
-    font-size: 12px;
-    font-weight: 700;
-    white-space: nowrap;
-  }
-  .ops-table :global(.tbl-btn-edit:hover) {
-    background: var(--primary-hover);
-  }
-  .ops-table :global(.tbl-btn-view) {
-    padding: 6px 10px;
-    border-radius: 6px;
-    background: var(--bg-surface-elevated);
-    border: 1px solid var(--border-color);
-    color: #e2e8f0;
-    font-size: 12px;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-  .ops-table :global(.tbl-btn-view.disabled) {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
+    /* VIEW BAR */
+    .view-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .view-tabs { display: flex; gap: 2px; }
+    .vtab {
+      padding: 7px 11px 9px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+    }
+    .vtab:hover { color: var(--text); }
+    .vtab.active { color: var(--text); font-weight: 700; border-bottom-color: var(--text); }
 
-  /* SHARED STATUS PILLS */
-  :global(.status-pill) {
-    display: inline-flex;
-    align-items: center;
-    padding: 4px 10px;
-    border-radius: var(--radius-full);
-    font-size: 12px;
-    font-weight: 800;
-    white-space: nowrap;
-  }
-  :global(.st-live) {
-    background: rgba(16, 185, 129, 0.16);
-    border: 1px solid rgba(16, 185, 129, 0.45);
-    color: #34d399;
-  }
-  :global(.st-scheduled) {
-    background: rgba(59, 130, 246, 0.16);
-    border: 1px solid rgba(59, 130, 246, 0.45);
-    color: #60a5fa;
-  }
-  :global(.st-due) {
-    background: rgba(249, 115, 22, 0.18);
-    border: 1px solid rgba(249, 115, 22, 0.5);
-    color: #fb923c;
-  }
-  :global(.st-draft) {
-    background: rgba(251, 191, 36, 0.16);
-    border: 1px solid rgba(251, 191, 36, 0.45);
-    color: #fcd34d;
-  }
-  :global(.st-closed) {
-    background: rgba(148, 163, 184, 0.16);
-    border: 1px solid rgba(148, 163, 184, 0.4);
-    color: #94a3b8;
-  }
-  :global(.ops-tag) {
-    font-size: 12px;
-    font-weight: 700;
-    padding: 3px 9px;
-    border-radius: 6px;
-  }
-  :global(.tag-featured) {
-    background: rgba(251, 191, 36, 0.15);
-    color: #fbbf24;
-    border: 1px solid rgba(251, 191, 36, 0.35);
-  }
-  :global(.slug-code) {
-    font-size: 11.5px;
-    color: var(--text-dim);
-    background: rgba(255, 255, 255, 0.05);
-    padding: 2px 6px;
-    border-radius: 4px;
-  }
+    .view-controls { display: flex; align-items: center; gap: 8px; padding-bottom: 6px; flex-wrap: wrap; }
+    .cal-nav-group { display: flex; align-items: center; gap: 5px; }
+    .cal-range-label { font-size: 12.5px; font-weight: 700; margin-left: 4px; white-space: nowrap; }
+    .ctrl-btn {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: var(--bg-sidebar);
+      border: 1px solid var(--border);
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .ctrl-btn:hover { background: var(--bg-hover); }
+    .ctrl-btn.is-on { background: var(--purple-bg); border-color: #d8b4fe; color: var(--purple-fg); }
+    .seg-group { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .seg-btn { font-size: 11.5px; font-weight: 600; padding: 4px 10px; color: var(--text-muted); background: #fff; }
+    .seg-btn.active { background: var(--bg-hover); color: var(--text); }
+    .hint-inline { font-size: 11.5px; color: var(--text-muted); }
 
-  /* CARD VIEW */
-  .ops-cards-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .ops-cards-list :global(.ops-row) {
-    background: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
-    padding: 16px 18px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
-  }
-  .ops-cards-list :global(.ops-row-main) {
-    flex: 1;
-    min-width: 240px;
-  }
-  .ops-cards-list :global(.ops-row-badges) {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-bottom: 8px;
-  }
-  .ops-cards-list :global(.ops-row-title) {
-    font-size: 16px;
-    font-weight: 700;
-    color: #fff;
-    margin-bottom: 5px;
-    line-height: 1.4;
-  }
-  .ops-cards-list :global(.ops-row-meta) {
-    font-size: 12.5px;
-    color: var(--text-muted);
-  }
-  .ops-cards-list :global(.ops-row-actions) {
-    display: flex;
-    gap: 8px;
-  }
-  .ops-cards-list :global(.btn-row-edit) {
-    padding: 9px 14px;
-    border-radius: var(--radius-sm);
-    background: var(--primary);
-    color: #fff;
-    font-size: 13px;
-    font-weight: 700;
-  }
-  .ops-cards-list :global(.btn-row-view) {
-    padding: 9px 13px;
-    border-radius: var(--radius-sm);
-    background: var(--bg-surface-elevated);
-    border: 1px solid var(--border-color);
-    color: #e2e8f0;
-    font-size: 13px;
-    font-weight: 600;
-  }
+    /* FILTER ROW */
+    .filter-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .fpill {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-muted);
+    }
+    .fpill:hover { background: var(--bg-sidebar); color: var(--text); }
+    .fpill.active { background: var(--text); border-color: var(--text); color: #fff; }
 
-  .ops-empty {
-    text-align: center;
-    padding: 40px 20px;
-    color: var(--text-muted);
-    background: var(--bg-surface);
-    border: 1px dashed var(--border-color);
-    border-radius: var(--radius-md);
-  }
-</style>
+    /* CALENDAR WEEK GRID */
+    .cal-week-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(150px, 1fr));
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+      background: #fff;
+      min-height: 460px;
+    }
+    .cal-col {
+      border-right: 1px solid #efefed;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .cal-col:last-child { border-right: none; }
+    .cal-col.is-today { background: #f9fcff; }
+    .cal-col-head {
+      padding: 9px 8px 8px;
+      border-bottom: 1px solid #efefed;
+      text-align: center;
+      background: #fafafa;
+    }
+    .cal-col.is-today .cal-col-head { background: var(--accent-soft); }
+    .cal-dow { font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    .cal-col.is-today .cal-dow { color: var(--accent); }
+    .cal-day-num {
+      font-size: 15px;
+      font-weight: 800;
+      margin-top: 2px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+    }
+    .cal-col.is-today .cal-day-num { background: var(--accent); color: #fff; }
+    .cal-day-count { font-size: 10px; color: var(--text-soft); margin-top: 2px; font-weight: 600; }
+    .cal-day-count.c-amber { color: #b45309; }
+    .cal-day-count.c-blue { color: var(--blue-fg); }
+
+    .cal-events { padding: 8px 6px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+    .cal-empty-slot { font-size: 11px; color: #c7c6c3; text-align: center; padding: 18px 6px; }
+
+    .ev-card {
+      width: 100%;
+      text-align: left;
+      border-radius: 6px;
+      padding: 7px 8px;
+      border: 1px solid #dcefe2;
+      border-left: 3px solid #2d8a56;
+      background: #f2faf5;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .ev-card:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06); }
+    .ev-card.is-selected { box-shadow: 0 0 0 2px var(--accent); }
+    .ev-card.ev-amber { background: #fff9ee; border-color: #f6e0b8; border-left-color: #d97706; }
+    .ev-card.ev-blue { background: #f2f8fd; border-color: #cfe3f5; border-left-color: var(--accent); }
+    .ev-card.ev-ex { background: #faf5ff; border-color: #e9d5ff; border-left-color: #7c3aed; }
+    .ev-meta { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 10px; font-weight: 700; margin-bottom: 3px; }
+    .ev-time { color: var(--gray-fg); }
+    .ev-badge { font-size: 9.5px; padding: 1px 5px; border-radius: 4px; font-weight: 700; white-space: nowrap; }
+    .b-green { background: var(--green-bg); color: var(--green-fg); }
+    .b-amber { background: var(--amber-bg); color: var(--amber-fg); }
+    .b-blue { background: var(--blue-bg); color: var(--blue-fg); }
+    .b-purple { background: var(--purple-bg); color: var(--purple-fg); }
+    .ev-title { font-size: 11.5px; font-weight: 600; color: var(--text); line-height: 1.32; margin-bottom: 5px; }
+    .ev-foot { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 9.8px; color: var(--text-muted); }
+    .ev-cat { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .has-img { color: var(--green-fg); font-weight: 600; white-space: nowrap; }
+    .miss-img { color: #b45309; background: #fef3c7; font-weight: 700; padding: 1px 4px; border-radius: 3px; white-space: nowrap; }
+
+    /* MONTH CALENDAR */
+    .mcal-wrap { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #fff; }
+    .mcal-head { display: grid; grid-template-columns: repeat(7, 1fr); background: #fafafa; border-bottom: 1px solid var(--border); }
+    .mcal-dow { padding: 8px; text-align: center; font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    .mcal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .mcal-cell {
+      min-height: 104px;
+      border-right: 1px solid #efefed;
+      border-bottom: 1px solid #efefed;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .mcal-cell:nth-child(7n) { border-right: none; }
+    .mcal-cell.is-muted { background: #fbfbfa; color: #b5b4b0; }
+    .mcal-cell.is-today { background: #f5faff; }
+    .mcal-cell-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; }
+    .mcal-day-num { font-weight: 700; }
+    .mcal-cell.is-today .mcal-day-num {
+      background: var(--accent);
+      color: #fff;
+      padding: 1px 6px;
+      border-radius: 99px;
+    }
+    .mcal-cnt { font-size: 9.5px; color: var(--text-soft); font-weight: 600; }
+    .mcal-pills { display: flex; flex-direction: column; gap: 3px; }
+    .mcal-pill {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      text-align: left;
+      width: 100%;
+      overflow: hidden;
+    }
+    .mcal-green { background: var(--green-bg); color: var(--green-fg); }
+    .mcal-amber { background: var(--amber-bg); color: var(--amber-fg); }
+    .mcal-blue { background: var(--blue-bg); color: var(--blue-fg); }
+    .mcal-purple { background: var(--purple-bg); color: var(--purple-fg); }
+    .mcal-t { font-weight: 700; flex-shrink: 0; font-size: 9.8px; }
+    .mcal-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+
+    /* EXCEL TABLE */
+    .excel-tip {
+      font-size: 11.8px;
+      color: var(--text-muted);
+      background: var(--bg-sidebar);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+    }
+    .tbl-scroll {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+      background: #fff;
+    }
+    .notion-table {
+      width: max-content;
+      min-width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    .notion-table th {
+      background: #fafafa;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid #efefed;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-align: left;
+      padding: 0;
+      position: relative;
+      user-select: none;
+    }
+    .notion-table th.is-sortable { cursor: pointer; }
+    .notion-table th.is-sortable:hover { background: var(--bg-hover); color: var(--text); }
+    .th-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 10px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .col-resizer {
+      position: absolute;
+      top: 0;
+      right: -3px;
+      width: 7px;
+      height: 100%;
+      cursor: col-resize;
+      z-index: 3;
+    }
+    .col-resizer:hover { background: rgba(35, 131, 226, 0.35); }
+    .notion-table td {
+      border-bottom: 1px solid #f1f1ef;
+      border-right: 1px solid #f7f7f5;
+      padding: 9px 10px;
+      vertical-align: middle;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tbl-row { cursor: pointer; transition: background 0.1s; }
+    .tbl-row:hover { background: #f9fafb; }
+    .cell-title { font-weight: 600; color: var(--text); line-height: 1.35; }
+    .cell-sub { font-size: 11px; color: var(--text-soft); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cell-sub-dark { font-size: 11.8px; color: var(--text); }
+    .cell-mono { font-variant-numeric: tabular-nums; font-size: 12px; white-space: nowrap; }
+    .cell-muted { color: #c7c6c3; }
+    .cell-actions { display: flex; gap: 5px; flex-wrap: nowrap; }
+    .tbl-btn {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 5px;
+      background: var(--bg-sidebar);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .tbl-btn:hover { background: var(--bg-hover); }
+    .tbl-btn.ghost { background: #fff; color: var(--accent); border-color: #cfe3f5; }
+    .tbl-empty { text-align: center; padding: 32px; color: var(--text-muted); }
+
+    /* PILLS */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .p-green { background: var(--green-bg); color: var(--green-fg); }
+    .p-amber { background: var(--amber-bg); color: var(--amber-fg); }
+    .p-blue { background: var(--blue-bg); color: var(--blue-fg); }
+    .p-gold { background: var(--gold-bg); color: var(--gold-fg); }
+    .p-gray { background: var(--gray-bg); color: var(--gray-fg); }
+
+    /* KANBAN */
+    .kanban-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(220px, 1fr));
+      gap: 12px;
+      overflow-x: auto;
+    }
+    .kanban-col {
+      background: var(--bg-sidebar);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 420px;
+    }
+    .kanban-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 4px; }
+    .kanban-cnt { font-size: 11.5px; font-weight: 700; color: var(--text-muted); }
+    .kanban-cards { display: flex; flex-direction: column; gap: 8px; }
+    .kanban-empty { font-size: 11.5px; color: var(--text-soft); text-align: center; padding: 20px 8px; }
+    .k-card {
+      width: 100%;
+      text-align: left;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 10px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      transition: transform 0.12s, border-color 0.12s;
+    }
+    .k-card:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .k-card-top { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-muted); margin-bottom: 5px; }
+    .k-title { font-size: 12.3px; font-weight: 600; line-height: 1.38; margin-bottom: 7px; }
+    .k-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 10.5px; color: var(--text-muted); }
+    .k-cat { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* TOP 3 MONITOR */
+    .top3-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .top3-panel {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .top3-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .top3-head h3 { font-size: 14px; font-weight: 700; }
+    .top3-slots { display: flex; flex-direction: column; gap: 8px; }
+    .slot-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 7px;
+      border: 1px solid #f3dfb1;
+      background: #fffdf7;
+      cursor: pointer;
+    }
+    .slot-card:hover { border-color: #d97706; }
+    .slot-rank {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: #fef3c7;
+      color: #92400e;
+      white-space: nowrap;
+    }
+    .slot-body { flex: 1; min-width: 0; }
+    .slot-title { font-size: 12.5px; font-weight: 700; }
+    .slot-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .overflow-box { background: #fef2f2; border: 1px solid #fecaca; border-radius: 7px; padding: 10px; font-size: 12px; }
+    .overflow-head { font-weight: 700; color: #991b1b; margin-bottom: 6px; }
+    .overflow-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-top: 1px dashed #fca5a5; cursor: pointer; }
+    .ok-box { background: #f2faf5; border: 1px solid #d0e8d7; color: var(--green-fg); border-radius: 7px; padding: 9px 12px; font-size: 12px; font-weight: 500; }
+
+    .chrono-list { display: flex; flex-direction: column; gap: 5px; max-height: 400px; overflow-y: auto; }
+    .chrono-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 6px;
+      border: 1px solid #f1f1ef;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .chrono-row:hover { background: var(--bg-sidebar); }
+    .chrono-idx { font-weight: 700; color: var(--text-soft); width: 26px; flex-shrink: 0; }
+    .chrono-date { font-size: 11px; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; }
+    .chrono-title { font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* BOTTOM STRIP */
+    .bottom-strip {
+      margin-top: auto;
+      background: var(--bg-sidebar);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+    }
+    .bs-left { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .bs-chip { background: #fff; border: 1px solid #e3e2df; padding: 2px 8px; border-radius: 99px; font-weight: 600; font-size: 11px; }
+    .bs-right { color: var(--text-muted); font-size: 11px; }
+
+    /* SIDE PEEK DRAWER */
+    .side-peek {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 370px;
+      max-width: 94vw;
+      height: 100vh;
+      background: #fff;
+      border-left: 1px solid var(--border);
+      box-shadow: -8px 0 28px rgba(15, 23, 42, 0.08);
+      transform: translateX(100%);
+      transition: transform 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      z-index: 60;
+    }
+    .side-peek.is-open { transform: translateX(0); }
+    .peek-head {
+      height: 48px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .peek-head-left { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+    .peek-chip { font-size: 10.5px; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 2px 7px; border-radius: 4px; }
+    .peek-content { padding: 16px 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+    .peek-title { font-size: 16.5px; font-weight: 800; line-height: 1.35; }
+    .prop-table { display: flex; flex-direction: column; gap: 9px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .prop-row { display: grid; grid-template-columns: 112px 1fr; gap: 8px; align-items: center; font-size: 12px; }
+    .prop-row > span { color: var(--text-muted); }
+    .prop-row > strong { font-weight: 600; word-break: break-word; }
+    .peek-slug { font-size: 11px; background: var(--gray-bg); padding: 2px 6px; border-radius: 4px; word-break: break-all; }
+    .peek-note { background: var(--bg-sidebar); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 11.8px; color: var(--gray-fg); }
+    .peek-note.warn { background: #fffbf0; border-color: #f3dfb1; color: var(--amber-fg); }
+    .peek-note-head { font-weight: 700; color: var(--text); margin-bottom: 4px; font-size: 11.8px; }
+    .peek-actions { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+    .act-btn { text-align: center; padding: 9px 12px; border-radius: 6px; font-size: 12.5px; font-weight: 600; display: block; }
+    .act-btn.primary { background: var(--accent); color: #fff; }
+    .act-btn.primary:hover { background: #1a73cc; }
+    .act-btn.secondary { background: #fff; color: var(--text); border: 1px solid var(--border-strong); }
+    .act-btn.secondary:hover { background: var(--bg-sidebar); }
+
+    .icon-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      font-size: 15px;
+    }
+    .icon-btn:hover { background: var(--bg-hover); color: var(--text); }
+
+    /* RESPONSIVE */
+    @media (max-width: 1100px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .top3-layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 900px) {
+      .icon-btn.mobile-only { display: inline-flex; }
+      #btnCloseSidebarMobile { display: inline-flex; }
+      .os-sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+        box-shadow: 8px 0 28px rgba(0, 0, 0, 0.14);
+      }
+      .os-sidebar.is-open { transform: translateX(0); }
+      .mobile-backdrop.is-open {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.35);
+        z-index: 35;
+      }
+      .sync-badge { display: none; }
+      .os-body { padding: 14px; }
+    }
+    @media (max-width: 600px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .os-topbar { padding: 0 12px; }
+    }
+  </style>
+</body>
+</html>

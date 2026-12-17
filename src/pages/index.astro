@@ -2,20 +2,23 @@
 import Layout from '../layouts/Layout.astro';
 import { getCollection } from 'astro:content';
 import brand from '../content/settings/brand.json';
-import { isPostLive, getEffectivePublishDate, formatDateVN } from '../utils/postVisibility';
+import {
+  isPostLive,
+  getEffectivePublishDate,
+  formatDateVN,
+  partitionFeaturedAndRecentPosts,
+} from '../utils/postVisibility';
 
-// 1. Lấy bài viết đã xuất bản (bao gồm bài lên lịch đã tới giờ UTC+7), ưu tiên bài ghim rồi tới ngày mới nhất
-const allPosts = await getCollection('posts', ({ data }) => isPostLive(data));
-allPosts.sort((a, b) => {
-  const featDiff = (b.data.isFeatured ? 1 : 0) - (a.data.isFeatured ? 1 : 0);
-  if (featDiff !== 0) return featDiff;
-  if (a.data.isFeatured && b.data.isFeatured) {
-    const posDiff = Number(a.data.featuredPosition || '9') - Number(b.data.featuredPosition || '9');
-    if (posDiff !== 0) return posDiff;
-  }
-  return getEffectivePublishDate(b.data).getTime() - getEffectivePublishDate(a.data).getTime();
-});
-const latestReviews = allPosts.slice(0, 3);
+// 1. Lấy bài viết đã xuất bản (bao gồm bài lên lịch đã tới giờ UTC+7):
+//    Top 3 bài được ghim nổi bật + các bài còn lại tự động hiển thị theo thời gian đăng giảm dần về quá khứ
+const livePosts = await getCollection('posts', ({ data }) => isPostLive(data));
+const { pinnedPosts, recentPosts, orderedPosts: allPosts } = partitionFeaturedAndRecentPosts(livePosts, 3);
+const latestReviews = pinnedPosts.length >= 3 ? pinnedPosts : allPosts.slice(0, 3);
+const pinnedSlugSet = new Set(latestReviews.map((p) => p.id));
+const chronologicalPosts = livePosts
+  .filter((p) => !pinnedSlugSet.has(p.id))
+  .sort((a, b) => getEffectivePublishDate(b.data).getTime() - getEffectivePublishDate(a.data).getTime());
+const homeRecentPosts = chronologicalPosts.slice(0, 6);
 
 // 2. Lấy toàn bộ phòng tập & sân bãi từ Keystatic Content Collection
 const rawLocations = await getCollection('locations');
@@ -215,6 +218,9 @@ const areaOptions = [
               <div class="review-mini-card">
                 <div class="mini-card-thumb">
                   <img src={post.data.coverImage || fallbackImages[post.data.category] || fallbackImages['gym']} alt={post.data.title} />
+                  {post.data.isFeatured && (
+                    <span class="mini-pinned-badge">📌 Ghim nổi bật</span>
+                  )}
                   {review && review.isReviewPost && (
                     <span class="mini-rating-badge">★ {review.overallRating} - {review.rankBadge}</span>
                   )}
@@ -229,6 +235,32 @@ const areaOptions = [
             );
           })}
         </div>
+
+        {homeRecentPosts.length > 0 && (
+          <div class="recent-timeline-block">
+            <div class="recent-timeline-head">
+              <h3 class="recent-timeline-title">🕒 Bài Viết Mới Nhất (Tự Động Theo Thời Gian)</h3>
+              <a href="/bai-viet" class="recent-timeline-more">Xem đủ {chronologicalPosts.length} bài mới hơn →</a>
+            </div>
+            <div class="recent-timeline-grid">
+              {homeRecentPosts.map(post => {
+                const slug = post.id.replace(/\.(md|mdoc|mdx)$/, '');
+                return (
+                  <a href={`/bai-viet/${slug}`} class="recent-timeline-item">
+                    <div class="recent-timeline-thumb">
+                      <img src={post.data.coverImage || fallbackImages[post.data.category] || fallbackImages['gym']} alt={post.data.title} loading="lazy" />
+                    </div>
+                    <div class="recent-timeline-info">
+                      <span class="recent-timeline-date">📅 {formatDateVN(getEffectivePublishDate(post.data))}</span>
+                      <h4 class="recent-timeline-name">{post.data.title}</h4>
+                      {post.data.summary && <p class="recent-timeline-desc">{post.data.summary}</p>}
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   )}
@@ -1031,6 +1063,18 @@ const areaOptions = [
     height: 100%;
     object-fit: cover;
   }
+  .mini-pinned-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: rgba(245, 158, 11, 0.94);
+    color: #111827;
+    padding: 3px 10px;
+    border-radius: var(--radius-full);
+    font-size: 11px;
+    font-weight: 800;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  }
   .mini-rating-badge {
     position: absolute;
     bottom: 12px;
@@ -1074,6 +1118,96 @@ const areaOptions = [
     font-size: 13px;
     font-weight: 700;
     color: var(--primary);
+  }
+
+  /* Chronological Feed Below Top 3 Pinned */
+  .recent-timeline-block {
+    margin-top: 28px;
+    padding-top: 22px;
+    border-top: 1px dashed var(--border-color);
+  }
+  .recent-timeline-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .recent-timeline-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #fff;
+  }
+  .recent-timeline-more {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--primary);
+  }
+  .recent-timeline-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .recent-timeline-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 12px;
+    transition: var(--transition-smooth);
+  }
+  .recent-timeline-item:hover {
+    border-color: var(--border-hover);
+    transform: translateY(-2px);
+  }
+  .recent-timeline-thumb {
+    width: 92px;
+    height: 68px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #191f2e;
+  }
+  .recent-timeline-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .recent-timeline-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .recent-timeline-date {
+    font-size: 11.5px;
+    color: var(--text-dim);
+  }
+  .recent-timeline-name {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .recent-timeline-desc {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  @media (max-width: 768px) {
+    .recent-timeline-grid {
+      grid-template-columns: 1fr;
+    }
   }
 
   /* Cards Grid */
