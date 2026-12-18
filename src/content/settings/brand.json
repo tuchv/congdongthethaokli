@@ -12,14 +12,9 @@
       "enabled": true
     },
     {
-      "moduleId": "featured_locations",
-      "enabled": true,
-      "customTitle": "Phòng Tập & Studio Nổi Bật"
-    },
-    {
       "moduleId": "featured_articles",
       "enabled": true,
-      "customTitle": "Góc Thẩm Định & Tin Nổi Bật"
+      "customTitle": "Tin & Hoạt động nổi bật"
     },
     {
       "moduleId": "intent_router",
@@ -38,14 +33,14 @@
   },
   "brandName": "Cộng Đồng Thể Thao Kli",
   "shortName": "COMMUNICATION SPORTS",
-  "hotline": "@90 88 66 393",
+  "hotline": "@908866393",
   "zaloGroup": "https://zalo.me/g/d8pceymx51f7n3tz8gyf",
   "fbGroup": "https://zalo.me/g/d8pceymx51f7n3tz8gyf",
   "noPhoneButtonText": "Chi tiết xem tại nhóm tập",
   "statsHoiVien": "1,000+",
   "statsHoiVienLabel": "Hội viên quan tâm",
-  "statsDiaDiem": "150+",
-  "statsDiaDiemLabel": "Phòng tập & Câu lạc bộ đã xác thực",
+  "statsDiaDiem": "15+",
+  "statsDiaDiemLabel": "Phòng tập & Câu lạc bộ",
   "statsHLV": "55+",
   "statsHLVLabel": "HLV & Đối tác",
   "statsHoTro": "100%",
