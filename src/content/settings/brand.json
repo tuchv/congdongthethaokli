@@ -10,10 +10,6 @@
       "enabled": true
     },
     {
-      "moduleId": "intent_router",
-      "enabled": true
-    },
-    {
       "moduleId": "featured_locations",
       "enabled": true,
       "customTitle": "Phòng Tập & Studio Nổi Bật"
@@ -24,6 +20,10 @@
       "customTitle": "Góc Thẩm Định & Tin Nổi Bật"
     },
     {
+      "moduleId": "intent_router",
+      "enabled": true
+    },
+    {
       "moduleId": "exchange_cta",
       "enabled": true
     }
@@ -31,17 +31,11 @@
   "introMedia": {
     "enabled": true,
     "mediaType": "image",
-    "eyebrow": "KHÁM PHÁ CỘNG ĐỒNG THỂ THAO KLI",
-    "title": "Tìm Phòng Tập Đúng Gu — Giữ Vững Nhịp Tập Mỗi Tuần",
-    "description": "Tra cứu nhanh phòng tập & studio Group X đã xác thực, đọc đánh giá khách quan từ hội viên và kết nối ghép thẻ ngắn hạn minh bạch.",
     "ctaText": "Xem toàn bộ danh bạ phòng tập",
     "ctaUrl": "/tim-phong-tap"
   },
   "brandName": "Cộng Đồng Thể Thao Kli",
   "shortName": "COMMUNICATION SPORTS",
-  "heroBadgeText": "Tìm kiếm địa điểm tập luyện thể thao",
-  "tagline": "Nối đam mê - Vững nhịp tập",
-  "subTagline": "Nền tảng hỗ trợ hội viên tìm kiếm phòng tập, sân tập thể thao và huấn luyện viên uy tín trên toàn quốc.",
   "hotline": "@90 88 66 393",
   "zaloGroup": "https://zalo.me/g/d8pceymx51f7n3tz8gyf",
   "fbGroup": "https://zalo.me/g/d8pceymx51f7n3tz8gyf",
@@ -63,6 +57,5 @@
     "Mọi thông tin ưu đãi, đường dẫn nhóm và hình ảnh được cập nhật trực tiếp qua CMS bởi Ban Biên Tập."
   ],
   "ctaTitle": "Đừng Để Nhịp Tập Của Bạn Bị Gián Đoạn",
-  "ctaDescription": "Tham gia ngay các nhóm thảo luận Zalo & Facebook của Cộng Đồng Thể Thao Kli để cập nhật danh sách phòng tập đối tác, số liên hệ mới nhất và nhận vé tập ưu đãi.",
   "disclaimerText": "Thông tin phòng tập và ưu đãi được tổng hợp từ công bố của từng cơ sở và đóng góp của thành viên Cộng đồng Thể thao Kli. Chính sách hỗ trợ có thể thay đổi theo từng thời điểm — vui lòng kiểm tra trực tiếp với lễ tân cơ sở hoặc tham khảo thêm tại nhóm Zalo Kli."
 }
