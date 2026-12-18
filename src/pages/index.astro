@@ -8,1657 +8,1092 @@ import {
   formatDateVN,
   partitionFeaturedAndRecentPosts,
 } from '../utils/postVisibility';
+import {
+  sportCategories,
+  regionNames,
+  areaOptions,
+  fallbackImages,
+  normalizeLocations,
+} from '../utils/locationMeta';
+import { parseVideoUrl } from '../utils/mediaEmbed';
 
-// 1. Lấy bài viết đã xuất bản (bao gồm bài lên lịch đã tới giờ UTC+7):
-//    Top 3 bài được ghim nổi bật + các bài còn lại tự động hiển thị theo thời gian đăng giảm dần về quá khứ
+export const prerender = true;
+
+// 1. Lấy bài viết đã air: Top 3 Ghim nổi bật (Trang chủ Cấp 1 giữ gọn, toàn bộ dòng thời gian ở Cấp 2 /bai-viet)
 const livePosts = await getCollection('posts', ({ data }) => isPostLive(data));
-const { pinnedPosts, recentPosts, orderedPosts: allPosts } = partitionFeaturedAndRecentPosts(livePosts, 3);
-const latestReviews = pinnedPosts.length >= 3 ? pinnedPosts : allPosts.slice(0, 3);
-const pinnedSlugSet = new Set(latestReviews.map((p) => p.id));
-const chronologicalPosts = livePosts
-  .filter((p) => !pinnedSlugSet.has(p.id))
-  .sort((a, b) => getEffectivePublishDate(b.data).getTime() - getEffectivePublishDate(a.data).getTime());
-const homeRecentPosts = chronologicalPosts.slice(0, 6);
+const { pinnedPosts, orderedPosts: allPosts } = partitionFeaturedAndRecentPosts(livePosts, 3);
+const top3Articles = pinnedPosts.length >= 3 ? pinnedPosts : allPosts.slice(0, 3);
 
-// 2. Lấy toàn bộ phòng tập & sân bãi từ Keystatic Content Collection
+// 2. Lấy phòng tập & sân bãi (Top 3 nổi bật cho Trang chủ Cấp 1; toàn bộ 15+ ở Cấp 2 /tim-phong-tap)
 const rawLocations = await getCollection('locations');
+const locationsList = normalizeLocations(rawLocations);
+const top3Locations = locationsList.slice(0, 3);
 
-const sportNames: Record<string, string> = {
-  'gym': 'Gym & Fitness',
-  'group-x': 'Group X & Dance',
-  'yoga': 'Yoga & Pilates',
-  'indoor': 'Thể thao trong nhà',
-  'swimming': 'Bơi lội bốn mùa',
-  'outdoor': 'Thể thao ngoài trời',
-};
+// 3. Lấy số tin Ghép thẻ đang mở
+const rawExchange = await getCollection('exchange');
+const openExchangeCount = rawExchange.filter((e) => e.data.status !== 'closed').length;
 
-const regionNames: Record<string, string> = {
-  'ha-noi': 'Hà Nội',
-  'hcm': 'TP. Hồ Chí Minh',
-  'da-nang': 'Đà Nẵng',
-  'bien-hoa': 'Đồng Nai (Biên Hòa)',
-};
-
-const fallbackImages: Record<string, string> = {
-  'gym': 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=800&q=80',
-  'group-x': 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=800&q=80',
-  'yoga': 'https://images.unsplash.com/photo-1545205597-3d9d02c29597?auto=format&fit=crop&w=800&q=80',
-  'indoor': 'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&w=800&q=80',
-  'swimming': 'https://images.unsplash.com/photo-1576610616656-d3aa5d1f4534?auto=format&fit=crop&w=800&q=80',
-  'outdoor': 'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=800&q=80',
-};
-
-const locationsList = rawLocations
-  .map(entry => {
-    const d = entry.data;
-    return {
-      id: entry.id.replace(/\.json$/, ''),
-      name: d.name,
-      region: d.region,
-      regionName: regionNames[d.region] || d.region,
-      area: d.area,
-      areaName: d.areaName,
-      sport: d.sport,
-      sportName: sportNames[d.sport] || d.sport,
-      address: d.address,
-      phone: (d.phone || '').trim(),
-      priceRange: d.priceRange,
-      rating: d.rating,
-      reviewsCount: d.reviewsCount,
-      badge: d.badge,
-      supportCali: d.supportCali || '',
-      specialOffer: d.specialOffer || '',
-      description: d.description || '',
-      notes: d.notes || '',
-      facilities: d.facilities || [],
-      image: d.image || fallbackImages[d.sport] || fallbackImages['gym'],
-      isFeatured: d.isFeatured,
-    };
-  })
-  .sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0));
-
-const noPhoneBtnText = brand.noPhoneButtonText || 'Chi tiết xem tại nhóm tập';
-const zaloGroupUrl = brand.zaloGroup || 'https://zalo.me/g/klisports';
-
-const areaOptions = [
-  { id: 'le-van-luong', name: 'Lê Văn Lương / Thanh Xuân', region: 'ha-noi' },
-  { id: 'cau-giay', name: 'Cầu Giấy', region: 'ha-noi' },
-  { id: 'dong-da', name: 'Đống Đa', region: 'ha-noi' },
-  { id: 'hai-ba-trung', name: 'Hai Bà Trưng', region: 'ha-noi' },
-  { id: 'tay-ho', name: 'Tây Hồ', region: 'ha-noi' },
-  { id: 'long-bien', name: 'Long Biên', region: 'ha-noi' },
-  { id: 'nam-tu-liem', name: 'Mỹ Đình / Nam Từ Liêm', region: 'ha-noi' },
-  { id: 'ha-dong', name: 'Hà Đông', region: 'ha-noi' },
-  { id: 'nguyen-khuyen', name: 'Nguyễn Thị Định / Trung Hòa', region: 'ha-noi' },
-  { id: 'ba-dinh', name: 'Ba Đình', region: 'ha-noi' },
-  { id: 'quan-7', name: 'Quận 7 (Phú Mỹ Hưng)', region: 'hcm' },
+// 4. Đọc cấu hình thứ tự Module & Ảnh/Video từ Keystatic ("Cấu Hình Chung Thương Hiệu")
+const brandCfg = brand as Record<string, any>;
+const defaultModules = [
+  { moduleId: 'search_hero', enabled: true, customTitle: '' },
+  { moduleId: 'media_showcase', enabled: true, customTitle: '' },
+  { moduleId: 'intent_router', enabled: true, customTitle: '' },
+  { moduleId: 'featured_locations', enabled: true, customTitle: 'Phòng Tập & Studio Nổi Bật' },
+  { moduleId: 'featured_articles', enabled: true, customTitle: 'Góc Thẩm Định & Tin Nổi Bật' },
+  { moduleId: 'exchange_cta', enabled: true, customTitle: '' },
 ];
+
+const configuredModules =
+  Array.isArray(brandCfg.homepageModules) && brandCfg.homepageModules.length > 0
+    ? brandCfg.homepageModules.filter((m: any) => m && m.enabled !== false)
+    : defaultModules;
+
+const introMedia = brandCfg.introMedia || {
+  enabled: true,
+  mediaType: 'image',
+  eyebrow: 'KHÁM PHÁ CỘNG ĐỒNG THỂ THAO KLI',
+  title: 'Tìm Phòng Tập Đúng Gu — Giữ Vững Nhịp Tập Mỗi Tuần',
+  description:
+    'Tra cứu nhanh phòng tập & studio Group X đã xác thực, đọc đánh giá khách quan từ hội viên và kết nối ghép thẻ ngắn hạn minh bạch.',
+  image: '',
+  videoUrl: '',
+  ctaText: 'Xem toàn bộ danh bạ phòng tập',
+  ctaUrl: '/tim-phong-tap',
+};
+
+const parsedVideo = introMedia.mediaType === 'video' ? parseVideoUrl(introMedia.videoUrl) : { kind: 'none', src: '' };
+const showcaseImgSrc =
+  (introMedia.image || '').trim() ||
+  'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1400&q=80';
+
+const zaloGroupUrl = brand.zaloGroup || 'https://zalo.me/g/d8pceymx51f7n3tz8gyf';
+const noPhoneBtnText = brand.noPhoneButtonText || 'Chi tiết xem tại nhóm tập';
+const safeLocationsJson = JSON.stringify(locationsList).replace(/</g, '\\u003c');
+const safeAreasJson = JSON.stringify(areaOptions).replace(/</g, '\\u003c');
 ---
 
-<Layout>
-  <!-- ==================== HERO SECTION ==================== -->
-  <header class="hero-section">
-    <div class="hero-glow"></div>
+<Layout
+  title={`${brand.brandName} | Tìm Phòng Tập, Đánh Giá & Ghép Thẻ Minh Bạch`}
+  description={brand.subTagline}
+>
+  <!-- LES MILLS STYLE SPORT CATEGORY STRIP (NHẢY THẲNG SANG CẤP 2 /tim-phong-tap?sport=...) -->
+  <section class="home-cat-strip" aria-label="Danh mục bộ môn">
     <div class="container">
-      <div class="hero-content">
-        <div class="badge-alert">
-          <span>{brand.heroBadgeText}</span>
-        </div>
-        <h1 class="hero-title">
-          CỘNG ĐỒNG THỂ THAO <span class="highlight">KLI</span>
-        </h1>
-        <p class="hero-subtitle">{brand.subTagline}</p>
-
-        <!-- Stats Ribbon (Đọc 100% từ CMS brandSettings) -->
-        <div class="stats-ribbon">
-          <div class="stat-item">
-            <div class="stat-number">{brand.statsHoiVien}</div>
-            <div class="stat-label">{brand.statsHoiVienLabel}</div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-number">{brand.statsDiaDiem}</div>
-            <div class="stat-label">{brand.statsDiaDiemLabel}</div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-number">{brand.statsHLV}</div>
-            <div class="stat-label">{brand.statsHLVLabel}</div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-number">{brand.statsHoTro}</div>
-            <div class="stat-label">{brand.statsHoTroLabel}</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ==================== INTERACTIVE SEARCH PANEL ==================== -->
-      <section class="search-panel" id="search-section">
-        <div class="search-row">
-          <div class="input-box">
-            <svg viewBox="0 0 256 256" fill="currentColor">
-              <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
-            </svg>
-            <input type="text" id="keywordInput" class="search-input" placeholder="Tìm tên phòng, đường phố, HLV (vd: Nova, Paul Kent, Mỹ Đình, Yoga...)">
-          </div>
-
-          <div>
-            <select id="regionSelect" class="search-select">
-              <option value="all">📍 Tất cả Tỉnh / Thành phố</option>
-              <option value="ha-noi">📍 Hà Nội</option>
-              <option value="hcm">📍 TP. Hồ Chí Minh</option>
-              <option value="da-nang">📍 Đà Nẵng</option>
-              <option value="bien-hoa">📍 Đồng Nai (Biên Hòa)</option>
-            </select>
-          </div>
-
-          <div>
-            <select id="areaSelect" class="search-select">
-              <option value="all">🏢 Tất cả Khu vực / Quận</option>
-              {areaOptions.map(a => (
-                <option value={a.id} data-region={a.region}>{a.name}</option>
-              ))}
-            </select>
-          </div>
-
-          <button type="button" class="btn-search-main" id="btnSearchNow">
-            <span>Tìm Kiếm Ngay</span>
-          </button>
-        </div>
-      </section>
-
-      <!-- Category Filter Pills -->
-      <div class="category-pills" id="categoryPills">
-        <button type="button" class="pill-btn active" data-cat="all">🔥 Tất cả</button>
-        <button type="button" class="pill-btn" data-cat="gym">🏋️ Gym & Fitness</button>
-        <button type="button" class="pill-btn" data-cat="group-x">💃 Group X & Dance</button>
-        <button type="button" class="pill-btn" data-cat="yoga">🧘 Yoga & Pilates</button>
-        <button type="button" class="pill-btn" data-cat="indoor">🏸 Thể thao trong nhà</button>
-        <button type="button" class="pill-btn" data-cat="swimming">🏊 Bơi lội</button>
-        <button type="button" class="pill-btn" data-cat="outdoor">🎾 Ngoài trời</button>
-      </div>
-    </div>
-  </header>
-
-  <div class="home-content-flow" id="homeContentFlow">
-  <!-- ==================== KHỐI KẾT NỐI TÌM KIẾM & CHUYỂN NHƯỢNG ==================== -->
-  <section class="exchange-highlight-bar">
-    <div class="container">
-      <div class="exchange-strip">
-        <div class="exchange-strip-text">
-          <span class="strip-pill">🆕 CHUYÊN MỤC MỚI</span>
-          <h3>Cộng Đồng Tìm Kiếm - Ghép Thẻ Kèm Cặp & Chuyển Nhượng Minh Bạch</h3>
-          <p>Tìm bạn chia sẻ Gói Kèm Cặp ngắn hạn (từ 37k/buổi), chuyển nhượng thẻ tập hoặc ghép lịch sân thể thao cùng hội viên Kli.</p>
-        </div>
-        <a href="/tim-kiem-chuyen-nhuong" class="btn-strip-cta">
-          <span>🔄 Khám Phá Bảng Tin Ghép Thẻ →</span>
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== KHỐI BÀI VIẾT & REVIEW MỚI NHẤT ==================== -->
-  {latestReviews.length > 0 && (
-    <section class="latest-reviews-section">
-      <div class="container">
-        <div class="section-header-bar">
-          <div>
-            <span class="section-tag">Góc Thẩm Định & Đánh Giá</span>
-            <h2 class="section-title-sm">Bài Viết & Xếp Hạng Phòng Tập Nổi Bật</h2>
-          </div>
-          <a href="/bai-viet" class="btn-view-all-posts">
-            <span>Xem tất cả bài viết ({allPosts.length})</span>
-            <span>→</span>
+      <div class="cat-strip-row">
+        {sportCategories.map((cat) => (
+          <a
+            href={cat.id === 'all' ? '/tim-phong-tap' : `/tim-phong-tap?sport=${cat.id}`}
+            class={`cat-pill-link ${cat.id === 'all' ? 'is-highlight' : ''}`}
+          >
+            <span>{cat.icon}</span>
+            <span>{cat.label}</span>
           </a>
-        </div>
-
-        <div class="latest-reviews-grid">
-          {latestReviews.map(post => {
-            const slug = post.id.replace(/\.(md|mdoc|mdx)$/, '');
-            const review = post.data.venueReview;
-            return (
-              <div class="review-mini-card">
-                <div class="mini-card-thumb">
-                  <img src={post.data.coverImage || fallbackImages[post.data.category] || fallbackImages['gym']} alt={post.data.title} />
-                  {post.data.isFeatured && (
-                    <span class="mini-pinned-badge">📌 Ghim nổi bật</span>
-                  )}
-                  {review && review.isReviewPost && (
-                    <span class="mini-rating-badge">★ {review.overallRating} - {review.rankBadge}</span>
-                  )}
-                </div>
-                <div class="mini-card-body">
-                  <span class="mini-card-date">{formatDateVN(getEffectivePublishDate(post.data))}</span>
-                  <h3 class="mini-card-title"><a href={`/bai-viet/${slug}`}>{post.data.title}</a></h3>
-                  <p class="mini-card-desc">{post.data.summary}</p>
-                  <a href={`/bai-viet/${slug}`} class="mini-card-link">Xem đánh giá chi tiết →</a>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {homeRecentPosts.length > 0 && (
-          <div class="recent-timeline-block">
-            <div class="recent-timeline-head">
-              <h3 class="recent-timeline-title">🕒 Bài Viết Mới Nhất (Tự Động Theo Thời Gian)</h3>
-              <a href="/bai-viet" class="recent-timeline-more">Xem đủ {chronologicalPosts.length} bài mới hơn →</a>
-            </div>
-            <div class="recent-timeline-grid">
-              {homeRecentPosts.map(post => {
-                const slug = post.id.replace(/\.(md|mdoc|mdx)$/, '');
-                return (
-                  <a href={`/bai-viet/${slug}`} class="recent-timeline-item">
-                    <div class="recent-timeline-thumb">
-                      <img src={post.data.coverImage || fallbackImages[post.data.category] || fallbackImages['gym']} alt={post.data.title} loading="lazy" />
-                    </div>
-                    <div class="recent-timeline-info">
-                      <span class="recent-timeline-date">📅 {formatDateVN(getEffectivePublishDate(post.data))}</span>
-                      <h4 class="recent-timeline-name">{post.data.title}</h4>
-                      {post.data.summary && <p class="recent-timeline-desc">{post.data.summary}</p>}
-                    </div>
-                  </a>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </div>
-    </section>
-  )}
-
-  <!-- ==================== MAIN DIRECTORY SECTION ==================== -->
-  <main class="results-section" id="resultsSection">
-    <div class="container">
-      <div class="section-header-bar">
-        <div class="results-count-badge">
-          <span id="resultsHeadingTag">Danh Sách Phòng Tập & Sân Bãi (Nguồn CMS)</span>
-          <div id="resultsCount">Tìm thấy {locationsList.length} địa điểm phù hợp</div>
-        </div>
-
-        <div class="sort-control">
-          <button type="button" class="btn-clear-search" id="btnClearSearchTop" style="display:none;">✕ Xóa bộ lọc</button>
-          <label for="sortSelect">Sắp xếp:</label>
-          <select id="sortSelect" class="sort-select">
-            <option value="featured">Đề xuất nổi bật</option>
-            <option value="rating">Đánh giá cao nhất</option>
-            <option value="name">Tên A - Z</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Results Grid (Render sẵn từ SSR/SSG + Cập nhật động khi lọc) -->
-      <div class="cards-grid" id="cardsGrid">
-        {locationsList.map(item => (
-          <div class="place-card">
-            <div class="card-thumb">
-              <img src={item.image} alt={item.name} loading="lazy" />
-              <div class={`card-badge ${item.badge.includes('Cali') ? 'badge-cali' : 'badge-verified'}`}>{item.badge}</div>
-              <div class="card-sport-tag">{item.sportName}</div>
-              <div class="card-rating">★ {item.rating}</div>
-            </div>
-            <div class="card-body">
-              <div class="card-location-meta">📍 {item.areaName} • {item.regionName}</div>
-              <h3 class="card-title">{item.name}</h3>
-              <div class="card-offer-box"><strong>Chính sách / Ưu đãi:</strong> {item.specialOffer}</div>
-              <div class="card-address">📍 {item.address}</div>
-              <div class="card-facilities">
-                {item.facilities.slice(0, 3).map(f => <span class="facility-chip">{f}</span>)}
-              </div>
-              <div class="card-footer">
-                <div class="card-price"><span>Mức giá</span><strong>{item.priceRange}</strong></div>
-                <div class="card-actions">
-                  <button type="button" class="btn-card-detail" data-loc-id={item.id}>Chi tiết</button>
-                  {item.phone ? (
-                    <a href={`tel:${item.phone}`} class="btn-card-call">📞 Gọi</a>
-                  ) : (
-                    <a href={zaloGroupUrl} target="_blank" rel="noopener noreferrer" class="btn-card-group">{noPhoneBtnText}</a>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
         ))}
       </div>
     </div>
-  </main>
-  </div>
-
-  <!-- ==================== BENEFITS SECTION ==================== -->
-  <section class="benefits-section" id="benefits-section">
-    <div class="container">
-      <div class="section-title-wrap">
-        <span class="section-tag">Đặc Quyền Hội Viên</span>
-        <h2 class="section-title">Tại Sao Nên Đồng Hành Cùng {brand.brandName}?</h2>
-        <p class="section-desc">Chúng tôi là tổ chức cộng đồng độc lập, hoạt động vì quyền lợi chính đáng của những người đam mê rèn luyện thể chất.</p>
-      </div>
-
-      <div class="benefits-grid">
-        <div class="benefit-card">
-          <div class="benefit-icon">🔄</div>
-          <h3 class="benefit-title">Chuyển Đổi Quyền Lợi Linh Hoạt</h3>
-          <p class="benefit-desc">Hỗ trợ kết nối chuyển đổi ngang hoặc nhận ưu đãi lên đến 80% từ các phòng tập đối tác cho hội viên gặp khó khăn khi Cali tạm ngưng.</p>
-        </div>
-        <div class="benefit-card">
-          <div class="benefit-icon">⭐</div>
-          <h3 class="benefit-title">Thông Tin Thực Tế & Minh Bạch</h3>
-          <p class="benefit-desc">Mọi thông tin về giá cả, cơ sở vật chất và SĐT liên hệ đều được đội ngũ biên tập xác minh và cập nhật trực tiếp qua CMS.</p>
-        </div>
-        <div class="benefit-card">
-          <div class="benefit-icon">🤝</div>
-          <h3 class="benefit-title">Gặp Lại HLV Quen Thuộc</h3>
-          <p class="benefit-desc">Cập nhật danh sách studio, lớp học do các HLV Group X, Yoga từng giảng dạy tại Cali đứng lớp để bạn giữ nguyên nhịp độ tập luyện.</p>
-        </div>
-        <div class="benefit-card">
-          <div class="benefit-icon">🎾</div>
-          <h3 class="benefit-title">Kết Nối Bạn Tập & Giao Lưu</h3>
-          <p class="benefit-desc">Tham gia các nhóm giao lưu Pickleball, Cầu lông, Bơi lội, Chạy bộ theo từng khu vực tại Hà Nội, TP.HCM hàng tuần.</p>
-        </div>
-      </div>
-    </div>
   </section>
 
-  <!-- ==================== ABOUT & STORY SECTION ==================== -->
-  <section class="about-section" id="about-section">
-    <div class="container">
-      <div class="about-wrap">
-        <div class="about-text">
-          <span class="section-tag">Sứ Mệnh {brand.shortName}</span>
-          <h2>{brand.aboutTitle}</h2>
-          <p>{brand.aboutDescription}</p>
-          <ul class="check-list">
-            {(brand.aboutPoints || []).map(point => (
-              <li><span class="check-icon">✓</span> <span>{point}</span></li>
-            ))}
-          </ul>
-          <a href={zaloGroupUrl} target="_blank" rel="noopener noreferrer" class="btn-nav-cta">
-            <span>Tham Gia Cộng Đồng Zalo Ngay</span>
-          </a>
-        </div>
-
-        <div class="about-image">
-          <img src="https://images.unsplash.com/photo-1517838277536-f5f99be501cd?auto=format&fit=crop&w=800&q=80" alt={brand.brandName}>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== CTA BANNER SECTION ==================== -->
-  <section class="cta-banner-section">
-    <div class="container">
-      <div class="cta-banner">
-        <h2>{brand.ctaTitle}</h2>
-        <p>{brand.ctaDescription}</p>
-        <div class="cta-btns">
-          <a href={zaloGroupUrl} target="_blank" rel="noopener noreferrer" class="btn-zalo-big">
-            <span>💬 Tham Gia Nhóm Zalo Kli</span>
-          </a>
-          <a href={brand.fbGroup} target="_blank" rel="noopener noreferrer" class="btn-fb-big">
-            <span>👥 Tham Gia Group Facebook</span>
-          </a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== MODAL CHI TIẾT ĐỊA ĐIỂM ==================== -->
-  <div class="modal-backdrop" id="detailModal">
-    <div class="modal-card">
-      <button type="button" class="btn-close-modal" id="btnCloseModal">✕</button>
-      <div class="modal-banner">
-        <img id="modalImage" src="" alt="Địa điểm">
-      </div>
-      <div class="modal-content-inner">
-        <h3 id="modalName">Tên địa điểm</h3>
-        <div class="modal-address-line">
-          <span>📍</span>
-          <span id="modalAddress">Địa chỉ chi tiết</span>
-        </div>
-
-        <div class="modal-offer-callout">
-          <h4>🎁 CHÍNH SÁCH HỖ TRỢ & ƯU ĐÃI:</h4>
-          <p id="modalOffer">Nội dung ưu đãi</p>
-        </div>
-
-        <div class="modal-desc-box" id="modalDesc"></div>
-        <div class="modal-notes-box" id="modalNotes" style="display:none;"></div>
-
-        <div class="modal-facilities-title">Tiện ích & Thông tin nổi bật:</div>
-        <div class="modal-chips" id="modalFacilities"></div>
-
-        <div class="modal-actions">
-          <a id="modalPrimaryAction" href="#" class="btn-modal-call">
-            <span>📞 Gọi Điện Tư Vấn</span>
-          </a>
-          <a id="modalMapBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn-modal-map">
-            <span>🗺️ Xem Bản Đồ</span>
-          </a>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- NHÚNG DỮ LIỆU ĐỘNG TỪ KEYSTATIC CMS CHO BỘ LỌC CLIENT-SIDE -->
-  <script id="kliLocationsData" type="application/json" set:html={JSON.stringify(locationsList)}></script>
-  <script id="kliBrandData" type="application/json" set:html={JSON.stringify({ zaloGroup: zaloGroupUrl, noPhoneBtnText })}></script>
-
-  <script is:inline>
-    (() => {
-      const locScript = document.getElementById('kliLocationsData');
-      const brandScript = document.getElementById('kliBrandData');
-      const allLocations = locScript ? JSON.parse(locScript.textContent || '[]') : [];
-      const brandInfo = brandScript ? JSON.parse(brandScript.textContent || '{}') : { zaloGroup: '#', noPhoneBtnText: 'Chi tiết xem tại nhóm tập' };
-
-      let activeCategory = 'all';
-      let currentKeyword = '';
-      let selectedRegion = 'all';
-      let selectedArea = 'all';
-      let activeSort = 'featured';
-      let explicitSearch = false;
-
-      const keywordInput = document.getElementById('keywordInput');
-      const regionSelect = document.getElementById('regionSelect');
-      const areaSelect = document.getElementById('areaSelect');
-      const sortSelect = document.getElementById('sortSelect');
-      const btnSearchNow = document.getElementById('btnSearchNow');
-      const cardsGrid = document.getElementById('cardsGrid');
-      const resultsCount = document.getElementById('resultsCount');
-      const homeContentFlow = document.getElementById('homeContentFlow');
-      const resultsSection = document.getElementById('resultsSection');
-      const resultsHeadingTag = document.getElementById('resultsHeadingTag');
-      const btnClearSearchTop = document.getElementById('btnClearSearchTop');
-      const pillButtons = document.querySelectorAll('.pill-btn');
-
-      const detailModal = document.getElementById('detailModal');
-      const btnCloseModal = document.getElementById('btnCloseModal');
-
-      function hasActiveFilters() {
-        return activeCategory !== 'all' || selectedRegion !== 'all' || selectedArea !== 'all' || currentKeyword !== '';
-      }
-
-      function syncSearchLayout(shouldScroll = false) {
-        const isSearchActive = explicitSearch || hasActiveFilters();
-        if (homeContentFlow) {
-          homeContentFlow.classList.toggle('is-searching', isSearchActive);
-        }
-        if (resultsHeadingTag) {
-          resultsHeadingTag.textContent = isSearchActive
-            ? '🔎 Kết quả Tìm kiếm'
-            : 'Danh Sách Phòng Tập & Sân Bãi (Nguồn CMS)';
-        }
-        if (btnClearSearchTop) {
-          btnClearSearchTop.style.display = isSearchActive ? 'inline-flex' : 'none';
-        }
-        if (shouldScroll && resultsSection) {
-          resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }
-
-      function resetAllFilters() {
-        activeCategory = 'all';
-        selectedRegion = 'all';
-        selectedArea = 'all';
-        currentKeyword = '';
-        explicitSearch = false;
-        if (keywordInput) keywordInput.value = '';
-        if (regionSelect) regionSelect.value = 'all';
-        if (areaSelect) areaSelect.value = 'all';
-        updateAreaOptions();
-        pillButtons.forEach(b => b.classList.toggle('active', b.dataset.cat === 'all'));
-        filterAndRender(false);
-      }
-
-      function filterAndRender(shouldScroll = false) {
-        syncSearchLayout(shouldScroll);
-        let filtered = [...allLocations];
-
-        if (activeCategory !== 'all') {
-          filtered = filtered.filter(i => i.sport === activeCategory);
-        }
-        if (selectedRegion !== 'all') {
-          filtered = filtered.filter(i => i.region === selectedRegion);
-        }
-        if (selectedArea !== 'all') {
-          filtered = filtered.filter(i => i.area === selectedArea);
-        }
-        if (currentKeyword) {
-          filtered = filtered.filter(i => {
-            const haystack = `${i.name} ${i.address} ${i.areaName} ${i.description} ${i.specialOffer} ${i.notes}`.toLowerCase();
-            return haystack.includes(currentKeyword);
-          });
-        }
-
-        if (activeSort === 'rating') {
-          filtered.sort((a, b) => parseFloat(b.rating || '0') - parseFloat(a.rating || '0'));
-        } else if (activeSort === 'name') {
-          filtered.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
-        } else {
-          filtered.sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0));
-        }
-
-        resultsCount.textContent = `Tìm thấy ${filtered.length} địa điểm phù hợp`;
-
-        if (filtered.length === 0) {
-          cardsGrid.innerHTML = `
-            <div class="empty-state">
-              <div style="font-size: 42px; margin-bottom: 12px;">🔍</div>
-              <h3>Không tìm thấy địa điểm phù hợp</h3>
-              <p>Vui lòng thử chọn khu vực khác hoặc đặt lại bộ lọc.</p>
-              <button type="button" class="btn-reset-filter" id="btnResetFilters">Đặt lại bộ lọc</button>
-            </div>
-          `;
-          const resetBtn = document.getElementById('btnResetFilters');
-          if (resetBtn) {
-            resetBtn.addEventListener('click', resetAllFilters);
-          }
-          return;
-        }
-
-        cardsGrid.innerHTML = filtered.map(item => `
-          <div class="place-card">
-            <div class="card-thumb">
-              <img src="${item.image}" alt="${item.name}" loading="lazy" />
-              <div class="card-badge ${item.badge.includes('Cali') ? 'badge-cali' : 'badge-verified'}">${item.badge}</div>
-              <div class="card-sport-tag">${item.sportName}</div>
-              <div class="card-rating">★ ${item.rating}</div>
-            </div>
-            <div class="card-body">
-              <div class="card-location-meta">📍 ${item.areaName} • ${item.regionName}</div>
-              <h3 class="card-title">${item.name}</h3>
-              <div class="card-offer-box"><strong>Chính sách / Ưu đãi:</strong> ${item.specialOffer}</div>
-              <div class="card-address">📍 ${item.address}</div>
-              <div class="card-facilities">
-                ${(item.facilities || []).slice(0, 3).map(f => `<span class="facility-chip">${f}</span>`).join('')}
+  <!-- TRANG CHỦ CẤP 1 — RENDER ĐỘNG ĐÚNG THỨ TỰ MODULE TỪ KEYSTATIC -->
+  <main class="home-level1">
+    {configuredModules.map((mod: any) => {
+      if (mod.moduleId === 'search_hero') {
+        return (
+          <section class="hero-search-module" id="search-section">
+            <div class="container">
+              <div class="hero-top-copy">
+                <span class="hero-eyebrow">{brand.heroBadgeText}</span>
+                <h1 class="hero-h1">{mod.customTitle || brand.tagline}</h1>
+                <p class="hero-sub">{brand.subTagline}</p>
               </div>
-              <div class="card-footer">
-                <div class="card-price"><span>Mức giá</span><strong>${item.priceRange}</strong></div>
-                <div class="card-actions">
-                  <button type="button" class="btn-card-detail" data-loc-id="${item.id}">Chi tiết</button>
-                  ${item.phone
-                    ? `<a href="tel:${item.phone}" class="btn-card-call">📞 Gọi</a>`
-                    : `<a href="${brandInfo.zaloGroup}" target="_blank" rel="noopener noreferrer" class="btn-card-group">${brandInfo.noPhoneBtnText}</a>`
-                  }
+
+              <!-- CHỨC NĂNG KEY ĐẦU TRANG: TÌM KIẾM PHÒNG TẬP -->
+              <form class="key-search-box" id="homeSearchForm">
+                <div class="ks-grid">
+                  <div class="ks-field ks-kw">
+                    <label for="hsKeyword">Tìm phòng tập, studio hoặc bộ môn</label>
+                    <input
+                      type="search"
+                      id="hsKeyword"
+                      placeholder="VD: GX Studio Nguyễn Thị Định, Nova, Elite, BodyCombat..."
+                      autocomplete="off"
+                    />
+                  </div>
+
+                  <div class="ks-field">
+                    <label for="hsRegion">Thành phố</label>
+                    <select id="hsRegion">
+                      <option value="all">Toàn quốc</option>
+                      {Object.entries(regionNames).map(([val, label]) => (
+                        <option value={val}>{label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div class="ks-field">
+                    <label for="hsArea">Quận / Khu vực</label>
+                    <select id="hsArea">
+                      <option value="all">Tất cả khu vực</option>
+                      {areaOptions.map((a) => (
+                        <option value={a.id}>{a.name}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div class="ks-field">
+                    <label for="hsSport">Bộ môn</label>
+                    <select id="hsSport">
+                      {sportCategories.map((c) => (
+                        <option value={c.id}>{c.label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div class="ks-submit">
+                    <button type="submit" class="btn-ks-primary">🔍 Tìm phòng tập</button>
+                  </div>
+                </div>
+
+                <div class="ks-quick-row">
+                  <span class="ks-quick-label">Gợi ý nhanh:</span>
+                  <button type="button" class="ks-tag" data-quick-sport="group-x">💃 Group X / Les Mills</button>
+                  <button type="button" class="ks-tag" data-quick-kw="Nguyễn Thị Định">📍 Nguyễn Thị Định</button>
+                  <button type="button" class="ks-tag" data-quick-kw="Cali">🛡️ Hỗ trợ hội viên Cali</button>
+                  <a href="/tim-phong-tap" class="ks-view-all-link">Mở toàn bộ danh bạ ({locationsList.length}) →</a>
+                </div>
+              </form>
+
+              <!-- KẾT QUẢ TÌM KIẾM HIỂN THỊ NGAY DƯỚI THANH TÌM KIẾM (KHÔNG BỊ GIÁN ĐOẠN BỞI BANNER) -->
+              <div class="instant-results-drawer" id="instantResultsDrawer" style="display:none;">
+                <div class="ird-head">
+                  <strong id="irdTitle">Kết quả tìm kiếm</strong>
+                  <div class="ird-actions">
+                    <a id="irdOpenLevel2" href="/tim-phong-tap" class="ird-link">Xem đầy đủ ở trang Danh bạ →</a>
+                    <button type="button" id="irdCloseBtn" class="ird-close">✕ Đóng kết quả</button>
+                  </div>
+                </div>
+                <div class="ird-grid" id="irdGrid"></div>
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      if (mod.moduleId === 'media_showcase' && introMedia.enabled !== false) {
+        return (
+          <section class="media-showcase-module">
+            <div class="container">
+              <div class="showcase-shell">
+                <div class="showcase-media">
+                  {introMedia.mediaType === 'video' && parsedVideo.kind === 'iframe' ? (
+                    <iframe
+                      src={parsedVideo.src}
+                      title={introMedia.title || 'Video giới thiệu Cộng đồng Thể thao Kli'}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowfullscreen
+                    ></iframe>
+                  ) : introMedia.mediaType === 'video' && parsedVideo.kind === 'mp4' ? (
+                    <video src={parsedVideo.src} controls playsinline preload="metadata"></video>
+                  ) : (
+                    <img src={showcaseImgSrc} alt={introMedia.title || brand.brandName} loading="eager" />
+                  )}
+                </div>
+
+                <div class="showcase-copy">
+                  {introMedia.eyebrow && <span class="mod-eyebrow">{introMedia.eyebrow}</span>}
+                  <h2>{mod.customTitle || introMedia.title}</h2>
+                  {introMedia.description && <p>{introMedia.description}</p>}
+                  <div class="showcase-stats-inline">
+                    <div><strong>{brand.statsDiaDiem}</strong><span>{brand.statsDiaDiemLabel}</span></div>
+                    <div><strong>{brand.statsHLV}</strong><span>{brand.statsHLVLabel}</span></div>
+                    <div><strong>{brand.statsHoTro}</strong><span>{brand.statsHoTroLabel}</span></div>
+                  </div>
+                  <div class="showcase-ctas">
+                    <a href={introMedia.ctaUrl || '/tim-phong-tap'} class="btn-solid-dark">
+                      {introMedia.ctaText || 'Khám phá phòng tập'} →
+                    </a>
+                    <a href="/tim-kiem-chuyen-nhuong" class="btn-outline-dark">
+                      🤝 Ghép thẻ - Chuyển nhượng
+                    </a>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        `).join('');
+          </section>
+        );
       }
 
-      function updateAreaOptions() {
-        if (!areaSelect) return;
-        const options = areaSelect.querySelectorAll('option[data-region]');
-        options.forEach(opt => {
-          const match = selectedRegion === 'all' || opt.dataset.region === selectedRegion;
-          opt.hidden = !match;
-          opt.disabled = !match;
-        });
-        selectedArea = 'all';
-        areaSelect.value = 'all';
+      if (mod.moduleId === 'intent_router') {
+        return (
+          <section class="intent-router-module">
+            <div class="container">
+              <div class="mod-head-row">
+                <div>
+                  <span class="mod-eyebrow">ĐIỀU HƯỚNG NHANH THEO NHU CẦU</span>
+                  <h2>{mod.customTitle || 'Bạn Đang Tìm Kiếm Gì Hôm Nay?'}</h2>
+                </div>
+              </div>
+
+              <!-- 3 THẺ ĐỊNH TUYẾN PHONG CÁCH LES MILLS "READY TO MOVE WITH US?" -->
+              <div class="router-grid">
+                <a href="/tim-phong-tap" class="router-card accent-crimson">
+                  <span class="rc-eyebrow">01 · DANH BẠ CẤP 2</span>
+                  <h3>Tìm Phòng Tập &amp; Sân Bãi</h3>
+                  <p>Tra cứu {locationsList.length}+ cơ sở Gym, Group X Les Mills, Yoga, Pickleball đã xác thực kèm ưu đãi và hồ sơ chi tiết.</p>
+                  <span class="rc-link">Mở danh bạ phòng tập →</span>
+                </a>
+
+                <a href="/bai-viet" class="router-card accent-ink">
+                  <span class="rc-eyebrow">02 · CHUYÊN MỤC CẤP 2</span>
+                  <h3>Tin Tức, HLV &amp; Thẩm Định</h3>
+                  <p>Đọc {allPosts.length}+ bài review khách quan, lịch HLV Group X và cẩm nang dinh dưỡng cập nhật theo dòng thời gian.</p>
+                  <span class="rc-link">Xem góc tin tức &amp; đánh giá →</span>
+                </a>
+
+                <a href="/tim-kiem-chuyen-nhuong" class="router-card accent-emerald">
+                  <span class="rc-eyebrow">03 · KẾT NỐI CẤP 2</span>
+                  <h3>Ghép Thẻ - Chuyển Nhượng</h3>
+                  <p>Hiện có {openExchangeCount} tin ghép gói tập ngắn hạn &amp; nhượng thẻ đang mở — ẩn SĐT công khai, quy trình 3 Không minh bạch.</p>
+                  <span class="rc-link">Vào bảng tin ghép thẻ →</span>
+                </a>
+              </div>
+            </div>
+          </section>
+        );
       }
 
-      function openModal(locId) {
-        const item = allLocations.find(l => l.id === locId);
-        if (!item || !detailModal) return;
+      if (mod.moduleId === 'featured_locations') {
+        return (
+          <section class="compact-grid-module">
+            <div class="container">
+              <div class="mod-head-row">
+                <div>
+                  <span class="mod-eyebrow">GỢI Ý NỔI BẬT · XEM NHANH</span>
+                  <h2>{mod.customTitle || 'Phòng Tập & Studio Nổi Bật'}</h2>
+                </div>
+                <a href="/tim-phong-tap" class="btn-outline-pill">
+                  Xem tất cả {locationsList.length} địa điểm →
+                </a>
+              </div>
 
-        document.getElementById('modalImage').src = item.image;
-        document.getElementById('modalName').textContent = item.name;
-        document.getElementById('modalAddress').textContent = item.address;
-        document.getElementById('modalOffer').textContent = item.specialOffer || item.supportCali;
-        document.getElementById('modalDesc').textContent = item.description;
-
-        const notesBox = document.getElementById('modalNotes');
-        if (item.notes) {
-          notesBox.style.display = 'block';
-          notesBox.textContent = `📌 Ghi chú: ${item.notes}`;
-        } else {
-          notesBox.style.display = 'none';
-        }
-
-        document.getElementById('modalFacilities').innerHTML = (item.facilities || [])
-          .map(f => `<span class="modal-chip">✓ ${f}</span>`).join('');
-
-        const primaryAction = document.getElementById('modalPrimaryAction');
-        if (item.phone) {
-          primaryAction.href = `tel:${item.phone}`;
-          primaryAction.removeAttribute('target');
-          primaryAction.className = 'btn-modal-call';
-          primaryAction.textContent = `📞 Gọi Tư Vấn: ${item.phone}`;
-        } else {
-          primaryAction.href = brandInfo.zaloGroup;
-          primaryAction.setAttribute('target', '_blank');
-          primaryAction.setAttribute('rel', 'noopener noreferrer');
-          primaryAction.className = 'btn-modal-group';
-          primaryAction.textContent = `💬 ${brandInfo.noPhoneBtnText}`;
-        }
-
-        document.getElementById('modalMapBtn').href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.name + ' ' + item.address)}`;
-
-        detailModal.classList.add('show');
-        document.body.style.overflow = 'hidden';
+              <div class="compact-3-grid">
+                {top3Locations.map((loc) => (
+                  <article class="ed-card">
+                    <a href={`/tim-phong-tap/${loc.id}`} class="ed-thumb">
+                      <img src={loc.image} alt={loc.name} loading="lazy" />
+                      <span class="ed-tag">{loc.sportName}</span>
+                      <span class="ed-score">★ {loc.rating}</span>
+                    </a>
+                    <div class="ed-body">
+                      <div class="ed-meta">📍 {loc.areaName} · {loc.regionName}</div>
+                      <h3><a href={`/tim-phong-tap/${loc.id}`}>{loc.name}</a></h3>
+                      <p class="ed-desc">{loc.specialOffer || loc.address}</p>
+                      <div class="ed-foot">
+                        <strong>{loc.priceRange}</strong>
+                        <a href={`/tim-phong-tap/${loc.id}`} class="ed-go">Chi tiết →</a>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+        );
       }
 
-      function closeModal() {
-        if (!detailModal) return;
-        detailModal.classList.remove('show');
-        document.body.style.overflow = '';
+      if (mod.moduleId === 'featured_articles' && top3Articles.length > 0) {
+        return (
+          <section class="compact-grid-module bg-soft">
+            <div class="container">
+              <div class="mod-head-row">
+                <div>
+                  <span class="mod-eyebrow">TOP 3 GHIM NỔI BẬT</span>
+                  <h2>{mod.customTitle || 'Góc Thẩm Định & Tin Tức Mới'}</h2>
+                </div>
+                <a href="/bai-viet" class="btn-outline-pill">
+                  Xem tất cả {allPosts.length} bài viết →
+                </a>
+              </div>
+
+              <div class="compact-3-grid">
+                {top3Articles.map((post) => {
+                  const slug = post.id.replace(/\.(md|mdoc|mdx)$/, '');
+                  return (
+                    <article class="ed-card">
+                      <a href={`/bai-viet/${slug}`} class="ed-thumb">
+                        <img
+                          src={post.data.coverImage || fallbackImages[post.data.category] || fallbackImages.gym}
+                          alt={post.data.title}
+                          loading="lazy"
+                        />
+                        {post.data.isFeatured && <span class="ed-pin">📌 Ghim nổi bật</span>}
+                      </a>
+                      <div class="ed-body">
+                        <div class="ed-meta">📅 {formatDateVN(getEffectivePublishDate(post.data))} · {post.data.author}</div>
+                        <h3><a href={`/bai-viet/${slug}`}>{post.data.title}</a></h3>
+                        <p class="ed-desc">{post.data.summary}</p>
+                        <div class="ed-foot">
+                          <span class="ed-cat-label">{post.data.category.toUpperCase()}</span>
+                          <a href={`/bai-viet/${slug}`} class="ed-go">Đọc bài →</a>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        );
       }
 
-      // Event Listeners
-      if (keywordInput) {
-        keywordInput.addEventListener('input', e => {
-          currentKeyword = e.target.value.trim().toLowerCase();
-          if (!hasActiveFilters()) explicitSearch = false;
-          filterAndRender(false);
-        });
-        keywordInput.addEventListener('keydown', e => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            explicitSearch = true;
-            filterAndRender(true);
+      if (mod.moduleId === 'exchange_cta') {
+        return (
+          <section class="contrast-cta-module">
+            <div class="container">
+              <div class="contrast-banner">
+                <div class="cb-copy">
+                  <span class="cb-eyebrow">CỘNG ĐỒNG KLI · KẾT NỐI MINH BẠCH</span>
+                  <h2>{mod.customTitle || brand.ctaTitle}</h2>
+                  <p>{brand.ctaDescription}</p>
+                </div>
+                <div class="cb-actions">
+                  <a href="/tim-kiem-chuyen-nhuong" class="btn-cb-white">🤝 Ghép thẻ - Chuyển nhượng</a>
+                  <a href={zaloGroupUrl} target="_blank" rel="noopener noreferrer" class="btn-cb-ghost">
+                    💬 Vào nhóm Zalo Kli
+                  </a>
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      return null;
+    })}
+  </main>
+
+  <script id="homeLocationsData" type="application/json" set:html={safeLocationsJson}></script>
+  <script id="homeAreasData" type="application/json" set:html={safeAreasJson}></script>
+
+  <script is:inline define:vars={{ noPhoneBtnText, zaloGroupUrl }}>
+    (() => {
+      const form = document.getElementById('homeSearchForm');
+      if (!form) return;
+
+      const locations = JSON.parse(document.getElementById('homeLocationsData')?.textContent || '[]');
+      const allAreas = JSON.parse(document.getElementById('homeAreasData')?.textContent || '[]');
+
+      const kwInput = document.getElementById('hsKeyword');
+      const regSelect = document.getElementById('hsRegion');
+      const areaSelect = document.getElementById('hsArea');
+      const sportSelect = document.getElementById('hsSport');
+      const drawer = document.getElementById('instantResultsDrawer');
+      const irdTitle = document.getElementById('irdTitle');
+      const irdGrid = document.getElementById('irdGrid');
+      const irdOpenLevel2 = document.getElementById('irdOpenLevel2');
+      const irdCloseBtn = document.getElementById('irdCloseBtn');
+
+      function esc(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function populateAreas(regionVal) {
+        const list = regionVal === 'all' ? allAreas : allAreas.filter((a) => a.region === regionVal);
+        areaSelect.innerHTML =
+          '<option value="all">Tất cả khu vực</option>' +
+          list.map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+      }
+
+      function runInstantSearch() {
+        const kw = kwInput.value.trim().toLowerCase();
+        const reg = regSelect.value;
+        const area = areaSelect.value;
+        const sport = sportSelect.value;
+
+        const qs = new URLSearchParams();
+        if (kwInput.value.trim()) qs.set('q', kwInput.value.trim());
+        if (reg !== 'all') qs.set('region', reg);
+        if (area !== 'all') qs.set('area', area);
+        if (sport !== 'all') qs.set('sport', sport);
+        irdOpenLevel2.href = qs.toString() ? `/tim-phong-tap?${qs.toString()}` : '/tim-phong-tap';
+
+        const matched = locations.filter((item) => {
+          if (reg !== 'all' && item.region !== reg) return false;
+          if (area !== 'all' && item.area !== area) return false;
+          if (sport !== 'all' && item.sport !== sport) return false;
+          if (kw) {
+            const hay = `${item.name} ${item.areaName} ${item.regionName} ${item.sportName} ${item.address} ${item.specialOffer} ${item.supportCali}`.toLowerCase();
+            if (!hay.includes(kw)) return false;
           }
+          return true;
         });
-      }
-      if (regionSelect) {
-        regionSelect.addEventListener('change', e => {
-          selectedRegion = e.target.value;
-          updateAreaOptions();
-          if (!hasActiveFilters()) explicitSearch = false;
-          filterAndRender(false);
-        });
-      }
-      if (areaSelect) {
-        areaSelect.addEventListener('change', e => {
-          selectedArea = e.target.value;
-          if (!hasActiveFilters()) explicitSearch = false;
-          filterAndRender(false);
-        });
-      }
-      if (sortSelect) {
-        sortSelect.addEventListener('change', e => {
-          activeSort = e.target.value;
-          filterAndRender(false);
-        });
-      }
-      if (btnSearchNow) {
-        btnSearchNow.addEventListener('click', () => {
-          explicitSearch = true;
-          filterAndRender(true);
-        });
-      }
-      if (btnClearSearchTop) {
-        btnClearSearchTop.addEventListener('click', resetAllFilters);
+
+        drawer.style.display = 'block';
+        irdTitle.textContent = `Tìm thấy ${matched.length} phòng tập & sân bãi phù hợp`;
+
+        if (matched.length === 0) {
+          irdGrid.innerHTML = `
+            <div class="ird-empty">
+              Không có cơ sở nào khớp bộ lọc. Bạn có thể <a href="${esc(zaloGroupUrl)}" target="_blank" rel="noopener noreferrer">${esc(noPhoneBtnText)}</a>.
+            </div>
+          `;
+          return;
+        }
+
+        const preview = matched.slice(0, 6);
+        irdGrid.innerHTML = preview
+          .map(
+            (item) => `
+          <a href="/tim-phong-tap/${esc(item.id)}" class="ird-card">
+            <img src="${esc(item.image)}" alt="${esc(item.name)}" loading="lazy" />
+            <div class="ird-card-info">
+              <span class="ird-meta">${esc(item.sportName)} · ${esc(item.areaName)} · ★ ${esc(item.rating)}</span>
+              <h4>${esc(item.name)}</h4>
+              <p>${esc(item.priceRange)} — ${esc(item.address)}</p>
+            </div>
+          </a>
+        `
+          )
+          .join('');
       }
 
-      pillButtons.forEach(btn => {
+      regSelect.addEventListener('change', () => populateAreas(regSelect.value));
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        runInstantSearch();
+      });
+
+      document.querySelectorAll('[data-quick-sport]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          activeCategory = btn.dataset.cat || 'all';
-          pillButtons.forEach(b => b.classList.toggle('active', b === btn));
-          if (!hasActiveFilters()) explicitSearch = false;
-          filterAndRender(false);
+          sportSelect.value = btn.dataset.quickSport || 'all';
+          kwInput.value = '';
+          runInstantSearch();
         });
       });
 
-      if (cardsGrid) {
-        cardsGrid.addEventListener('click', e => {
-          const btn = e.target.closest('.btn-card-detail');
-          if (btn && btn.dataset.locId) {
-            openModal(btn.dataset.locId);
-          }
+      document.querySelectorAll('[data-quick-kw]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          kwInput.value = btn.dataset.quickKw || '';
+          sportSelect.value = 'all';
+          runInstantSearch();
         });
-      }
+      });
 
-      if (btnCloseModal) btnCloseModal.addEventListener('click', closeModal);
-      if (detailModal) {
-        detailModal.addEventListener('click', e => {
-          if (e.target === detailModal) closeModal();
-        });
-      }
-      document.addEventListener('keydown', e => {
-        if (e.key === 'Escape') closeModal();
+      irdCloseBtn.addEventListener('click', () => {
+        drawer.style.display = 'none';
       });
     })();
   </script>
-</Layout>
 
-<style>
-  .hero-section {
-    position: relative;
-    padding: 60px 0 40px;
-    overflow: hidden;
-  }
-  .hero-glow {
-    position: absolute;
-    top: -150px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 700px;
-    height: 500px;
-    background: radial-gradient(circle, rgba(255, 42, 84, 0.18) 0%, rgba(16, 185, 129, 0.08) 45%, transparent 70%);
-    pointer-events: none;
-    z-index: 0;
-  }
-  .hero-content {
-    position: relative;
-    z-index: 1;
-    text-align: center;
-    max-width: 860px;
-    margin: 0 auto 40px;
-  }
-  .badge-alert {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 16px;
-    background: rgba(255, 42, 84, 0.12);
-    border: 1px solid rgba(255, 42, 84, 0.3);
-    border-radius: var(--radius-full);
-    color: #ff6b8b;
-    font-size: 13px;
-    font-weight: 700;
-    margin-bottom: 20px;
-  }
-  .hero-title {
-    font-size: clamp(32px, 5vw, 54px);
-    font-weight: 800;
-    line-height: 1.15;
-    letter-spacing: -1px;
-    margin-bottom: 18px;
-    text-transform: uppercase;
-  }
-  .hero-title .highlight {
-    background: linear-gradient(135deg, #ff2a54, #ff7b92);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-  .hero-subtitle {
-    font-size: clamp(16px, 2vw, 18px);
-    color: var(--text-muted);
-    margin-bottom: 32px;
-    max-width: 680px;
-    margin-left: auto;
-    margin-right: auto;
-  }
-
-  .stats-ribbon {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-xl);
-    padding: 24px;
-    margin-bottom: 40px;
-  }
-  .stat-item {
-    text-align: center;
-    border-right: 1px solid var(--border-color);
-  }
-  .stat-item:last-child {
-    border-right: none;
-  }
-  .stat-number {
-    font-size: 28px;
-    font-weight: 800;
-    color: var(--primary);
-  }
-  .stat-label {
-    font-size: 13px;
-    color: var(--text-muted);
-    font-weight: 600;
-  }
-
-  .search-panel {
-    background: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-xl);
-    padding: 24px;
-    margin-bottom: 28px;
-  }
-  .search-row {
-    display: grid;
-    grid-template-columns: 2fr 1.2fr 1.2fr auto;
-    gap: 14px;
-    align-items: center;
-  }
-  .input-box {
-    position: relative;
-  }
-  .input-box svg {
-    position: absolute;
-    left: 16px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 18px;
-    height: 18px;
-    color: var(--text-dim);
-  }
-  .search-input {
-    width: 100%;
-    height: 54px;
-    padding: 0 16px 0 46px;
-    background: var(--bg-main);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
-    color: #fff;
-    outline: none;
-  }
-  .search-select {
-    width: 100%;
-    height: 54px;
-    padding: 0 16px;
-    background: var(--bg-main);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
-    color: #fff;
-    outline: none;
-  }
-  .search-select option {
-    background: var(--bg-surface);
-    color: #fff;
-  }
-  .btn-search-main {
-    height: 54px;
-    padding: 0 28px;
-    background: linear-gradient(135deg, var(--primary), #e11d48);
-    color: #fff;
-    font-weight: 700;
-    border: none;
-    border-radius: var(--radius-md);
-    cursor: pointer;
-    white-space: nowrap;
-  }
-
-  .category-pills {
-    display: flex;
-    gap: 10px;
-    overflow-x: auto;
-    padding-bottom: 6px;
-    margin-bottom: 24px;
-  }
-  .pill-btn {
-    padding: 10px 18px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-full);
-    color: var(--text-muted);
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: var(--transition-smooth);
-  }
-  .pill-btn.active {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: #fff;
-  }
-
-  .home-content-flow {
-    display: flex;
-    flex-direction: column;
-  }
-  .home-content-flow.is-searching .results-section {
-    order: -1;
-    padding: 12px 0 42px;
-    border-bottom: 1px solid var(--border-color);
-  }
-  .home-content-flow.is-searching .exchange-highlight-bar {
-    order: 1;
-    padding: 34px 0 24px;
-  }
-  .home-content-flow.is-searching .latest-reviews-section {
-    order: 2;
-  }
-  .btn-clear-search {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    background: rgba(255, 42, 84, 0.14);
-    border: 1px solid rgba(255, 42, 84, 0.35);
-    color: #ff6b8b;
-    padding: 6px 12px;
-    border-radius: var(--radius-full);
-    font-size: 12.5px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: var(--transition-smooth);
-  }
-  .btn-clear-search:hover {
-    background: rgba(255, 42, 84, 0.25);
-    color: #fff;
-  }
-  .latest-reviews-section {
-    padding: 50px 0 30px;
-    border-top: 1px solid var(--border-color);
-  }
-  .exchange-highlight-bar {
-    padding: 10px 0 30px;
-  }
-  .exchange-strip {
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(255, 42, 84, 0.12) 100%);
-    border: 1px solid rgba(16, 185, 129, 0.35);
-    border-radius: var(--radius-xl);
-    padding: 24px 28px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    flex-wrap: wrap;
-  }
-  .strip-pill {
-    display: inline-block;
-    font-size: 11.5px;
-    font-weight: 800;
-    color: #34d399;
-    background: rgba(16, 185, 129, 0.15);
-    padding: 3px 10px;
-    border-radius: 9999px;
-    margin-bottom: 8px;
-  }
-  .exchange-strip-text h3 {
-    font-size: 20px;
-    font-weight: 800;
-    color: #fff;
-    margin-bottom: 4px;
-  }
-  .exchange-strip-text p {
-    font-size: 14px;
-    color: var(--text-muted);
-    max-width: 680px;
-  }
-  .btn-strip-cta {
-    padding: 12px 22px;
-    background: linear-gradient(135deg, var(--primary), #e11d48);
-    color: #fff;
-    border-radius: var(--radius-full);
-    font-size: 14px;
-    font-weight: 700;
-    white-space: nowrap;
-    box-shadow: 0 4px 14px var(--primary-glow);
-  }
-  .section-header-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    margin-bottom: 28px;
-    flex-wrap: wrap;
-    gap: 16px;
-  }
-  .results-count-badge {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    font-weight: 700;
-  }
-  .results-count-badge span {
-    background: rgba(255, 42, 84, 0.15);
-    color: var(--primary);
-    padding: 4px 12px;
-    border-radius: var(--radius-full);
-    font-size: 13px;
-  }
-  .sort-control {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 14px;
-    color: var(--text-muted);
-  }
-  .sort-select {
-    background: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-sm);
-    color: #fff;
-    padding: 6px 12px;
-    font-size: 13px;
-  }
-
-  .section-tag {
-    font-size: 13px;
-    font-weight: 800;
-    color: var(--primary);
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    margin-bottom: 4px;
-    display: block;
-  }
-  .section-title-sm {
-    font-size: 26px;
-    font-weight: 800;
-    color: #fff;
-  }
-  .btn-view-all-posts {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--primary);
-    font-weight: 700;
-    font-size: 14.5px;
-  }
-  .latest-reviews-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-    gap: 24px;
-  }
-  .review-mini-card {
-    background: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    transition: var(--transition-smooth);
-  }
-  .review-mini-card:hover {
-    transform: translateY(-4px);
-    border-color: var(--border-hover);
-  }
-  .mini-card-thumb {
-    height: 180px;
-    position: relative;
-    overflow: hidden;
-  }
-  .mini-card-thumb img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .mini-pinned-badge {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    background: rgba(245, 158, 11, 0.94);
-    color: #111827;
-    padding: 3px 10px;
-    border-radius: var(--radius-full);
-    font-size: 11px;
-    font-weight: 800;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
-  }
-  .mini-rating-badge {
-    position: absolute;
-    bottom: 12px;
-    left: 12px;
-    background: rgba(255, 42, 84, 0.95);
-    color: #fff;
-    padding: 4px 10px;
-    border-radius: var(--radius-full);
-    font-size: 11.5px;
-    font-weight: 700;
-  }
-  .mini-card-body {
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-  }
-  .mini-card-date {
-    font-size: 12px;
-    color: var(--text-dim);
-    margin-bottom: 6px;
-  }
-  .mini-card-title {
-    font-size: 17px;
-    font-weight: 700;
-    line-height: 1.4;
-    margin-bottom: 8px;
-  }
-  .mini-card-desc {
-    font-size: 13.5px;
-    color: var(--text-muted);
-    line-height: 1.5;
-    margin-bottom: 14px;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .mini-card-link {
-    margin-top: auto;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--primary);
-  }
-
-  /* Chronological Feed Below Top 3 Pinned */
-  .recent-timeline-block {
-    margin-top: 28px;
-    padding-top: 22px;
-    border-top: 1px dashed var(--border-color);
-  }
-  .recent-timeline-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-bottom: 16px;
-  }
-  .recent-timeline-title {
-    font-size: 16px;
-    font-weight: 800;
-    color: #fff;
-  }
-  .recent-timeline-more {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--primary);
-  }
-  .recent-timeline-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-  }
-  .recent-timeline-item {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
-    padding: 12px;
-    transition: var(--transition-smooth);
-  }
-  .recent-timeline-item:hover {
-    border-color: var(--border-hover);
-    transform: translateY(-2px);
-  }
-  .recent-timeline-thumb {
-    width: 92px;
-    height: 68px;
-    flex-shrink: 0;
-    border-radius: 8px;
-    overflow: hidden;
-    background: #191f2e;
-  }
-  .recent-timeline-thumb img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .recent-timeline-info {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .recent-timeline-date {
-    font-size: 11.5px;
-    color: var(--text-dim);
-  }
-  .recent-timeline-name {
-    font-size: 14.5px;
-    font-weight: 700;
-    color: #fff;
-    line-height: 1.35;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .recent-timeline-desc {
-    font-size: 12.5px;
-    color: var(--text-muted);
-    display: -webkit-box;
-    -webkit-line-clamp: 1;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  @media (max-width: 768px) {
-    .recent-timeline-grid {
-      grid-template-columns: 1fr;
+  <style>
+    /* CATEGORY STRIP */
+    .home-cat-strip {
+      background: var(--bg-main);
+      border-bottom: 1px solid var(--border-color);
     }
-  }
+    .cat-strip-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 0;
+      scrollbar-width: none;
+    }
+    .cat-strip-row::-webkit-scrollbar { display: none; }
+    .cat-pill-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: var(--radius-full);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      transition: var(--transition-smooth);
+    }
+    .cat-pill-link:hover {
+      background: var(--bg-surface);
+      color: var(--text-main);
+    }
+    .cat-pill-link.is-highlight {
+      background: var(--bg-surface);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+    }
 
-  /* Cards Grid */
-  .results-section {
-    padding: 30px 0 60px;
-    scroll-margin-top: 84px;
-  }
-  .cards-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-    gap: 24px;
-  }
-  :global(.place-card) {
-    background: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    transition: var(--transition-smooth);
-  }
-  :global(.place-card:hover) {
-    transform: translateY(-4px);
-    border-color: var(--border-hover);
-    box-shadow: var(--shadow-lg);
-  }
-  :global(.card-thumb) {
-    position: relative;
-    height: 195px;
-    background: #1a2030;
-  }
-  :global(.card-thumb img) {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  :global(.card-badge) {
-    position: absolute;
-    top: 12px;
-    left: 12px;
-    padding: 4px 10px;
-    border-radius: var(--radius-full);
-    font-size: 11px;
-    font-weight: 700;
-  }
-  :global(.badge-cali) { background: #ff2a54; color: #fff; }
-  :global(.badge-verified) { background: #10b981; color: #fff; }
-  :global(.card-sport-tag) {
-    position: absolute;
-    bottom: 12px;
-    left: 12px;
-    background: rgba(0,0,0,0.75);
-    color: #fff;
-    padding: 3px 8px;
-    font-size: 11px;
-    border-radius: 4px;
-  }
-  :global(.card-rating) {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    background: rgba(0,0,0,0.75);
-    color: #fbbf24;
-    padding: 3px 8px;
-    font-size: 12px;
-    font-weight: bold;
-    border-radius: var(--radius-full);
-  }
-  :global(.card-body) {
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-  }
-  :global(.card-location-meta) {
-    font-size: 13px;
-    color: var(--secondary);
-    font-weight: 600;
-    margin-bottom: 6px;
-  }
-  :global(.card-title) {
-    font-size: 18px;
-    font-weight: 700;
-    color: #fff;
-    margin-bottom: 8px;
-  }
-  :global(.card-offer-box) {
-    background: rgba(255, 42, 84, 0.08);
-    border-left: 3px solid var(--primary);
-    padding: 8px 12px;
-    font-size: 13px;
-    color: #fda4af;
-    margin-bottom: 12px;
-    line-height: 1.45;
-  }
-  :global(.card-address) {
-    font-size: 13px;
-    color: var(--text-muted);
-    margin-bottom: 12px;
-  }
-  :global(.card-facilities) {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 16px;
-    margin-top: auto;
-  }
-  :global(.facility-chip) {
-    font-size: 11px;
-    padding: 3px 8px;
-    background: rgba(255,255,255,0.06);
-    border-radius: 6px;
-    color: #cbd5e1;
-  }
-  :global(.card-footer) {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    border-top: 1px solid var(--border-color);
-    padding-top: 14px;
-  }
-  :global(.card-price span) {
-    font-size: 11px;
-    color: var(--text-dim);
-    display: block;
-  }
-  :global(.card-price strong) {
-    font-size: 13.5px;
-    color: #fff;
-  }
-  :global(.card-actions) {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-  }
-  :global(.btn-card-detail) {
-    padding: 8px 12px;
-    background: var(--bg-surface-elevated);
-    color: #fff;
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
-    font-size: 12.5px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  :global(.btn-card-call) {
-    background: var(--primary);
-    color: #fff;
-    padding: 8px 14px;
-    border-radius: var(--radius-md);
-    font-size: 12.5px;
-    font-weight: 700;
-    white-space: nowrap;
-  }
-  :global(.btn-card-group) {
-    background: #0068ff;
-    color: #fff;
-    padding: 8px 12px;
-    border-radius: var(--radius-md);
-    font-size: 12px;
-    font-weight: 700;
-    white-space: nowrap;
-  }
-  :global(.empty-state) {
-    grid-column: 1 / -1;
-    text-align: center;
-    padding: 50px 20px;
-    background: var(--bg-surface);
-    border-radius: var(--radius-xl);
-    border: 1px dashed var(--border-color);
-  }
-  :global(.btn-reset-filter) {
-    margin-top: 16px;
-    padding: 10px 20px;
-    background: var(--primary);
-    border: none;
-    border-radius: var(--radius-full);
-    color: #fff;
-    font-weight: 700;
-    cursor: pointer;
-  }
+    /* MODULE 1: KEY SEARCH HERO (ABOVE THE FOLD) */
+    .hero-search-module {
+      padding: 40px 0 36px;
+      background: var(--bg-main);
+      border-bottom: 1px solid var(--border-color);
+    }
+    .hero-top-copy {
+      max-width: 780px;
+      margin-bottom: 24px;
+    }
+    .hero-eyebrow {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 5px 12px;
+      border-radius: var(--radius-full);
+      margin-bottom: 12px;
+    }
+    .hero-h1 {
+      font-family: var(--font-display);
+      font-size: clamp(30px, 4.4vw, 48px);
+      font-weight: 800;
+      line-height: 1.14;
+      letter-spacing: -0.03em;
+      color: var(--text-main);
+      margin-bottom: 10px;
+    }
+    .hero-sub {
+      font-size: 16px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
 
-  /* Modal */
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.78);
-    backdrop-filter: blur(8px);
-    z-index: 2000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.25s ease;
-  }
-  .modal-backdrop.show {
-    opacity: 1;
-    pointer-events: auto;
-  }
-  .modal-card {
-    background: var(--bg-surface);
-    border: 1px solid var(--border-hover);
-    border-radius: var(--radius-xl);
-    max-width: 660px;
-    width: 100%;
-    max-height: 90vh;
-    overflow-y: auto;
-    position: relative;
-  }
-  .btn-close-modal {
-    position: absolute;
-    top: 14px;
-    right: 14px;
-    width: 36px;
-    height: 36px;
-    background: rgba(0,0,0,0.65);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-full);
-    color: #fff;
-    cursor: pointer;
-    z-index: 10;
-  }
-  .modal-banner {
-    height: 230px;
-    background: #131722;
-  }
-  .modal-banner img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .modal-content-inner {
-    padding: 26px;
-  }
-  .modal-content-inner h3 {
-    font-size: 23px;
-    font-weight: 800;
-    margin-bottom: 8px;
-  }
-  .modal-address-line {
-    display: flex;
-    gap: 8px;
-    color: var(--text-muted);
-    font-size: 14px;
-    margin-bottom: 18px;
-  }
-  .modal-offer-callout {
-    background: rgba(255, 42, 84, 0.1);
-    border-left: 4px solid var(--primary);
-    padding: 14px 16px;
-    border-radius: 6px;
-    margin-bottom: 16px;
-  }
-  .modal-offer-callout h4 {
-    color: #ff6b8b;
-    font-size: 13px;
-    margin-bottom: 4px;
-  }
-  .modal-desc-box {
-    font-size: 14px;
-    color: #cbd5e1;
-    line-height: 1.6;
-    margin-bottom: 14px;
-  }
-  .modal-notes-box {
-    font-size: 13px;
-    color: #fcd34d;
-    background: rgba(245, 158, 11, 0.08);
-    border: 1px solid rgba(245, 158, 11, 0.25);
-    padding: 10px 14px;
-    border-radius: var(--radius-sm);
-    margin-bottom: 18px;
-  }
-  .modal-facilities-title {
-    font-size: 14px;
-    font-weight: 700;
-    margin-bottom: 10px;
-  }
-  .modal-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 24px;
-  }
-  .modal-chip {
-    padding: 5px 12px;
-    background: var(--bg-surface-elevated);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-sm);
-    font-size: 12.5px;
-    color: #cbd5e1;
-  }
-  .modal-actions {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  .btn-modal-call, .btn-modal-group {
-    flex: 1;
-    padding: 13px 18px;
-    color: #fff;
-    border-radius: var(--radius-md);
-    font-weight: 700;
-    font-size: 14.5px;
-    text-align: center;
-  }
-  .btn-modal-call { background: var(--primary); }
-  .btn-modal-group { background: #0068ff; }
-  .btn-modal-map {
-    padding: 13px 18px;
-    background: var(--bg-surface-elevated);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
-    color: #fff;
-    font-weight: 600;
-    font-size: 14px;
-  }
+    .key-search-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-xl);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .ks-grid {
+      display: grid;
+      grid-template-columns: 1.85fr 0.95fr 1.15fr 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+    .ks-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ks-field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .ks-field input,
+    .ks-field select {
+      height: 46px;
+      padding: 0 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface-elevated);
+      color: var(--text-main);
+      font-size: 14px;
+      outline: none;
+    }
+    .ks-field input:focus,
+    .ks-field select:focus {
+      border-color: var(--ink-cta);
+    }
+    .btn-ks-primary {
+      height: 46px;
+      padding: 0 24px;
+      border-radius: var(--radius-md);
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: var(--transition-smooth);
+    }
+    .btn-ks-primary:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+    .ks-quick-row {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+    .ks-quick-label { color: var(--text-dim); font-weight: 600; }
+    .ks-tag {
+      padding: 5px 11px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface-elevated);
+      color: var(--text-main);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ks-tag:hover { border-color: var(--ink-cta); }
+    .ks-view-all-link {
+      margin-left: auto;
+      font-weight: 700;
+      color: var(--primary);
+    }
 
-  /* Benefits */
-  .benefits-section {
-    padding: 70px 0;
-    background: #0f121b;
-  }
-  .section-title-wrap {
-    text-align: center;
-    max-width: 650px;
-    margin: 0 auto 40px;
-  }
-  .section-title {
-    font-size: 32px;
-    font-weight: 800;
-    margin-bottom: 12px;
-  }
-  .section-desc {
-    color: var(--text-muted);
-  }
-  .benefits-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    gap: 20px;
-  }
-  .benefit-card {
-    background: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
-    padding: 24px;
-  }
-  .benefit-icon {
-    font-size: 28px;
-    margin-bottom: 14px;
-  }
-  .benefit-title {
-    font-size: 18px;
-    font-weight: 700;
-    margin-bottom: 8px;
-  }
-  .benefit-desc {
-    font-size: 14px;
-    color: var(--text-muted);
-    line-height: 1.6;
-  }
+    /* INSTANT SEARCH RESULTS IMMEDIATELY UNDER SEARCH BAR */
+    .instant-results-drawer {
+      margin-top: 16px;
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-hover);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-md);
+    }
+    .ird-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .ird-actions { display: flex; align-items: center; gap: 12px; }
+    .ird-link { font-size: 13px; font-weight: 700; color: var(--primary); }
+    .ird-close {
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ird-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .ird-card {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 10px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      transition: var(--transition-smooth);
+    }
+    .ird-card:hover { border-color: var(--ink-cta); background: var(--bg-surface-elevated); }
+    .ird-card img {
+      width: 72px;
+      height: 58px;
+      border-radius: 8px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .ird-card-info { min-width: 0; }
+    .ird-meta { font-size: 11px; font-weight: 700; color: var(--primary); display: block; }
+    .ird-card-info h4 {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ird-card-info p {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ird-empty { grid-column: 1 / -1; text-align: center; padding: 16px; color: var(--text-muted); }
+    .ird-empty a { color: var(--primary); font-weight: 700; text-decoration: underline; }
 
-  /* About */
-  .about-section {
-    padding: 70px 0;
-  }
-  .about-wrap {
-    display: grid;
-    grid-template-columns: 1.1fr 0.9fr;
-    gap: 40px;
-    align-items: center;
-  }
-  .about-text h2 {
-    font-size: 32px;
-    font-weight: 800;
-    margin-bottom: 16px;
-  }
-  .about-text p {
-    color: var(--text-muted);
-    line-height: 1.7;
-    margin-bottom: 20px;
-  }
-  .check-list {
-    list-style: none;
-    margin-bottom: 24px;
-  }
-  .check-list li {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 10px;
-    font-size: 14.5px;
-    color: #e2e8f0;
-  }
-  .check-icon {
-    color: var(--secondary);
-    font-weight: bold;
-  }
-  .about-image img {
-    width: 100%;
-    border-radius: var(--radius-xl);
-  }
+    /* MODULE 2: MEDIA SHOWCASE (LES MILLS EDITORIAL SPLIT) */
+    .media-showcase-module {
+      padding: 44px 0;
+      background: var(--bg-main);
+    }
+    .showcase-shell {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 32px;
+      align-items: center;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+    }
+    .showcase-media {
+      aspect-ratio: 16 / 9;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      background: #111111;
+    }
+    .showcase-media img,
+    .showcase-media video,
+    .showcase-media iframe {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border: none;
+      display: block;
+    }
+    .mod-eyebrow {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+    .showcase-copy h2 {
+      font-family: var(--font-display);
+      font-size: clamp(22px, 3vw, 32px);
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+      margin-bottom: 12px;
+    }
+    .showcase-copy p {
+      font-size: 15px;
+      color: var(--text-muted);
+      line-height: 1.65;
+      margin-bottom: 18px;
+    }
+    .showcase-stats-inline {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 14px 0;
+      border-top: 1px solid var(--border-color);
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 20px;
+    }
+    .showcase-stats-inline strong {
+      display: block;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+    .showcase-stats-inline span {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.3;
+      display: block;
+    }
+    .showcase-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn-solid-dark {
+      padding: 11px 20px;
+      border-radius: var(--radius-full);
+      background: var(--ink-cta);
+      color: var(--ink-cta-text);
+      font-size: 13.5px;
+      font-weight: 700;
+      transition: var(--transition-smooth);
+    }
+    .btn-solid-dark:hover { background: var(--primary); color: #fff; }
+    .btn-outline-dark {
+      padding: 11px 18px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface-elevated);
+      color: var(--text-main);
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .btn-outline-dark:hover { border-color: var(--ink-cta); }
 
-  /* CTA */
-  .cta-banner-section {
-    padding: 50px 0 80px;
-  }
-  .cta-banner {
-    background: linear-gradient(135deg, #1c2338 0%, #151a28 100%);
-    border: 1px solid rgba(255, 42, 84, 0.3);
-    border-radius: var(--radius-xl);
-    padding: 44px 30px;
-    text-align: center;
-  }
-  .cta-banner h2 {
-    font-size: 32px;
-    font-weight: 800;
-    margin-bottom: 12px;
-  }
-  .cta-banner p {
-    color: var(--text-muted);
-    max-width: 600px;
-    margin: 0 auto 28px;
-  }
-  .cta-btns {
-    display: flex;
-    gap: 14px;
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-  .btn-zalo-big {
-    padding: 12px 26px;
-    background: #0068ff;
-    color: #fff;
-    font-weight: 700;
-    border-radius: var(--radius-full);
-  }
-  .btn-fb-big {
-    padding: 12px 26px;
-    background: #1877f2;
-    color: #fff;
-    font-weight: 700;
-    border-radius: var(--radius-full);
-  }
+    /* MODULE 3: LES MILLS 3-COLUMN AUDIENCE ROUTER */
+    .intent-router-module {
+      padding: 20px 0 44px;
+    }
+    .mod-head-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+    .mod-head-row h2 {
+      font-family: var(--font-display);
+      font-size: clamp(22px, 2.8vw, 30px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .router-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .router-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-top-width: 3px;
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: var(--transition-smooth);
+    }
+    .router-card.accent-crimson { border-top-color: var(--primary); }
+    .router-card.accent-ink { border-top-color: var(--ink-cta); }
+    .router-card.accent-emerald { border-top-color: var(--secondary); }
+    .router-card:hover {
+      background: var(--bg-surface-elevated);
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+    }
+    .rc-eyebrow {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+    }
+    .router-card h3 {
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+    .router-card p {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.55;
+      flex: 1;
+    }
+    .rc-link {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
 
-  @media (max-width: 900px) {
-    .search-row { grid-template-columns: 1fr; }
-    .about-wrap { grid-template-columns: 1fr; }
-    .stats-ribbon { grid-template-columns: 1fr 1fr; }
-    .cards-grid { grid-template-columns: 1fr; }
-  }
-</style>
+    /* MODULE 4 & 5: COMPACT 3-CARD GRIDS */
+    .compact-grid-module {
+      padding: 44px 0;
+      border-top: 1px solid var(--border-color);
+    }
+    .compact-grid-module.bg-soft {
+      background: var(--bg-surface);
+    }
+    .btn-outline-pill {
+      padding: 9px 16px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface-elevated);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      transition: var(--transition-smooth);
+    }
+    .btn-outline-pill:hover {
+      border-color: var(--ink-cta);
+      background: var(--ink-cta);
+      color: var(--ink-cta-text);
+    }
+    .compact-3-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .ed-card {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: var(--transition-smooth);
+    }
+    .ed-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-hover);
+      box-shadow: var(--shadow-md);
+    }
+    .ed-thumb {
+      display: block;
+      position: relative;
+      height: 192px;
+      overflow: hidden;
+      background: var(--bg-surface);
+    }
+    .ed-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .ed-tag {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(17, 17, 17, 0.85);
+      color: #fff;
+      padding: 3px 10px;
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .ed-score {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      background: #ffffff;
+      color: #111111;
+      padding: 3px 9px;
+      border-radius: var(--radius-full);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .ed-pin {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: #f59e0b;
+      color: #111111;
+      padding: 3px 10px;
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .ed-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .ed-meta {
+      font-size: 12px;
+      color: var(--text-dim);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .ed-body h3 {
+      font-size: 16.5px;
+      font-weight: 800;
+      line-height: 1.38;
+      margin-bottom: 8px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .ed-body h3 a:hover { color: var(--primary); }
+    .ed-desc {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 14px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .ed-foot {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+    .ed-cat-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-dim);
+      letter-spacing: 0.04em;
+    }
+    .ed-go {
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    /* MODULE 6: HIGH-CONTRAST EDITORIAL CTA BANNER */
+    .contrast-cta-module {
+      padding: 36px 0 12px;
+    }
+    .contrast-banner {
+      background: #111111;
+      color: #ffffff;
+      border-radius: var(--radius-xl);
+      padding: 34px 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 28px;
+      flex-wrap: wrap;
+    }
+    .cb-copy { max-width: 640px; }
+    .cb-eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #fb7185;
+      margin-bottom: 8px;
+    }
+    .cb-copy h2 {
+      font-family: var(--font-display);
+      font-size: clamp(22px, 3vw, 28px);
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .cb-copy p {
+      font-size: 14.5px;
+      color: #d4d4d8;
+      line-height: 1.6;
+    }
+    .cb-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn-cb-white {
+      padding: 12px 20px;
+      border-radius: var(--radius-full);
+      background: #ffffff;
+      color: #111111;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .btn-cb-white:hover { background: #f4f4f5; }
+    .btn-cb-ghost {
+      padding: 12px 20px;
+      border-radius: var(--radius-full);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .btn-cb-ghost:hover { border-color: #ffffff; }
+
+    @media (max-width: 1024px) {
+      .ks-grid { grid-template-columns: 1fr 1fr; }
+      .ks-kw, .ks-submit { grid-column: 1 / -1; }
+      .btn-ks-primary { width: 100%; }
+      .showcase-shell { grid-template-columns: 1fr; }
+      .ird-grid, .router-grid, .compact-3-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .ks-grid, .ird-grid, .router-grid, .compact-3-grid { grid-template-columns: 1fr; }
+      .showcase-stats-inline { grid-template-columns: 1fr; }
+      .contrast-banner { padding: 26px 22px; }
+    }
+  </style>
+</Layout>

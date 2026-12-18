@@ -1,6 +1,36 @@
 {
-  "pageBadge": "CỘNG ĐỒNG CHIA SẺ ",
+  "pageModules": [
+    {
+      "moduleId": "header_actions",
+      "enabled": true,
+      "customTitle": ""
+    },
+    {
+      "moduleId": "listings_board",
+      "enabled": true,
+      "customTitle": ""
+    },
+    {
+      "moduleId": "intro_media",
+      "enabled": false,
+      "customTitle": ""
+    },
+    {
+      "moduleId": "safety_rules",
+      "enabled": true,
+      "customTitle": ""
+    }
+  ],
+  "introMedia": {
+    "enabled": false,
+    "mediaType": "image",
+    "title": "Hướng Dẫn Ghép Thẻ & Chuyển Nhượng An Toàn Trong 3 Bước",
+    "caption": "Xem nhanh cách đăng tin ghép gói tập ngắn hạn, ẩn SĐT mặc định và đối chiếu trực tiếp tại quầy lễ tân CLB trước khi giao dịch.",
+    "videoUrl": ""
+  },
+  "pageBadge": "CỘNG ĐỒNG CHIA SẺ",
   "pageTitle": "GHÉP THẺ - CHUYỂN NHƯỢNG GÓI TẬP",
+  "pageSubtitle": "Kết nối Bên Bán (nhượng thẻ / chia sẻ Gói Kèm Cặp ngắn hạn) và Bên Mua minh bạch — ẩn SĐT công khai mặc định, gửi lệnh \"Mua\" để hệ thống kết nối và theo dõi phản hồi trực tiếp từ người bán.",
   "createButtonText": "➕ Đăng Tin Ghép Thẻ / Chuyển Nhượng",
   "authButtonText": "🔐 Đăng Nhập",
   "zaloButtonText": "💬 Nhóm Cộng Đồng Zalo",

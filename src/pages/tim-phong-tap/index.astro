@@ -1,0 +1,714 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getCollection } from 'astro:content';
+import brand from '../../content/settings/brand.json';
+import {
+  sportCategories,
+  regionNames,
+  areaOptions,
+  normalizeLocations,
+} from '../../utils/locationMeta';
+
+export const prerender = true;
+
+const rawLocations = await getCollection('locations');
+const locationsList = normalizeLocations(rawLocations);
+const noPhoneBtnText = brand.noPhoneButtonText || 'Chi tiết xem tại nhóm tập';
+const zaloGroupUrl = brand.zaloGroup || 'https://zalo.me/g/d8pceymx51f7n3tz8gyf';
+const safeLocationsJson = JSON.stringify(locationsList).replace(/</g, '\\u003c');
+const safeAreasJson = JSON.stringify(areaOptions).replace(/</g, '\\u003c');
+---
+
+<Layout
+  title={`Tìm Phòng Tập & Sân Bãi Uy Tín | ${brand.brandName}`}
+  description="Danh bạ đầy đủ phòng tập Gym, Group X Les Mills, Yoga, Pickleball và sân bãi thể thao đã xác thực theo khu vực và bộ môn."
+>
+  <div class="venues-page">
+    <!-- LES MILLS STYLE SPORT CATEGORY STRIP -->
+    <section class="cat-strip-wrap" aria-label="Lọc nhanh theo bộ môn">
+      <div class="container">
+        <div class="cat-strip" id="sportStrip">
+          {sportCategories.map((cat) => (
+            <button
+              type="button"
+              class={`cat-strip-btn ${cat.id === 'all' ? 'active' : ''}`}
+              data-sport-chip={cat.id}
+            >
+              <span class="cat-strip-ico">{cat.icon}</span>
+              <span>{cat.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <main class="container venues-main">
+      <!-- BREADCRUMB CẤP 1 -> CẤP 2 -->
+      <nav class="kli-breadcrumb" aria-label="Breadcrumb">
+        <a href="/">Trang chủ</a>
+        <span>/</span>
+        <span class="bc-current">Tìm phòng tập &amp; Sân bãi</span>
+      </nav>
+
+      <!-- HEADER + KEY SEARCH PANEL -->
+      <header class="venues-hero">
+        <div class="venues-hero-text">
+          <span class="eyebrow">DANH BẠ ĐỊA ĐIỂM CẤP 2 · XÁC THỰC CỘNG ĐỒNG</span>
+          <h1>Tìm Phòng Tập &amp; Sân Bãi Phù Hợp</h1>
+          <p>
+            Lọc nhanh theo khu vực, bộ môn và ưu đãi hỗ trợ hội viên. Nhấp vào từng cơ sở để xem hồ sơ chi tiết (Cấp 3).
+          </p>
+        </div>
+
+        <form class="search-bar-panel" id="venuesFilterForm">
+          <div class="sf-grid">
+            <div class="sf-field sf-keyword">
+              <label for="vKeyword">Từ khóa / Tên phòng tập</label>
+              <input
+                type="search"
+                id="vKeyword"
+                placeholder="VD: GX Studio Nguyễn Thị Định, Nova, Elite, BodyCombat..."
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="sf-field">
+              <label for="vRegion">Tỉnh / Thành phố</label>
+              <select id="vRegion">
+                <option value="all">Tất cả thành phố</option>
+                {Object.entries(regionNames).map(([val, label]) => (
+                  <option value={val}>{label}</option>
+                ))}
+              </select>
+            </div>
+
+            <div class="sf-field">
+              <label for="vArea">Quận / Khu vực</label>
+              <select id="vArea">
+                <option value="all">Tất cả khu vực</option>
+                {areaOptions.map((a) => (
+                  <option value={a.id}>{a.name}</option>
+                ))}
+              </select>
+            </div>
+
+            <div class="sf-field">
+              <label for="vSport">Bộ môn</label>
+              <select id="vSport">
+                {sportCategories.map((c) => (
+                  <option value={c.id}>{c.label}</option>
+                ))}
+              </select>
+            </div>
+
+            <div class="sf-action">
+              <button type="submit" class="btn-search-main">🔍 Tìm kiếm</button>
+            </div>
+          </div>
+        </form>
+      </header>
+
+      <!-- RESULTS TOOLBAR -->
+      <div class="results-toolbar">
+        <div class="results-meta">
+          <strong id="vResultCount">Hiển thị {locationsList.length} phòng tập &amp; sân bãi</strong>
+          <button type="button" id="btnResetFilters" class="btn-reset-filter" style="display:none;">
+            ✕ Xóa bộ lọc
+          </button>
+        </div>
+        <div class="sort-wrap">
+          <label for="vSort">Sắp xếp:</label>
+          <select id="vSort">
+            <option value="featured">Đề xuất nổi bật</option>
+            <option value="rating">Đánh giá cao nhất</option>
+            <option value="name">Tên A – Z</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- VENUES GRID -->
+      <section class="venues-grid" id="venuesGrid">
+        {locationsList.map((item) => (
+          <article class="venue-card">
+            <a href={`/tim-phong-tap/${item.id}`} class="venue-thumb">
+              <img src={item.image} alt={item.name} loading="lazy" />
+              <span class="venue-badge">{item.badge}</span>
+              <span class="venue-rating">★ {item.rating}</span>
+            </a>
+            <div class="venue-body">
+              <div class="venue-eyebrow">{item.sportName} · {item.areaName}</div>
+              <h2 class="venue-title">
+                <a href={`/tim-phong-tap/${item.id}`}>{item.name}</a>
+              </h2>
+              <p class="venue-address">📍 {item.address}</p>
+              {item.specialOffer && (
+                <div class="venue-offer"><strong>Ưu đãi:</strong> {item.specialOffer}</div>
+              )}
+              <div class="venue-chips">
+                {item.facilities.slice(0, 3).map((f) => (
+                  <span class="v-chip">{f}</span>
+                ))}
+              </div>
+              <div class="venue-foot">
+                <div class="venue-price">
+                  <span>Mức giá tham khảo</span>
+                  <strong>{item.priceRange}</strong>
+                </div>
+                <div class="venue-actions">
+                  <a href={`/tim-phong-tap/${item.id}`} class="btn-detail">Xem chi tiết →</a>
+                </div>
+              </div>
+            </div>
+          </article>
+        ))}
+      </section>
+    </main>
+  </div>
+
+  <script id="venuesDataJson" type="application/json" set:html={safeLocationsJson}></script>
+  <script id="areasDataJson" type="application/json" set:html={safeAreasJson}></script>
+
+  <script is:inline define:vars={{ noPhoneBtnText, zaloGroupUrl }}>
+    (() => {
+      const locations = JSON.parse(document.getElementById('venuesDataJson')?.textContent || '[]');
+      const allAreas = JSON.parse(document.getElementById('areasDataJson')?.textContent || '[]');
+
+      const form = document.getElementById('venuesFilterForm');
+      const kwInput = document.getElementById('vKeyword');
+      const regSelect = document.getElementById('vRegion');
+      const areaSelect = document.getElementById('vArea');
+      const sportSelect = document.getElementById('vSport');
+      const sortSelect = document.getElementById('vSort');
+      const grid = document.getElementById('venuesGrid');
+      const countEl = document.getElementById('vResultCount');
+      const resetBtn = document.getElementById('btnResetFilters');
+      const stripBtns = document.querySelectorAll('[data-sport-chip]');
+
+      function esc(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function populateAreas(regionVal, keepVal) {
+        const list = regionVal === 'all' ? allAreas : allAreas.filter((a) => a.region === regionVal);
+        areaSelect.innerHTML =
+          '<option value="all">Tất cả khu vực</option>' +
+          list.map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+        if (keepVal && list.some((a) => a.id === keepVal)) {
+          areaSelect.value = keepVal;
+        }
+      }
+
+      function syncStrip(sportVal) {
+        stripBtns.forEach((b) => b.classList.toggle('active', b.dataset.sportChip === sportVal));
+      }
+
+      function syncUrl() {
+        const params = new URLSearchParams();
+        if (kwInput.value.trim()) params.set('q', kwInput.value.trim());
+        if (regSelect.value !== 'all') params.set('region', regSelect.value);
+        if (areaSelect.value !== 'all') params.set('area', areaSelect.value);
+        if (sportSelect.value !== 'all') params.set('sport', sportSelect.value);
+        const qs = params.toString();
+        const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+        window.history.replaceState({}, '', nextUrl);
+      }
+
+      function render() {
+        const kw = kwInput.value.trim().toLowerCase();
+        const reg = regSelect.value;
+        const area = areaSelect.value;
+        const sport = sportSelect.value;
+        const sortBy = sortSelect.value;
+
+        syncStrip(sport);
+        const hasFilter = Boolean(kw) || reg !== 'all' || area !== 'all' || sport !== 'all';
+        resetBtn.style.display = hasFilter ? 'inline-flex' : 'none';
+
+        const filtered = locations.filter((item) => {
+          if (reg !== 'all' && item.region !== reg) return false;
+          if (area !== 'all' && item.area !== area) return false;
+          if (sport !== 'all' && item.sport !== sport) return false;
+          if (kw) {
+            const hay = `${item.name} ${item.areaName} ${item.regionName} ${item.sportName} ${item.address} ${item.specialOffer} ${(item.facilities || []).join(' ')}`.toLowerCase();
+            if (!hay.includes(kw)) return false;
+          }
+          return true;
+        });
+
+        if (sortBy === 'rating') {
+          filtered.sort((a, b) => Number(b.rating) - Number(a.rating));
+        } else if (sortBy === 'name') {
+          filtered.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+        } else {
+          filtered.sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0));
+        }
+
+        countEl.textContent = `Hiển thị ${filtered.length} phòng tập & sân bãi phù hợp`;
+
+        if (filtered.length === 0) {
+          grid.innerHTML = `
+            <div class="empty-box">
+              <h3>Chưa tìm thấy cơ sở khớp bộ lọc hiện tại</h3>
+              <p>Hãy thử mở rộng khu vực hoặc tham gia nhóm Zalo Kli để hỏi trực tiếp cộng đồng.</p>
+              <div class="empty-actions">
+                <button type="button" class="btn-detail" id="btnEmptyReset">Xem toàn bộ danh bạ</button>
+                <a href="${esc(zaloGroupUrl)}" target="_blank" rel="noopener noreferrer" class="btn-zalo-lite">${esc(noPhoneBtnText)}</a>
+              </div>
+            </div>
+          `;
+          document.getElementById('btnEmptyReset')?.addEventListener('click', resetAll);
+          return;
+        }
+
+        grid.innerHTML = filtered
+          .map(
+            (item) => `
+          <article class="venue-card">
+            <a href="/tim-phong-tap/${esc(item.id)}" class="venue-thumb">
+              <img src="${esc(item.image)}" alt="${esc(item.name)}" loading="lazy" />
+              <span class="venue-badge">${esc(item.badge)}</span>
+              <span class="venue-rating">★ ${esc(item.rating)}</span>
+            </a>
+            <div class="venue-body">
+              <div class="venue-eyebrow">${esc(item.sportName)} · ${esc(item.areaName)}</div>
+              <h2 class="venue-title"><a href="/tim-phong-tap/${esc(item.id)}">${esc(item.name)}</a></h2>
+              <p class="venue-address">📍 ${esc(item.address)}</p>
+              ${item.specialOffer ? `<div class="venue-offer"><strong>Ưu đãi:</strong> ${esc(item.specialOffer)}</div>` : ''}
+              <div class="venue-chips">
+                ${(item.facilities || []).slice(0, 3).map((f) => `<span class="v-chip">${esc(f)}</span>`).join('')}
+              </div>
+              <div class="venue-foot">
+                <div class="venue-price">
+                  <span>Mức giá tham khảo</span>
+                  <strong>${esc(item.priceRange)}</strong>
+                </div>
+                <div class="venue-actions">
+                  <a href="/tim-phong-tap/${esc(item.id)}" class="btn-detail">Xem chi tiết →</a>
+                </div>
+              </div>
+            </div>
+          </article>
+        `
+          )
+          .join('');
+      }
+
+      function resetAll() {
+        kwInput.value = '';
+        regSelect.value = 'all';
+        populateAreas('all');
+        areaSelect.value = 'all';
+        sportSelect.value = 'all';
+        sortSelect.value = 'featured';
+        syncUrl();
+        render();
+      }
+
+      // Initialize from URL query parameters (?q=...&region=...&area=...&sport=...)
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('q')) kwInput.value = params.get('q');
+      if (params.get('region')) {
+        regSelect.value = params.get('region');
+        populateAreas(regSelect.value, params.get('area'));
+      }
+      if (params.get('area')) areaSelect.value = params.get('area');
+      if (params.get('sport')) sportSelect.value = params.get('sport');
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        syncUrl();
+        render();
+      });
+      kwInput.addEventListener('input', () => {
+        syncUrl();
+        render();
+      });
+      regSelect.addEventListener('change', () => {
+        populateAreas(regSelect.value);
+        syncUrl();
+        render();
+      });
+      areaSelect.addEventListener('change', () => {
+        syncUrl();
+        render();
+      });
+      sportSelect.addEventListener('change', () => {
+        syncUrl();
+        render();
+      });
+      sortSelect.addEventListener('change', render);
+      resetBtn.addEventListener('click', resetAll);
+
+      stripBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          sportSelect.value = btn.dataset.sportChip || 'all';
+          syncUrl();
+          render();
+        });
+      });
+
+      if (params.toString()) render();
+    })();
+  </script>
+
+  <style>
+    .cat-strip-wrap {
+      background: var(--bg-main);
+      border-bottom: 1px solid var(--border-color);
+    }
+    .cat-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 0;
+      scrollbar-width: none;
+    }
+    .cat-strip::-webkit-scrollbar { display: none; }
+    .cat-strip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: var(--radius-full);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+    .cat-strip-btn:hover {
+      background: var(--bg-surface);
+      color: var(--text-main);
+    }
+    .cat-strip-btn.active {
+      background: var(--ink-cta);
+      color: var(--ink-cta-text);
+    }
+
+    .venues-main {
+      padding: 28px 20px 64px;
+    }
+    .venues-hero {
+      margin-bottom: 28px;
+    }
+    .eyebrow {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+    .venues-hero-text h1 {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 4vw, 40px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+    .venues-hero-text p {
+      font-size: 15.5px;
+      color: var(--text-muted);
+      max-width: 720px;
+      margin-bottom: 22px;
+    }
+
+    .search-bar-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+    }
+    .sf-grid {
+      display: grid;
+      grid-template-columns: 1.8fr 1fr 1.1fr 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+    .sf-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sf-field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .sf-field input,
+    .sf-field select {
+      height: 44px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface-elevated);
+      color: var(--text-main);
+      font-size: 14px;
+      outline: none;
+    }
+    .sf-field input:focus,
+    .sf-field select:focus {
+      border-color: var(--ink-cta);
+    }
+    .btn-search-main {
+      height: 44px;
+      padding: 0 22px;
+      border-radius: var(--radius-sm);
+      background: var(--ink-cta);
+      color: var(--ink-cta-text);
+      font-size: 14px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: var(--transition-smooth);
+    }
+    .btn-search-main:hover {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .results-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .results-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14.5px;
+      color: var(--text-main);
+    }
+    .btn-reset-filter {
+      padding: 5px 12px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sort-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+    .sort-wrap select {
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface-elevated);
+      color: var(--text-main);
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .venues-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 22px;
+    }
+    .venue-card {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: var(--transition-smooth);
+    }
+    .venue-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-hover);
+      box-shadow: var(--shadow-md);
+    }
+    .venue-thumb {
+      display: block;
+      position: relative;
+      height: 196px;
+      overflow: hidden;
+      background: var(--bg-surface);
+    }
+    .venue-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.45s ease;
+    }
+    .venue-card:hover .venue-thumb img {
+      transform: scale(1.04);
+    }
+    .venue-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(17, 17, 17, 0.86);
+      color: #ffffff;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .venue-rating {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      background: #ffffff;
+      color: #111111;
+      padding: 3px 9px;
+      border-radius: var(--radius-full);
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+    }
+
+    .venue-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .venue-eyebrow {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+    .venue-title {
+      font-size: 17.5px;
+      font-weight: 800;
+      line-height: 1.35;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+    .venue-title a:hover {
+      color: var(--primary);
+    }
+    .venue-address {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .venue-offer {
+      background: var(--bg-surface);
+      border-left: 3px solid var(--primary);
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      color: var(--text-main);
+      margin-bottom: 12px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .venue-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .v-chip {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      padding: 3px 9px;
+      border-radius: var(--radius-full);
+    }
+    .venue-foot {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .venue-price span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+    .venue-price strong {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+    .btn-detail {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 8px 14px;
+      border-radius: var(--radius-full);
+      background: var(--ink-cta);
+      color: var(--ink-cta-text);
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      border: none;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+    .btn-detail:hover {
+      background: var(--primary);
+      color: #ffffff;
+    }
+    .empty-box {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 48px 20px;
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-hover);
+      border-radius: var(--radius-lg);
+    }
+    .empty-box h3 { font-size: 18px; margin-bottom: 8px; }
+    .empty-box p { color: var(--text-muted); margin-bottom: 16px; }
+    .empty-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    .btn-zalo-lite {
+      padding: 8px 14px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface-elevated);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    @media (max-width: 1024px) {
+      .sf-grid { grid-template-columns: 1fr 1fr; }
+      .sf-keyword, .sf-action { grid-column: 1 / -1; }
+      .btn-search-main { width: 100%; }
+      .venues-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .sf-grid { grid-template-columns: 1fr; }
+      .venues-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</Layout>

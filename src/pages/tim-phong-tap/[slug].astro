@@ -1,0 +1,474 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getCollection } from 'astro:content';
+import brand from '../../content/settings/brand.json';
+import { normalizeLocations } from '../../utils/locationMeta';
+import { isPostLive, getEffectivePublishDate, formatDateVN } from '../../utils/postVisibility';
+
+export const prerender = true;
+
+export async function getStaticPaths() {
+  const rawLocations = await getCollection('locations');
+  const normalized = normalizeLocations(rawLocations);
+  return normalized.map((loc) => ({
+    params: { slug: loc.id },
+    props: { venue: loc, allLocations: normalized },
+  }));
+}
+
+const { venue, allLocations } = Astro.props;
+const zaloGroupUrl = brand.zaloGroup || 'https://zalo.me/g/d8pceymx51f7n3tz8gyf';
+const noPhoneBtnText = brand.noPhoneButtonText || 'Chi tiết xem tại nhóm tập';
+const cleanTelHref = venue.phone ? `tel:${venue.phone.replace(/[^0-9+]/g, '')}` : '';
+
+// Tìm tin ghép thẻ và bài viết liên quan đến cơ sở này (Liên kết Cấp 3 -> Cấp 4)
+const [rawExchange, rawPosts] = await Promise.all([
+  getCollection('exchange'),
+  getCollection('posts', ({ data }) => isPostLive(data)),
+]);
+
+const venueKeywords = venue.name
+  .toLowerCase()
+  .split(/[\s\-–—]+/)
+  .filter((w) => w.length >= 3);
+
+const relatedExchange = rawExchange
+  .filter((e) => {
+    const target = `${e.data.venueName} ${e.data.title} ${e.data.area}`.toLowerCase();
+    return e.data.status !== 'closed' && venueKeywords.some((k) => target.includes(k));
+  })
+  .slice(0, 3);
+
+const relatedPosts = rawPosts
+  .filter((p) => {
+    const target = `${p.data.title} ${p.data.summary || ''} ${p.data.venueReview?.venueName || ''}`.toLowerCase();
+    return p.data.category === venue.sport || venueKeywords.some((k) => target.includes(k));
+  })
+  .sort((a, b) => getEffectivePublishDate(b.data).getTime() - getEffectivePublishDate(a.data).getTime())
+  .slice(0, 3);
+
+const nearbyVenues = allLocations
+  .filter((l) => l.id !== venue.id && (l.sport === venue.sport || l.region === venue.region))
+  .slice(0, 3);
+---
+
+<Layout
+  title={`${venue.name} — Đánh Giá, Học Phí & Ưu Đãi | ${brand.brandName}`}
+  description={venue.description || `${venue.name} tại ${venue.address}. Mức giá ${venue.priceRange}, ưu đãi ${venue.specialOffer}.`}
+>
+  <main class="venue-detail-page">
+    <div class="container">
+      <!-- BREADCRUMB PHÂN CẤP CẤP 1 -> CẤP 2 -> CẤP 3 -> CẤP 4 -->
+      <nav class="kli-breadcrumb" aria-label="Breadcrumb">
+        <a href="/">Trang chủ</a>
+        <span>/</span>
+        <a href="/tim-phong-tap">Tìm phòng tập</a>
+        <span>/</span>
+        <a href={`/tim-phong-tap?sport=${venue.sport}`}>{venue.sportName}</a>
+        <span>/</span>
+        <span class="bc-current">{venue.name}</span>
+      </nav>
+
+      <!-- HERO 2 CỘT CHUẨN LES MILLS EDITORIAL -->
+      <section class="vd-hero">
+        <div class="vd-media">
+          <img src={venue.image} alt={venue.name} />
+          <span class="vd-badge">{venue.badge}</span>
+        </div>
+
+        <div class="vd-summary">
+          <div class="vd-eyebrow">{venue.sportName} · {venue.areaName}, {venue.regionName}</div>
+          <h1>{venue.name}</h1>
+          <p class="vd-address">📍 {venue.address}</p>
+
+          {venue.specialOffer && (
+            <div class="vd-offer-card">
+              <div class="vd-offer-label">🎁 CHÍNH SÁCH &amp; ƯU ĐÃI HỘI VIÊN</div>
+              <p>{venue.specialOffer}</p>
+            </div>
+          )}
+
+          <div class="vd-cta-row">
+            {venue.phone ? (
+              <a href={cleanTelHref} class="btn-vd-primary">📞 Gọi lễ tân: {venue.phone}</a>
+            ) : (
+              <a href={zaloGroupUrl} target="_blank" rel="noopener noreferrer" class="btn-vd-primary">
+                💬 {noPhoneBtnText}
+              </a>
+            )}
+            <a href="/tim-kiem-chuyen-nhuong" class="btn-vd-outline">🤝 Tìm ghép thẻ tại đây</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6 Ô THÔNG SỐ CHUẨN LES MILLS PROGRAM DETAILS -->
+      <section class="vd-specs">
+        <h2 class="vd-sec-title">Thông Số Cơ Sở</h2>
+        <div class="specs-grid">
+          <div class="spec-tile">
+            <span class="spec-lbl">Bộ môn chính</span>
+            <strong>{venue.sportName}</strong>
+          </div>
+          <div class="spec-tile">
+            <span class="spec-lbl">Khu vực</span>
+            <strong>{venue.areaName} ({venue.regionName})</strong>
+          </div>
+          <div class="spec-tile">
+            <span class="spec-lbl">Mức giá tham khảo</span>
+            <strong>{venue.priceRange}</strong>
+          </div>
+          <div class="spec-tile">
+            <span class="spec-lbl">Đánh giá cộng đồng</span>
+            <strong>★ {venue.rating} ({venue.reviewsCount}+ lượt)</strong>
+          </div>
+          <div class="spec-tile">
+            <span class="spec-lbl">Hỗ trợ hội viên chuyển đổi</span>
+            <strong>{venue.supportCali || 'Đang cập nhật tại quầy'}</strong>
+          </div>
+          <div class="spec-tile">
+            <span class="spec-lbl">Liên hệ trực tiếp</span>
+            <strong>{venue.phone || 'Xem tại nhóm Zalo Kli'}</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- MÔ TẢ & TIỆN ÍCH -->
+      <section class="vd-content-grid">
+        <div class="vd-card">
+          <h3>Giới thiệu &amp; Trải nghiệm thực tế</h3>
+          <p>{venue.description || 'Thông tin cơ sở được Ban Biên Tập Cộng đồng Thể thao Kli tổng hợp và cập nhật liên tục từ phản hồi của hội viên.'}</p>
+          {venue.notes && (
+            <div class="vd-note-box">
+              <strong>Lưu ý từ Ban Biên Tập:</strong> {venue.notes}
+            </div>
+          )}
+        </div>
+
+        <div class="vd-card">
+          <h3>Tiện ích &amp; Trang thiết bị</h3>
+          <div class="vd-fac-list">
+            {venue.facilities.length > 0 ? (
+              venue.facilities.map((f) => <span class="vd-fac-chip">✓ {f}</span>)
+            ) : (
+              <span class="vd-fac-chip">Đang cập nhật tiện ích</span>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <!-- TIN GHÉP THẺ LIÊN QUAN -->
+      {relatedExchange.length > 0 && (
+        <section class="vd-related-sec">
+          <div class="vd-sec-head">
+            <h2 class="vd-sec-title">🤝 Tin Ghép Thẻ / Gói Tập Liên Quan</h2>
+            <a href="/tim-kiem-chuyen-nhuong" class="vd-more-link">Xem toàn bộ bảng tin →</a>
+          </div>
+          <div class="vd-rel-grid">
+            {relatedExchange.map((ex) => (
+              <a href="/tim-kiem-chuyen-nhuong" class="vd-rel-card">
+                <span class="vd-rel-tag">{ex.data.priceShare} · {ex.data.durationOrRemaining}</span>
+                <h4>{ex.data.title}</h4>
+                <p>📍 {ex.data.venueName} — {ex.data.area}</p>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <!-- BÀI VIẾT LIÊN QUAN -->
+      {relatedPosts.length > 0 && (
+        <section class="vd-related-sec">
+          <div class="vd-sec-head">
+            <h2 class="vd-sec-title">📰 Bài Đánh Giá &amp; Tin Liên Quan</h2>
+            <a href="/bai-viet" class="vd-more-link">Xem tất cả bài viết →</a>
+          </div>
+          <div class="vd-rel-grid">
+            {relatedPosts.map((post) => {
+              const pSlug = post.id.replace(/\.(md|mdoc|mdx)$/, '');
+              return (
+                <a href={`/bai-viet/${pSlug}`} class="vd-rel-card">
+                  <span class="vd-rel-tag">📅 {formatDateVN(getEffectivePublishDate(post.data))}</span>
+                  <h4>{post.data.title}</h4>
+                  <p>{post.data.summary}</p>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <!-- CƠ SỞ CÙNG KHU VỰC / BỘ MÔN -->
+      {nearbyVenues.length > 0 && (
+        <section class="vd-related-sec">
+          <div class="vd-sec-head">
+            <h2 class="vd-sec-title">🏋️ Phòng Tập Tương Tự Khác</h2>
+            <a href="/tim-phong-tap" class="vd-more-link">Quay lại danh bạ →</a>
+          </div>
+          <div class="vd-rel-grid">
+            {nearbyVenues.map((nv) => (
+              <a href={`/tim-phong-tap/${nv.id}`} class="vd-rel-card">
+                <span class="vd-rel-tag">★ {nv.rating} · {nv.areaName}</span>
+                <h4>{nv.name}</h4>
+                <p>{nv.priceRange} — {nv.address}</p>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  </main>
+
+  <style>
+    .venue-detail-page {
+      padding: 28px 0 70px;
+    }
+    .vd-hero {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 32px;
+      align-items: center;
+      margin-bottom: 44px;
+    }
+    .vd-media {
+      position: relative;
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      aspect-ratio: 16 / 10;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+    }
+    .vd-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .vd-badge {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      background: rgba(17, 17, 17, 0.88);
+      color: #fff;
+      padding: 5px 12px;
+      border-radius: var(--radius-full);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .vd-eyebrow {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+    .vd-summary h1 {
+      font-family: var(--font-display);
+      font-size: clamp(26px, 3.6vw, 38px);
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+      margin-bottom: 10px;
+    }
+    .vd-address {
+      font-size: 15px;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+    .vd-offer-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-bottom: 22px;
+    }
+    .vd-offer-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+    .vd-offer-card p {
+      font-size: 14px;
+      color: var(--text-main);
+    }
+    .vd-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn-vd-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 12px 22px;
+      border-radius: var(--radius-full);
+      background: var(--ink-cta);
+      color: var(--ink-cta-text);
+      font-size: 14px;
+      font-weight: 700;
+      transition: var(--transition-smooth);
+    }
+    .btn-vd-primary:hover {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-vd-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 12px 20px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface-elevated);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 700;
+      transition: var(--transition-smooth);
+    }
+    .btn-vd-outline:hover {
+      border-color: var(--ink-cta);
+    }
+
+    .vd-specs {
+      margin-bottom: 36px;
+    }
+    .vd-sec-title {
+      font-family: var(--font-display);
+      font-size: 21px;
+      font-weight: 800;
+      margin-bottom: 16px;
+    }
+    .specs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .spec-tile {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .spec-lbl {
+      font-size: 12px;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+    .spec-tile strong {
+      font-size: 15px;
+      color: var(--text-main);
+    }
+
+    .vd-content-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 20px;
+      margin-bottom: 44px;
+    }
+    .vd-card {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+    }
+    .vd-card h3 {
+      font-size: 17px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+    .vd-card p {
+      color: var(--text-muted);
+      font-size: 14.5px;
+      line-height: 1.7;
+    }
+    .vd-note-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--primary-soft);
+      color: var(--text-main);
+      font-size: 13.5px;
+    }
+    .vd-fac-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .vd-fac-chip {
+      padding: 6px 12px;
+      border-radius: var(--radius-full);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .vd-related-sec {
+      margin-top: 38px;
+      padding-top: 28px;
+      border-top: 1px solid var(--border-color);
+    }
+    .vd-sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .vd-sec-head .vd-sec-title { margin-bottom: 0; }
+    .vd-more-link {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .vd-rel-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .vd-rel-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: var(--transition-smooth);
+    }
+    .vd-rel-card:hover {
+      border-color: var(--ink-cta);
+      background: var(--bg-surface-elevated);
+      transform: translateY(-2px);
+    }
+    .vd-rel-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .vd-rel-card h4 {
+      font-size: 15.5px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--text-main);
+    }
+    .vd-rel-card p {
+      font-size: 13px;
+      color: var(--text-muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    @media (max-width: 900px) {
+      .vd-hero, .vd-content-grid { grid-template-columns: 1fr; }
+      .specs-grid, .vd-rel-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</Layout>

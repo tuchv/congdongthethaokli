@@ -537,6 +537,81 @@ export default config({
       path: 'src/content/settings/exchange',
       format: { data: 'json' },
       schema: {
+        pageModules: fields.array(
+          fields.object({
+            moduleId: fields.select({
+              label: 'Chọn khối nội dung (Module)',
+              options: [
+                { label: '📌 Tiêu Đề & Nút Đăng Tin / Đăng Nhập', value: 'header_actions' },
+                { label: '📋 Bộ Lọc & Danh Sách Tin Ghép Thẻ (Chức năng chính)', value: 'listings_board' },
+                { label: '🎬 Khối Ảnh / Video Hướng Dẫn (Nếu bật)', value: 'intro_media' },
+                { label: '🛡️ Nguyên Tắc Vận Hành & Bảo Mật 3 Không', value: 'safety_rules' },
+              ],
+              defaultValue: 'listings_board',
+            }),
+            enabled: fields.checkbox({
+              label: 'Hiển thị khối này trên trang',
+              defaultValue: true,
+            }),
+            customTitle: fields.text({
+              label: 'Tiêu đề tùy chỉnh (Để trống sẽ dùng mặc định)',
+            }),
+          }),
+          {
+            label: '🧩 Sắp Xếp Vị Trí Các Module Trang Ghép Thẻ (Kéo thả để đổi thứ tự)',
+            description: 'PO/PM kéo thả biểu tượng ⋮⋮ để đổi vị trí các khối trên trang /tim-kiem-chuyen-nhuong hoặc bỏ tích để ẩn tạm.',
+            itemLabel: (props) => {
+              const map: Record<string, string> = {
+                header_actions: '📌 Tiêu Đề & Nút Đăng Tin',
+                listings_board: '📋 Bộ Lọc & Danh Sách Tin',
+                intro_media: '🎬 Ảnh / Video Hướng Dẫn',
+                safety_rules: '🛡️ Nguyên Tắc Vận Hành 3 Không',
+              };
+              const stateTag = props.fields.enabled.value ? 'BẬT' : 'ẨN';
+              const label = map[props.fields.moduleId.value] || props.fields.moduleId.value;
+              const custom = props.fields.customTitle.value ? ` — ${props.fields.customTitle.value}` : '';
+              return `[${stateTag}] ${label}${custom}`;
+            },
+          }
+        ),
+        introMedia: fields.object(
+          {
+            enabled: fields.checkbox({
+              label: '✅ Bật khối Ảnh / Video hướng dẫn trên trang Ghép thẻ',
+              defaultValue: false,
+            }),
+            mediaType: fields.select({
+              label: 'Loại nội dung hiển thị',
+              options: [
+                { label: '🖼️ Ảnh minh họa (Upload)', value: 'image' },
+                { label: '🎥 Video hướng dẫn (Link YouTube / Vimeo / MP4)', value: 'video' },
+              ],
+              defaultValue: 'image',
+            }),
+            title: fields.text({
+              label: 'Tiêu đề khối Ảnh / Video',
+              defaultValue: 'Hướng Dẫn Ghép Thẻ & Chuyển Nhượng An Toàn Trong 3 Bước',
+            }),
+            caption: fields.text({
+              label: 'Mô tả ngắn kèm theo',
+              multiline: true,
+              defaultValue: 'Xem nhanh cách đăng tin ghép gói tập ngắn hạn, ẩn SĐT mặc định và đối chiếu trực tiếp tại quầy lễ tân CLB.',
+            }),
+            image: fields.image({
+              label: 'Ảnh minh họa (Tỉ lệ ngang 16:9)',
+              directory: 'public/images/settings/exchange',
+              publicPath: '/images/settings/exchange/',
+            }),
+            videoUrl: fields.text({
+              label: 'Đường link Video (YouTube, Vimeo hoặc .mp4)',
+              description: 'Ví dụ: https://www.youtube.com/watch?v=... hoặc https://youtu.be/...',
+            }),
+          },
+          {
+            label: '🎬 Chèn Ảnh / Video Giới Thiệu Trang Ghép Thẻ (Tùy chọn)',
+            description: 'Cho phép PO/PM chèn banner ảnh hoặc video hướng dẫn trực quan ngay trong trang Ghép thẻ - Chuyển nhượng.',
+          }
+        ),
         pageBadge: fields.text({
           label: 'Nhãn nổi bật đầu trang',
           defaultValue: '🤝 MINI-PROJECT CHUYỂN NHƯỢNG KLI • BẢO MẬT & MINH BẠCH',
@@ -641,6 +716,106 @@ export default config({
       path: 'src/content/settings/brand',
       format: { data: 'json' },
       schema: {
+        themeMode: fields.select({
+          label: '🎨 Tông Màu Giao Diện Toàn Website',
+          description: 'Mặc định Tông Sáng / Trắng hiện đại (giảm mỏi mắt, tối ưu đọc nội dung như chuẩn Les Mills Editorial).',
+          options: [
+            { label: '☀️ Tông Sáng / Trắng (Khuyên dùng)', value: 'light' },
+            { label: '🌙 Tông Tối (Dark Mode cổ điển)', value: 'dark' },
+          ],
+          defaultValue: 'light',
+        }),
+        homepageModules: fields.array(
+          fields.object({
+            moduleId: fields.select({
+              label: 'Chọn khối nội dung Trang chủ (Cấp 1)',
+              options: [
+                { label: '🔍 Thanh Tìm Kiếm Phòng Tập Key (Đầu trang)', value: 'search_hero' },
+                { label: '🎬 Khối Ảnh / Video Giới Thiệu (Media Showcase)', value: 'media_showcase' },
+                { label: '🧭 Lối Vào 3 Chuyên Mục Chính (Cấp 2)', value: 'intent_router' },
+                { label: '🏋️ Top Phòng Tập Nổi Bật (Rút gọn, dẫn sang Cấp 2)', value: 'featured_locations' },
+                { label: '📰 Top 3 Bài Viết Ghim Nổi Bật (Dẫn sang Cấp 2)', value: 'featured_articles' },
+                { label: '🤝 Banner Ghép Thẻ & Cộng Đồng Zalo', value: 'exchange_cta' },
+              ],
+              defaultValue: 'search_hero',
+            }),
+            enabled: fields.checkbox({
+              label: 'Hiển thị module này trên Trang chủ',
+              defaultValue: true,
+            }),
+            customTitle: fields.text({
+              label: 'Tiêu đề tùy chỉnh cho module (Để trống sẽ dùng mặc định)',
+            }),
+          }),
+          {
+            label: '🧩 Bố Cục & Thứ Tự Các Module Trang Chủ (Kéo thả để đổi vị trí)',
+            description: 'PO/PM kéo thả để đưa Tìm kiếm phòng tập, Ảnh/Video giới thiệu hoặc bất kỳ module nào lên vị trí mong muốn (giữ Trang chủ gọn chuẩn Cấp 1).',
+            itemLabel: (props) => {
+              const map: Record<string, string> = {
+                search_hero: '🔍 Tìm Kiếm Phòng Tập Key',
+                media_showcase: '🎬 Ảnh / Video Giới Thiệu',
+                intent_router: '🧭 Lối Vào 3 Chuyên Mục Cấp 2',
+                featured_locations: '🏋️ Top Phòng Tập Nổi Bật',
+                featured_articles: '📰 Top 3 Bài Viết Nổi Bật',
+                exchange_cta: '🤝 Banner Ghép Thẻ & Zalo',
+              };
+              const stateTag = props.fields.enabled.value ? 'BẬT' : 'ẨN';
+              const label = map[props.fields.moduleId.value] || props.fields.moduleId.value;
+              const custom = props.fields.customTitle.value ? ` — ${props.fields.customTitle.value}` : '';
+              return `[${stateTag}] ${label}${custom}`;
+            },
+          }
+        ),
+        introMedia: fields.object(
+          {
+            enabled: fields.checkbox({
+              label: '✅ Hiển thị khối Ảnh / Video Giới Thiệu trên Trang chủ',
+              defaultValue: true,
+            }),
+            mediaType: fields.select({
+              label: 'Loại phương tiện hiển thị',
+              options: [
+                { label: '🖼️ Ảnh giới thiệu (Upload ảnh ngang 16:9)', value: 'image' },
+                { label: '🎥 Video giới thiệu (Link YouTube / Vimeo / MP4)', value: 'video' },
+              ],
+              defaultValue: 'image',
+            }),
+            eyebrow: fields.text({
+              label: 'Nhãn nhỏ phía trên (Eyebrow)',
+              defaultValue: 'KHÁM PHÁ HỆ SINH THÁI KLI',
+            }),
+            title: fields.text({
+              label: 'Tiêu đề khối giới thiệu',
+              defaultValue: 'Kết Nối Không Gian Tập Luyện Minh Bạch & Đúng Nhu Cầu',
+            }),
+            description: fields.text({
+              label: 'Mô tả ngắn (2-3 dòng gọn như bố cục Les Mills)',
+              multiline: true,
+              defaultValue: 'Tìm nhanh 15+ phòng tập & studio Group X uy tín, đọc thẩm định thực tế từ hội viên và ghép gói tập linh hoạt mà không cần cuộn trang dài.',
+            }),
+            image: fields.image({
+              label: 'Ảnh giới thiệu (Tỉ lệ ngang 16:9 chất lượng cao)',
+              directory: 'public/images/settings/brand',
+              publicPath: '/images/settings/brand/',
+            }),
+            videoUrl: fields.text({
+              label: 'Link Video giới thiệu (YouTube / Vimeo / .mp4)',
+              description: 'Dán link YouTube (watch, youtu.be, shorts) hoặc link video .mp4 trực tiếp khi chọn loại Video.',
+            }),
+            ctaText: fields.text({
+              label: 'Chữ trên nút hành động (CTA)',
+              defaultValue: 'Khám phá danh bạ phòng tập',
+            }),
+            ctaUrl: fields.text({
+              label: 'Đường dẫn nút CTA',
+              defaultValue: '/tim-phong-tap',
+            }),
+          },
+          {
+            label: '🎬 Khối Ảnh / Video Giới Thiệu Trang Chủ (Chủ động thay đổi trên CMS)',
+            description: 'Tùy chỉnh ảnh bìa hoặc nhúng video giới thiệu ngay trên Trang chủ theo phong cách Les Mills.',
+          }
+        ),
         brandName: fields.text({ label: 'Tên cộng đồng chính thức', defaultValue: 'Cộng Đồng Thể Thao KLI' }),
         shortName: fields.text({ label: 'Tên viết tắt trên Navbar', defaultValue: 'KLI SPORTS' }),
         heroBadgeText: fields.text({
