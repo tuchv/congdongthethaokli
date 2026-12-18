@@ -49,13 +49,15 @@ const configuredModules =
     ? brandCfg.homepageModules.filter((m: any) => m && m.enabled !== false)
     : defaultModules;
 
+const showHomeCategoryStrip = Boolean(brandCfg.showHomeCategoryStrip);
+const showQuickSearchHints = Boolean(brandCfg.showQuickSearchHints);
+
 const introMedia = brandCfg.introMedia || {
   enabled: true,
   mediaType: 'image',
-  eyebrow: 'KHÁM PHÁ CỘNG ĐỒNG THỂ THAO KLI',
-  title: 'Tìm Phòng Tập Đúng Gu — Giữ Vững Nhịp Tập Mỗi Tuần',
-  description:
-    'Tra cứu nhanh phòng tập & studio Group X đã xác thực, đọc đánh giá khách quan từ hội viên và kết nối ghép thẻ ngắn hạn minh bạch.',
+  eyebrow: '',
+  title: '',
+  description: '',
   image: '',
   videoUrl: '',
   ctaText: 'Xem toàn bộ danh bạ phòng tập',
@@ -65,7 +67,7 @@ const introMedia = brandCfg.introMedia || {
 const parsedVideo = introMedia.mediaType === 'video' ? parseVideoUrl(introMedia.videoUrl) : { kind: 'none', src: '' };
 const showcaseImgSrc =
   (introMedia.image || '').trim() ||
-  'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1400&q=80';
+  '/images/banner-ban-do-dia-diem-tap-luyen-kli.jpg';
 
 const zaloGroupUrl = brand.zaloGroup || 'https://zalo.me/g/d8pceymx51f7n3tz8gyf';
 const noPhoneBtnText = brand.noPhoneButtonText || 'Chi tiết xem tại nhóm tập';
@@ -75,37 +77,46 @@ const safeAreasJson = JSON.stringify(areaOptions).replace(/</g, '\\u003c');
 
 <Layout
   title={`${brand.brandName} | Tìm Phòng Tập, Đánh Giá & Ghép Thẻ Minh Bạch`}
-  description={brand.subTagline}
+  description={(brandCfg.subTagline || '').trim() || `${brand.brandName} — Tìm kiếm phòng tập, sân bãi thể thao và ghép thẻ minh bạch.`}
 >
-  <!-- LES MILLS STYLE SPORT CATEGORY STRIP (NHẢY THẲNG SANG CẤP 2 /tim-phong-tap?sport=...) -->
-  <section class="home-cat-strip" aria-label="Danh mục bộ môn">
-    <div class="container">
-      <div class="cat-strip-row">
-        {sportCategories.map((cat) => (
-          <a
-            href={cat.id === 'all' ? '/tim-phong-tap' : `/tim-phong-tap?sport=${cat.id}`}
-            class={`cat-pill-link ${cat.id === 'all' ? 'is-highlight' : ''}`}
-          >
-            <span>{cat.icon}</span>
-            <span>{cat.label}</span>
-          </a>
-        ))}
+  <!-- DẢI BỘ MÔN NGANG (CHỈ HIỆN KHI PO/PM BẬT TRONG KEYSTATIC) -->
+  {showHomeCategoryStrip && (
+    <section class="home-cat-strip" aria-label="Danh mục bộ môn">
+      <div class="container">
+        <div class="cat-strip-row">
+          {sportCategories.map((cat) => (
+            <a
+              href={cat.id === 'all' ? '/tim-phong-tap' : `/tim-phong-tap?sport=${cat.id}`}
+              class={`cat-pill-link ${cat.id === 'all' ? 'is-highlight' : ''}`}
+            >
+              <span>{cat.icon}</span>
+              <span>{cat.label}</span>
+            </a>
+          ))}
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
+  )}
 
-  <!-- TRANG CHỦ CẤP 1 — RENDER ĐỘNG ĐÚNG THỨ TỰ MODULE TỪ KEYSTATIC -->
+  <!-- TRANG CHỦ CẤP 1 — RENDER ĐỘNG ĐÚNG THỨ TỰ MODULE TỪ KEYSTATIC (TỰ SỤP KHOẢNG TRỐNG KHI XÓA CHỮ) -->
   <main class="home-level1">
     {configuredModules.map((mod: any) => {
       if (mod.moduleId === 'search_hero') {
+        const heroBadge = (brandCfg.heroBadgeText || '').trim();
+        const heroTitle = (mod.customTitle || brandCfg.tagline || '').trim();
+        const heroSub = (brandCfg.subTagline || '').trim();
+        const hasHeroCopy = Boolean(heroBadge || heroTitle || heroSub);
+
         return (
-          <section class="hero-search-module" id="search-section">
+          <section class={`hero-search-module ${!hasHeroCopy ? 'is-compact' : ''}`} id="search-section">
             <div class="container">
-              <div class="hero-top-copy">
-                <span class="hero-eyebrow">{brand.heroBadgeText}</span>
-                <h1 class="hero-h1">{mod.customTitle || brand.tagline}</h1>
-                <p class="hero-sub">{brand.subTagline}</p>
-              </div>
+              {hasHeroCopy && (
+                <div class="hero-top-copy">
+                  {heroBadge && <span class="hero-eyebrow">{heroBadge}</span>}
+                  {heroTitle && <h1 class="hero-h1">{heroTitle}</h1>}
+                  {heroSub && <p class="hero-sub">{heroSub}</p>}
+                </div>
+              )}
 
               <!-- CHỨC NĂNG KEY ĐẦU TRANG: TÌM KIẾM PHÒNG TẬP -->
               <form class="key-search-box" id="homeSearchForm">
@@ -154,13 +165,15 @@ const safeAreasJson = JSON.stringify(areaOptions).replace(/</g, '\\u003c');
                   </div>
                 </div>
 
-                <div class="ks-quick-row">
-                  <span class="ks-quick-label">Gợi ý nhanh:</span>
-                  <button type="button" class="ks-tag" data-quick-sport="group-x">💃 Group X / Les Mills</button>
-                  <button type="button" class="ks-tag" data-quick-kw="Nguyễn Thị Định">📍 Nguyễn Thị Định</button>
-                  <button type="button" class="ks-tag" data-quick-kw="Cali">🛡️ Hỗ trợ hội viên Cali</button>
-                  <a href="/tim-phong-tap" class="ks-view-all-link">Mở toàn bộ danh bạ ({locationsList.length}) →</a>
-                </div>
+                {showQuickSearchHints && (
+                  <div class="ks-quick-row">
+                    <span class="ks-quick-label">Gợi ý nhanh:</span>
+                    <button type="button" class="ks-tag" data-quick-sport="group-x">💃 Group X / Les Mills</button>
+                    <button type="button" class="ks-tag" data-quick-kw="Nguyễn Thị Định">📍 Nguyễn Thị Định</button>
+                    <button type="button" class="ks-tag" data-quick-kw="Cali">🛡️ Hỗ trợ hội viên Cali</button>
+                    <a href="/tim-phong-tap" class="ks-view-all-link">Mở toàn bộ danh bạ ({locationsList.length}) →</a>
+                  </div>
+                )}
               </form>
 
               <!-- KẾT QUẢ TÌM KIẾM HIỂN THỊ NGAY DƯỚI THANH TÌM KIẾM (KHÔNG BỊ GIÁN ĐOẠN BỞI BANNER) -->
@@ -180,6 +193,12 @@ const safeAreasJson = JSON.stringify(areaOptions).replace(/</g, '\\u003c');
       }
 
       if (mod.moduleId === 'media_showcase' && introMedia.enabled !== false) {
+        const mEyebrow = (introMedia.eyebrow || '').trim();
+        const mTitle = (mod.customTitle || introMedia.title || '').trim();
+        const mDesc = (introMedia.description || '').trim();
+        const hasMediaCopy = Boolean(mEyebrow || mTitle || mDesc);
+        const mCtaText = (introMedia.ctaText || '').trim();
+
         return (
           <section class="media-showcase-module">
             <div class="container">
@@ -188,30 +207,32 @@ const safeAreasJson = JSON.stringify(areaOptions).replace(/</g, '\\u003c');
                   {introMedia.mediaType === 'video' && parsedVideo.kind === 'iframe' ? (
                     <iframe
                       src={parsedVideo.src}
-                      title={introMedia.title || 'Video giới thiệu Cộng đồng Thể thao Kli'}
+                      title={mTitle || 'Video giới thiệu Cộng đồng Thể thao Kli'}
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                       allowfullscreen
                     ></iframe>
                   ) : introMedia.mediaType === 'video' && parsedVideo.kind === 'mp4' ? (
                     <video src={parsedVideo.src} controls playsinline preload="metadata"></video>
                   ) : (
-                    <img src={showcaseImgSrc} alt={introMedia.title || brand.brandName} loading="eager" />
+                    <img src={showcaseImgSrc} alt={mTitle || 'Bản đồ địa điểm tập luyện Cộng đồng Thể thao Kli'} loading="eager" />
                   )}
                 </div>
 
-                <div class="showcase-copy">
-                  {introMedia.eyebrow && <span class="mod-eyebrow">{introMedia.eyebrow}</span>}
-                  <h2>{mod.customTitle || introMedia.title}</h2>
-                  {introMedia.description && <p>{introMedia.description}</p>}
+                <div class={`showcase-copy ${!hasMediaCopy ? 'no-copy-head' : ''}`}>
+                  {mEyebrow && <span class="mod-eyebrow">{mEyebrow}</span>}
+                  {mTitle && <h2>{mTitle}</h2>}
+                  {mDesc && <p>{mDesc}</p>}
                   <div class="showcase-stats-inline">
                     <div><strong>{brand.statsDiaDiem}</strong><span>{brand.statsDiaDiemLabel}</span></div>
                     <div><strong>{brand.statsHLV}</strong><span>{brand.statsHLVLabel}</span></div>
                     <div><strong>{brand.statsHoTro}</strong><span>{brand.statsHoTroLabel}</span></div>
                   </div>
                   <div class="showcase-ctas">
-                    <a href={introMedia.ctaUrl || '/tim-phong-tap'} class="btn-solid-dark">
-                      {introMedia.ctaText || 'Khám phá phòng tập'} →
-                    </a>
+                    {mCtaText && (
+                      <a href={introMedia.ctaUrl || '/tim-phong-tap'} class="btn-solid-dark">
+                        {mCtaText} →
+                      </a>
+                    )}
                     <a href="/tim-kiem-chuyen-nhuong" class="btn-outline-dark">
                       🤝 Ghép thẻ - Chuyển nhượng
                     </a>
@@ -347,14 +368,16 @@ const safeAreasJson = JSON.stringify(areaOptions).replace(/</g, '\\u003c');
       }
 
       if (mod.moduleId === 'exchange_cta') {
+        const ctaHeading = (mod.customTitle || brandCfg.ctaTitle || '').trim();
+        const ctaDesc = (brandCfg.ctaDescription || '').trim();
         return (
           <section class="contrast-cta-module">
             <div class="container">
               <div class="contrast-banner">
                 <div class="cb-copy">
                   <span class="cb-eyebrow">CỘNG ĐỒNG KLI · KẾT NỐI MINH BẠCH</span>
-                  <h2>{mod.customTitle || brand.ctaTitle}</h2>
-                  <p>{brand.ctaDescription}</p>
+                  {ctaHeading && <h2>{ctaHeading}</h2>}
+                  {ctaDesc && <p>{ctaDesc}</p>}
                 </div>
                 <div class="cb-actions">
                   <a href="/tim-kiem-chuyen-nhuong" class="btn-cb-white">🤝 Ghép thẻ - Chuyển nhượng</a>
@@ -528,13 +551,16 @@ const safeAreasJson = JSON.stringify(areaOptions).replace(/</g, '\\u003c');
 
     /* MODULE 1: KEY SEARCH HERO (ABOVE THE FOLD) */
     .hero-search-module {
-      padding: 40px 0 36px;
+      padding: 34px 0 28px;
       background: var(--bg-main);
       border-bottom: 1px solid var(--border-color);
     }
+    .hero-search-module.is-compact {
+      padding: 18px 0 22px;
+    }
     .hero-top-copy {
       max-width: 780px;
-      margin-bottom: 24px;
+      margin-bottom: 20px;
     }
     .hero-eyebrow {
       display: inline-block;
@@ -578,6 +604,7 @@ const safeAreasJson = JSON.stringify(areaOptions).replace(/</g, '\\u003c');
       display: flex;
       flex-direction: column;
       gap: 6px;
+      min-width: 0;
     }
     .ks-field label {
       font-size: 12px;
@@ -586,6 +613,9 @@ const safeAreasJson = JSON.stringify(areaOptions).replace(/</g, '\\u003c');
     }
     .ks-field input,
     .ks-field select {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
       height: 46px;
       padding: 0 13px;
       border-radius: var(--radius-md);
@@ -717,24 +747,37 @@ const safeAreasJson = JSON.stringify(areaOptions).replace(/</g, '\\u003c');
 
     /* MODULE 2: MEDIA SHOWCASE (LES MILLS EDITORIAL SPLIT) */
     .media-showcase-module {
-      padding: 44px 0;
+      padding: 28px 0 36px;
       background: var(--bg-main);
     }
     .showcase-shell {
       display: grid;
       grid-template-columns: 1.25fr 1fr;
-      gap: 32px;
+      gap: 28px;
       align-items: center;
       background: var(--bg-surface);
       border: 1px solid var(--border-color);
       border-radius: var(--radius-xl);
-      padding: 24px;
+      padding: 22px;
+      max-width: 100%;
+      overflow: hidden;
     }
     .showcase-media {
       aspect-ratio: 16 / 9;
       border-radius: var(--radius-lg);
       overflow: hidden;
-      background: #111111;
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+    }
+    .showcase-copy {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+    }
+    .showcase-copy.no-copy-head .showcase-stats-inline {
+      border-top: none;
+      padding-top: 0;
     }
     .showcase-media img,
     .showcase-media video,

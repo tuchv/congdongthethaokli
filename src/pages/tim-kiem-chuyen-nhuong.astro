@@ -119,11 +119,14 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
 
       {configuredExModules.map((mod: any) => {
         if (mod.moduleId === 'header_actions') {
+          const exBadge = (exchangeCfg.pageBadge || '').trim();
+          const exTitle = (mod.customTitle || exchangeCfg.pageTitle || '').trim();
+          const exSub = (exchangeCfg.pageSubtitle || '').trim();
           return (
             <header class="exchange-header">
-              <span class="ex-badge">{exchangeCfg.pageBadge}</span>
-              <h1 class="ex-title">{mod.customTitle || exchangeCfg.pageTitle}</h1>
-              <p class="ex-subtitle">{exchangeCfg.pageSubtitle}</p>
+              {exBadge && <span class="ex-badge">{exBadge}</span>}
+              {exTitle && <h1 class="ex-title">{exTitle}</h1>}
+              {exSub && <p class="ex-subtitle">{exSub}</p>}
 
               <div class="ex-top-actions">
                 <button type="button" class="btn-create-listing" id="btnOpenPostModal">

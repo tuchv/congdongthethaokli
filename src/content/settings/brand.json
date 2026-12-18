@@ -1,5 +1,7 @@
 {
   "themeMode": "light",
+  "showHomeCategoryStrip": false,
+  "showQuickSearchHints": false,
   "homepageModules": [
     {
       "moduleId": "search_hero",

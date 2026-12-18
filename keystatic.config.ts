@@ -725,6 +725,16 @@ export default config({
           ],
           defaultValue: 'light',
         }),
+        showHomeCategoryStrip: fields.checkbox({
+          label: 'Hiển thị dải lọc Bộ môn ngang phía trên thanh tìm kiếm Trang chủ',
+          description: 'Tắt mặc định để Trang chủ tối giản, đưa thanh tìm kiếm phòng tập lên sát đầu trang.',
+          defaultValue: false,
+        }),
+        showQuickSearchHints: fields.checkbox({
+          label: 'Hiển thị dòng "Gợi ý nhanh" & link mở danh bạ ngay dưới ô tìm kiếm Trang chủ',
+          description: 'Tắt mặc định để tránh lặp nút với khối "Xem toàn bộ danh bạ phòng tập" bên dưới.',
+          defaultValue: false,
+        }),
         homepageModules: fields.array(
           fields.object({
             moduleId: fields.select({

@@ -115,6 +115,9 @@ const isExchange = currentPath.startsWith('/tim-kiem-chuyen-nhuong');
 
     html {
       scroll-behavior: smooth;
+      max-width: 100%;
+      overflow-x: clip;
+      overscroll-behavior-x: none;
     }
 
     body {
@@ -122,7 +125,9 @@ const isExchange = currentPath.startsWith('/tim-kiem-chuyen-nhuong');
       background-color: var(--bg-main);
       color: var(--text-main);
       line-height: 1.6;
-      overflow-x: hidden;
+      max-width: 100%;
+      overflow-x: clip;
+      overscroll-behavior-x: none;
       min-height: 100vh;
       -webkit-font-smoothing: antialiased;
     }
@@ -375,37 +380,170 @@ const isExchange = currentPath.startsWith('/tim-kiem-chuyen-nhuong');
       color: var(--text-dim);
     }
 
-    /* ==================== MOBILE FLOATING BOTTOM BAR ==================== */
+    .btn-nav-cta .cta-short-label {
+      display: none;
+    }
+
+    /* ==================== MOBILE MENU DRAWER & BOTTOM BAR ==================== */
+    .btn-mobile-menu,
+    .mobile-menu-backdrop,
+    .mobile-menu-drawer,
     .mobile-bottom-bar {
       display: none;
     }
 
     @media (max-width: 900px) {
+      .container { padding: 0 14px; }
       .nav-links { display: none; }
-      .nav-container { height: 62px; gap: 8px; }
-      .brand-logo { font-size: 15.5px; gap: 8px; }
-      .brand-icon { width: 32px; height: 32px; font-size: 16px; }
-      .nav-actions { gap: 6px; }
-      .btn-nav-cms { padding: 7px 11px; font-size: 12px; }
-      .btn-nav-cta { padding: 8px 13px; font-size: 12px; }
+      .nav-container {
+        height: 60px;
+        gap: 8px;
+        min-width: 0;
+        max-width: 100%;
+      }
+      .brand-logo {
+        font-size: clamp(13px, 3.6vw, 15.5px);
+        gap: 7px;
+        min-width: 0;
+        flex: 1 1 auto;
+        overflow: hidden;
+      }
+      .brand-text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .brand-icon { width: 30px; height: 30px; font-size: 15px; border-radius: 8px; }
+      .nav-actions { gap: 6px; flex-shrink: 0; }
+      .btn-nav-cms,
+      .btn-nav-cta { display: none; }
+      .btn-mobile-menu {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        height: 34px;
+        padding: 0 11px;
+        border-radius: var(--radius-full);
+        border: 1px solid var(--border-color);
+        background: var(--bg-surface);
+        color: var(--text-main);
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      /* Mobile Full Navigation Drawer (Hiển thị đầy đủ 100% mục như giao diện website) */
+      .mobile-menu-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.45);
+        backdrop-filter: blur(4px);
+        z-index: 1400;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.22s ease;
+      }
+      .mobile-menu-backdrop.is-open {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .mobile-menu-drawer {
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        top: 0;
+        right: 0;
+        width: min(320px, 86vw);
+        height: 100vh;
+        background: var(--bg-main);
+        border-left: 1px solid var(--border-color);
+        box-shadow: -8px 0 28px rgba(15, 23, 42, 0.14);
+        z-index: 1500;
+        padding: 16px;
+        transform: translateX(100%);
+        transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow-y: auto;
+      }
+      .mobile-menu-drawer.is-open {
+        transform: translateX(0);
+      }
+      .mmd-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 14px;
+        margin-bottom: 12px;
+        border-bottom: 1px solid var(--border-color);
+      }
+      .mmd-head strong { font-size: 14px; font-weight: 800; color: var(--text-main); }
+      .mmd-close {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        border: 1px solid var(--border-color);
+        background: var(--bg-surface);
+        color: var(--text-main);
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .mmd-section-label {
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-dim);
+        margin: 12px 0 6px;
+      }
+      .mmd-link {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 11px 12px;
+        border-radius: 10px;
+        font-size: 14.5px;
+        font-weight: 700;
+        color: var(--text-main);
+        margin-bottom: 4px;
+      }
+      .mmd-link:hover,
+      .mmd-link.active {
+        background: var(--bg-surface);
+        color: var(--primary);
+      }
+      .mmd-cta {
+        margin-top: auto;
+        padding: 12px 16px;
+        border-radius: var(--radius-full);
+        background: var(--ink-cta);
+        color: var(--ink-cta-text);
+        text-align: center;
+        font-size: 14px;
+        font-weight: 700;
+      }
+
       .footer-grid { grid-template-columns: 1fr; gap: 28px; }
       footer { padding-bottom: 106px; }
 
       .mobile-bottom-bar {
         display: grid;
-        grid-template-columns: repeat(5, 1fr);
+        grid-template-columns: repeat(5, minmax(0, 1fr));
         align-items: end;
         position: fixed;
-        left: 12px;
-        right: 12px;
-        bottom: max(12px, env(safe-area-inset-bottom));
+        left: 10px;
+        right: 10px;
+        max-width: calc(100vw - 20px);
+        bottom: max(10px, env(safe-area-inset-bottom));
         z-index: 1200;
         background: var(--bg-glass);
         backdrop-filter: blur(18px);
         -webkit-backdrop-filter: blur(18px);
         border: 1px solid var(--border-color);
         border-radius: 24px;
-        padding: 8px 6px 9px;
+        padding: 8px 4px 9px;
         box-shadow: var(--shadow-lg);
       }
 
@@ -486,11 +624,39 @@ const isExchange = currentPath.startsWith('/tim-kiem-chuyen-nhuong');
           <span>⚙️ Quản Trị</span>
         </a>
         <a href={brand.zaloGroup} target="_blank" rel="noopener noreferrer" class="btn-nav-cta">
-          <span>Nhóm Zalo KLI</span>
+          <span class="cta-full-label">Nhóm Zalo KLI</span>
+          <span class="cta-short-label">Zalo</span>
         </a>
+        <button type="button" class="btn-mobile-menu" id="btnMobileMenuToggle" aria-label="Mở menu đầy đủ" aria-expanded="false">
+          <span>☰</span>
+          <span>Menu</span>
+        </button>
       </div>
     </div>
   </nav>
+
+  <!-- MOBILE FULL NAVIGATION DRAWER -->
+  <div class="mobile-menu-backdrop" id="mobileMenuBackdrop"></div>
+  <aside class="mobile-menu-drawer" id="mobileMenuDrawer" aria-label="Menu đầy đủ trên điện thoại">
+    <div class="mmd-head">
+      <strong>⚡ {brand.shortName}</strong>
+      <button type="button" class="mmd-close" id="btnMobileMenuClose" aria-label="Đóng menu">✕</button>
+    </div>
+
+    <div class="mmd-section-label">Điều hướng chính</div>
+    <a href="/" class={`mmd-link ${isHome ? 'active' : ''}`}><span>🏠 Trang chủ</span><span>→</span></a>
+    <a href="/tim-phong-tap" class={`mmd-link ${isVenues ? 'active' : ''}`}><span>🔍 Tìm phòng tập</span><span>→</span></a>
+    <a href="/bai-viet" class={`mmd-link ${isNews ? 'active' : ''}`}><span>📰 Tin tức &amp; Sự kiện</span><span>→</span></a>
+    <a href="/tim-kiem-chuyen-nhuong" class={`mmd-link ${isExchange ? 'active' : ''}`}><span>🤝 Ghép thẻ - Chuyển nhượng</span><span>→</span></a>
+
+    <div class="mmd-section-label">Quản trị nội bộ</div>
+    <a href="/quan-tri-bai-viet" class="mmd-link"><span>📅 Kli Editorial OS (Lịch &amp; Tiến độ)</span><span>→</span></a>
+    <a href="/keystatic" class="mmd-link"><span>⚙️ Keystatic CMS</span><span>→</span></a>
+
+    <a href={brand.zaloGroup} target="_blank" rel="noopener noreferrer" class="mmd-cta">
+      💬 Tham gia Nhóm Zalo KLI
+    </a>
+  </aside>
 
   <!-- MAIN CONTENT SLOT -->
   <slot />
@@ -583,6 +749,29 @@ const isExchange = currentPath.startsWith('/tim-kiem-chuyen-nhuong');
       <span>Zalo Kli</span>
     </a>
   </nav>
+
+  <script is:inline>
+    (() => {
+      const openBtn = document.getElementById('btnMobileMenuToggle');
+      const closeBtn = document.getElementById('btnMobileMenuClose');
+      const drawer = document.getElementById('mobileMenuDrawer');
+      const backdrop = document.getElementById('mobileMenuBackdrop');
+      if (!openBtn || !drawer || !backdrop) return;
+
+      function setOpen(val) {
+        drawer.classList.toggle('is-open', val);
+        backdrop.classList.toggle('is-open', val);
+        openBtn.setAttribute('aria-expanded', val ? 'true' : 'false');
+      }
+
+      openBtn.addEventListener('click', () => setOpen(true));
+      closeBtn?.addEventListener('click', () => setOpen(false));
+      backdrop.addEventListener('click', () => setOpen(false));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') setOpen(false);
+      });
+    })();
+  </script>
 
 </body>
 </html>
