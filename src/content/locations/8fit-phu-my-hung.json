@@ -7,19 +7,16 @@
   "address": "Tầng 4, 619 Nguyễn Thị Thập, phường Tân Hưng, Quận 7, TP.HCM",
   "phone": "0901114505",
   "priceRange": "80.000đ – 100.000đ/buổi lẻ · Combo 10 buổi 900.000đ · Unlimited 1T 1.400.000đ",
-  "rating": "4.9",
-  "reviewsCount": 94,
+  "rating": "4.8",
+  "reviewsCount": 1,
   "badge": "Les Mills Bản Quyền · Q7",
   "supportCali": "Có - Linh hoạt gói lẻ & Combo theo buổi",
   "specialOffer": "Ưu đãi 15/12–31/12 (Dopamine Energy Center x 8Fit): 1 buổi trải nghiệm 100.000đ, Combo 10 buổi 900.000đ, Unlimited 1 tháng 1.400.000đ, Combo Gym+GX 1.999.000đ/tháng.",
-  "description": "Studio Group X bản quyền Les Mills do Founder Maika (Hằng Phan) phát triển tại khu vực Quận 7 – Phú Mỹ Hưng. Nổi bật với mô hình đặt lịch linh hoạt theo từng session (sites-8fit-dat-lich.jason.vn), 32 lớp/tuần gồm BodyCombat, BodyPump, BodyJam, BodyBalance, Zumba, Yoga, Power Step, Bums & Tums và Stretching.",
-  "notes": "Hotline đặt/đổi lớp: 090 111 4505 | Zalo hỗ trợ: zalo.me/0559041800 | Đặt lịch online: sites-8fit-dat-lich.jason.vn. Vé lẻ không hoàn hủy; đổi lớp báo trước tối thiểu 12 giờ.",
+  "description": "Studio Group X bản quyền Les Mills do Founder Maika (Hằng Phan) phát triển tại khu vực Quận 7 – Phú Mỹ Hưng. Nổi bật 32 lớp/tuần gồm BodyCombat, BodyPump, BodyJam, BodyBalance, Zumba, Yoga, Power Step, Bums & Tums và Stretching.",
+  "notes": "Vé lẻ không hoàn hủy; đổi lớp báo trước tối thiểu 12 giờ.",
   "facilities": [
-    "Les Mills bản quyền (Combat, Pump, Jam, Balance)",
-    "Đặt lịch online theo từng session",
-    "32 lớp Group X/tuần (16+ HLV)",
-    "Phòng tập riêng tư, chuẩn âm thanh",
-    "Liên kết Combo Gym với Dopamine Energy Center"
+    "Les Mills bản quyền (Combat, Pump, Jam, Balance)"
   ],
+  "image": "/images/locations/8fit-phu-my-hung/image.png",
   "isFeatured": true
 }
