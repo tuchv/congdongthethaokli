@@ -3,23 +3,21 @@
   "region": "ha-noi",
   "area": "le-van-luong",
   "areaName": "Phương Liệt, Thanh Xuân",
-  "sport": "group-x",
+  "sport": "gym",
   "address": "Tầng B1, tòa Imperial Plaza, 360 Giải Phóng, Phương Liệt, Thanh Xuân, Hà Nội",
-  "phone": "0987503311",
   "priceRange": "Vé ngày 100.000đ · 1T 500.000đ · 6T 1.550.000đ · 12T 3.000.000đ",
-  "rating": "4.8",
-  "reviewsCount": 112,
-  "badge": "Les Mills Miễn Phí · Thanh Xuân",
+  "rating": "4.7",
+  "reviewsCount": 1,
+  "badge": "Les Mills · Thanh Xuân",
   "supportCali": "Thẻ niêm yết đa kỳ hạn 1–24 tháng, tập liên phòng 4 cơ sở",
   "specialOffer": "Điểm sáng hiếm có với khung lớp Group X sáng sớm 06:00–07:00 (Aerobic & Steptok T2–T6) cùng lịch tối Les Mills BodyCombat, BodyPump và Zumba miễn phí trong thẻ Gym.",
   "description": "Cơ sở BlueGym đặt tại tầng B1 tòa Imperial Plaza (360 Giải Phóng, Thanh Xuân), thuận tiện cho cư dân Phương Liệt, Định Công và khu vực Hoàng Mai – Thanh Xuân. Phục vụ trọn vẹn cả hội viên tập sáng sớm 6h lẫn khung giờ chiều tối 17:30–19:45.",
-  "notes": "Giờ mở cửa: Thứ 2–Thứ 6 (05:30–21:30), Thứ 7–Chủ nhật (05:30–20:30). Hotline chung: 0912033797. Thẻ tiêu chuẩn chưa bao gồm phí gửi xe tòa nhà và tủ đồ cá nhân.",
+  "notes": "Giờ mở cửa: Thứ 2–Thứ 6 (05:30–21:30), Thứ 7–Chủ nhật (05:30–20:30). Thẻ tiêu chuẩn chưa bao gồm phí gửi xe tòa nhà và tủ đồ cá nhân.",
   "facilities": [
-    "Lớp Aerobic & Steptok sáng sớm 06:00",
     "Les Mills BodyCombat & BodyPump bản quyền",
     "Zumba tối T3, T5 & chiều Thứ 7",
-    "Hệ thống máy tập Hoist Fitness",
-    "Thẻ chuẩn tập liên phòng 4 cơ sở BlueGym"
+    "Hệ thống máy tập Hoist Fitness"
   ],
-  "isFeatured": false
+  "image": "/images/locations/bluegym-giai-phong-thanh-xuan/image.png",
+  "isFeatured": true
 }
