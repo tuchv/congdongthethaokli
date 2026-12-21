@@ -3,23 +3,20 @@
   "region": "ha-noi",
   "area": "ha-dong",
   "areaName": "Mộ Lao, Hà Đông",
-  "sport": "group-x",
+  "sport": "gym",
   "address": "Tòa nhà Ellipse, số 112 Trần Phú, Mộ Lao, Hà Đông, Hà Nội",
-  "phone": "0987523311",
   "priceRange": "Vé ngày 100.000đ · 1T 500.000đ · 6T 1.550.000đ · 12T 3.000.000đ",
-  "rating": "4.8",
-  "reviewsCount": 118,
+  "rating": "4.7",
+  "reviewsCount": 1,
   "badge": "Les Mills Miễn Phí · Hà Đông",
   "supportCali": "Thẻ niêm yết đa kỳ hạn 1–24 tháng, tập liên phòng 4 cơ sở",
   "specialOffer": "Trọn gói Gym Hoist Fitness + miễn phí Group X bản quyền Les Mills (3 ca BodyCombat T3–T5–T6, BodyPump Thứ 7, Zumba & Steptok) ngay trên trục Trần Phú, Hà Đông.",
   "description": "Cơ sở BlueGym khu vực phía Tây Nam Hà Nội đặt tại tòa nhà Ellipse (112 Trần Phú, Mộ Lao). Phù hợp cho hội viên Hà Đông – Thanh Xuân cần lịch Group X khung giờ sau tan tầm 18:30–19:30 và dàn máy tập Hoist Fitness chuẩn quốc tế.",
-  "notes": "Giờ mở cửa: Thứ 2–Thứ 6 (05:30–21:30), Thứ 7–Chủ nhật (05:30–20:30). Hotline chung: 0912033797. Thẻ tiêu chuẩn chưa bao gồm phí gửi xe và thuê tủ đồ cá nhân.",
+  "notes": "Giờ mở cửa: Thứ 2–Thứ 6 (05:30–21:30), Thứ 7–Chủ nhật (05:30–20:30). Thẻ tiêu chuẩn chưa bao gồm phí gửi xe và thuê tủ đồ cá nhân.",
   "facilities": [
     "Máy tập Hoist Fitness công nghệ ROCK-IT",
-    "Les Mills BodyCombat & BodyPump bản quyền",
-    "Zumba & Steptok khung giờ tan tầm",
-    "Khu vực xông hơi & Nước uống",
     "Thẻ chuẩn tập liên phòng 4 CLB BlueGym"
   ],
+  "image": "/images/locations/bluegym-ha-dong-ellipse/image.png",
   "isFeatured": false
 }
