@@ -13,12 +13,11 @@
   "supportCali": "Có - HLV Cali gốc & Booking online",
   "specialOffer": "Gặp lại các instructor của Cali: BodyCombat, BodyPump, BodyJam, BodyBalance, Zumba, Dance Fit, Sexy Dance, Bum & Tums. Gói Kèm Cặp LesMills chỉ từ ≈ 37.000đ/buổi (được chia sẻ 2 người).",
   "description": "Studio chuyên biệt dành riêng cho tín đồ Group X tại Số 22, Ngõ 01, Nguyễn Thị Định. Công bố lịch tập tuần mới vào 16:00 Thứ Bảy và mở đăng ký slot trên web app từ 22:00 tối Chủ Nhật hàng tuần; tính trừ buổi theo lượt check-in QR thực tế tại quầy.",
-  "notes": "Website đối tác: https://groupxstudio.vercel.app/ (Hotline quầy studio: 0975013694 | Hotline Kli hỗ trợ: 0908866393). Đã bỏ ký tự @ ở SĐT và cập nhật địa chỉ mới Số 22, Ngõ 01, Nguyễn Thị Định.",
+  "notes": "Địa chỉ mới Số 22, Ngõ 01, Nguyễn Thị Định.",
   "facilities": [
-    "Sàn gỗ giảm chấn",
     "Hệ thống âm thanh biểu diễn",
-    "Booking online & Check-in QR",
     "Locker & Phòng tắm sạch sẽ"
   ],
+  "image": "/images/locations/group-x-studio-nguyen-thi-dinh-gx-nguyen-thi-dinh/image.png",
   "isFeatured": true
 }
