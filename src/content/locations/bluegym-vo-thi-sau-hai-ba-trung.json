@@ -1,0 +1,25 @@
+{
+  "name": "BlueGym Võ Thị Sáu (Hai Bà Trưng)",
+  "region": "ha-noi",
+  "area": "hai-ba-trung",
+  "areaName": "Thanh Nhàn, Hai Bà Trưng",
+  "sport": "group-x",
+  "address": "Số 101 Võ Thị Sáu, Thanh Nhàn, Hai Bà Trưng, Hà Nội",
+  "phone": "0987562211",
+  "priceRange": "Vé ngày 100.000đ · 1T 500.000đ · 6T 1.550.000đ · 12T 3.000.000đ",
+  "rating": "4.8",
+  "reviewsCount": 145,
+  "badge": "Les Mills Miễn Phí · 4 CLB",
+  "supportCali": "Thẻ niêm yết đa kỳ hạn 1–24 tháng, tập liên phòng 4 cơ sở",
+  "specialOffer": "Tập Gym không giới hạn máy Hoist Fitness + miễn phí toàn bộ lớp Group X (Aerobic, Zumba, Steptok & Les Mills BodyCombat, BodyJam) kèm trong thẻ hội viên.",
+  "description": "Cơ sở lâu đời của hệ thống BlueGym Hà Nội (thành lập từ 2018) tại trung tâm quận Hai Bà Trưng. Nổi bật với lịch Group X phủ kín từ Thứ 2 đến Thứ 7 (2 khung giờ 17:15 và 18:30), đặc biệt có lớp Les Mills BodyJam tối Thứ 7 cùng 3 ca BodyCombat mỗi tuần.",
+  "notes": "Giờ mở cửa: Thứ 2–Thứ 6 (05:30–21:30), Thứ 7–Chủ nhật (05:30–20:30). Hotline chung: 0912033797. Lưu ý: Thẻ niêm yết chưa bao gồm phí gửi xe và tủ đồ cá nhân (trừ đợt khuyến mãi riêng có ghi rõ).",
+  "facilities": [
+    "Máy tập Hoist Fitness (Mỹ)",
+    "Les Mills BodyCombat & BodyJam bản quyền",
+    "Lớp Aerobic, Zumba & Steptok",
+    "Phòng xông hơi & Tiện ích sau tập",
+    "Quyền tập liên phòng 4 cơ sở (thẻ chuẩn)"
+  ],
+  "isFeatured": true
+}

@@ -1,0 +1,26 @@
+{
+  "name": "Dopamine Energy Center (Private & Boutique Gym)",
+  "region": "hcm",
+  "area": "quan-7",
+  "areaName": "Tân Hưng, Quận 7",
+  "sport": "gym",
+  "address": "619 Nguyễn Thị Thập, phường Tân Hưng, Quận 7, TP.HCM (đối diện Lotte Mart)",
+  "phone": "0368661347",
+  "priceRange": "Combo Gym + GX từ 1.999.000đ/tháng (ưu đãi 15/12–31/12) · Gói Gym/PT tư vấn riêng",
+  "rating": "4.9",
+  "reviewsCount": 68,
+  "badge": "Boutique Gym · Private PT",
+  "supportCali": "Liên hệ trực tiếp nhận tư vấn gói tập phù hợp",
+  "specialOffer": "Miễn phí buổi tập đầu tiên + Tặng 3 buổi PT cá nhân hóa & đo InBody miễn phí; Combo Gym + GX 8Fit từ 1.999.000đ/tháng (áp dụng 15/12–31/12).",
+  "description": "Boutique & Private Gym tại Quận 7 theo triết lý tập luyện riêng tư, không chèo kéo, nhiều mảng xanh và ánh sáng tự nhiên. Nổi bật với dịch vụ chủ lực PT 1:1, PT 1:2, tập gym tự do cùng dàn máy Hammer Strength và khu Yoga/Group X view thành phố (cùng tòa nhà với 8Fit Studio).",
+  "notes": "Giờ mở cửa: Thứ 2 – Thứ 7 (06:00 – 22:00), Chủ nhật (08:00 – 20:00). Website: https://dopamineec.com/. Bảng giá gói Gym/PT lẻ được tư vấn riêng trong 24h theo nhu cầu.",
+  "facilities": [
+    "Máy tạ Hammer Strength",
+    "PT 1:1 & PT 1:2 cá nhân hóa",
+    "Không gian riêng tư nhiều mảng xanh",
+    "Khu Functional & Charge Zone",
+    "Stretching phục hồi & Đo InBody",
+    "Combo Gym + Group X cùng 8Fit"
+  ],
+  "isFeatured": true
+}
