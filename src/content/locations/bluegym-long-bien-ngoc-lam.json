@@ -1,25 +1,22 @@
 {
-  "name": "BlueGym Long Biên (One 18 Ngọc Lâm)",
+  "name": "BlueGym Long Biên (The One Ngọc Lâm)",
   "region": "ha-noi",
   "area": "long-bien",
   "areaName": "Ngọc Lâm, Long Biên",
-  "sport": "group-x",
+  "sport": "gym",
   "address": "Tầng 2, Tòa One 18, Ngõ 298 Ngọc Lâm, Long Biên, Hà Nội",
-  "phone": "0986452211",
   "priceRange": "Vé ngày 100.000đ · 1T 500.000đ · 6T 1.550.000đ · 12T 3.000.000đ",
-  "rating": "4.8",
-  "reviewsCount": 124,
-  "badge": "Les Mills Miễn Phí · Long Biên",
+  "rating": "4.7",
+  "reviewsCount": 1,
+  "badge": "Les Mills · Long Biên",
   "supportCali": "Thẻ niêm yết đa kỳ hạn 1–24 tháng, tập liên phòng 4 cơ sở",
   "specialOffer": "Sở hữu mật độ lớp Group X dày nhất hệ thống BlueGym (14 lớp/tuần, gồm 4 ca BodyCombat, 1 ca BodyPump, Bums N Tums, Zumba & Aerobic chiều 15:00) miễn phí trong thẻ hội viên.",
   "description": "Cơ sở BlueGym tại tầng 2 tòa nhà One 18 (Ngõ 298 Ngọc Lâm, Long Biên) là lựa chọn hàng đầu cho hội viên phía Đông Hà Nội muốn tập Les Mills bản quyền quốc tế kết hợp không gian tập Gym Hoist Fitness với chi phí hợp lý.",
-  "notes": "Giờ mở cửa riêng cơ sở Long Biên: Thứ 2–Thứ 6 (05:30–21:00), Thứ 7–Chủ nhật (05:30–20:00). Hotline chung: 0912033797. Thẻ tiêu chuẩn chưa bao gồm phí gửi xe và tủ đồ cá nhân.",
+  "notes": "Giờ mở cửa riêng cơ sở Long Biên: Thứ 2–Thứ 6 (05:30–21:00), Thứ 7–Chủ nhật (05:30–20:00). Thẻ tiêu chuẩn chưa bao gồm phí gửi xe và tủ đồ cá nhân.",
   "facilities": [
-    "4 ca Les Mills BodyCombat/tuần & BodyPump",
-    "Aerobic chiều 15:00 (T2–T7), Zumba & Bums N Tums",
     "Máy tập Hoist Fitness (Mỹ)",
-    "Khu vực xông hơi & Nước uống miễn phí",
     "Thẻ chuẩn tập liên phòng 4 cơ sở BlueGym"
   ],
+  "image": "/images/locations/bluegym-long-bien-ngoc-lam/image.png",
   "isFeatured": true
 }
