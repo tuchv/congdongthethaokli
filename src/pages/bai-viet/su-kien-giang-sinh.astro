@@ -1,0 +1,532 @@
+---
+import Header from '../../components/christmas-lookbook/Header.astro';
+import Hero from '../../components/christmas-lookbook/Hero.astro';
+import ThemeSection from '../../components/christmas-lookbook/ThemeSection.astro';
+import Lightbox from '../../components/christmas-lookbook/Lightbox.astro';
+import FooterContribute from '../../components/christmas-lookbook/FooterContribute.astro';
+import {
+  EVENT_CONFIG,
+  THEME_CATEGORIES,
+  getApprovedPhotos,
+} from '../../data/photos';
+
+export const prerender = true;
+
+// Quy tắc kiểm duyệt chặt: CHỈ render ảnh có status === 'approved'
+const approvedPhotos = getApprovedPhotos();
+
+const categoryCounts: Record<string, number> = {};
+for (const cat of THEME_CATEGORIES) {
+  categoryCounts[cat.id] = approvedPhotos.filter((p) => p.category === cat.id).length;
+}
+---
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{EVENT_CONFIG.title} | Album Ảnh Sự Kiện · Cộng Đồng Thể Thao Kli</title>
+  <meta name="description" content={EVENT_CONFIG.greeting} />
+
+  <!-- Open Graph / Social Share Preview -->
+  <meta property="og:title" content={`${EVENT_CONFIG.title} — Event Lookbook`} />
+  <meta property="og:description" content={EVENT_CONFIG.greeting} />
+  <meta property="og:image" content={EVENT_CONFIG.heroImage} />
+  <meta property="og:type" content="website" />
+
+  <!-- Typography: Playfair Display (Editorial Serif) + Be Vietnam Pro (Clean Vietnamese Sans) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap"
+    rel="stylesheet"
+  />
+
+  <style is:global>
+    :root {
+      --lb-cream: #FAF8F5;
+      --lb-surface: #FFFFFF;
+      --lb-burgundy: #8B1E24;
+      --lb-pine: #1B4332;
+      --lb-gold: #C5A059;
+      --lb-gold-dark: #9A7836;
+      --lb-ink: #1E1B18;
+      --lb-muted: #5E564E;
+      --lb-font-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+      --lb-font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: clip;
+      overscroll-behavior-x: none;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--lb-cream);
+      color: var(--lb-ink);
+      font-family: var(--lb-font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+      overscroll-behavior-x: none;
+    }
+
+    body.lb-modal-open {
+      overflow: hidden;
+    }
+
+    .lb-container {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding-left: 1.25rem;
+      padding-right: 1.25rem;
+    }
+
+    /* Subtle Reveal Animation (tuyệt đối không dùng hiệu ứng tuyết rơi rối mắt) */
+    .lb-reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .lb-reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      .lb-reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+      }
+    }
+
+    /* Empty search state */
+    .lb-empty-state {
+      max-width: 520px;
+      margin: 3rem auto 4rem;
+      padding: 2.5rem 1.75rem;
+      text-align: center;
+      background: var(--lb-surface);
+      border: 1px dashed rgba(197, 160, 89, 0.55);
+      border-radius: 22px;
+    }
+
+    .lb-empty-state[hidden] {
+      display: none;
+    }
+
+    .lb-empty-title {
+      font-family: var(--lb-font-serif);
+      font-size: 1.5rem;
+      color: var(--lb-burgundy);
+      margin: 0 0 0.5rem;
+    }
+
+    .lb-empty-desc {
+      font-size: 0.9rem;
+      color: var(--lb-muted);
+      margin: 0 0 1.25rem;
+    }
+
+    .lb-empty-reset {
+      padding: 0.68rem 1.35rem;
+      border-radius: 999px;
+      border: 1px solid var(--lb-pine);
+      background: var(--lb-pine);
+      color: #fff;
+      font-family: var(--lb-font-sans);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .lb-empty-reset:hover {
+      background: var(--lb-burgundy);
+      border-color: var(--lb-burgundy);
+    }
+  </style>
+</head>
+<body>
+  <!-- B. STICKY HEADER & TÌM KIẾM THEO CHỦ ĐỀ -->
+  <Header
+    categories={THEME_CATEGORIES}
+    totalApprovedCount={approvedPhotos.length}
+    categoryCounts={categoryCounts}
+  />
+
+  <!-- A. HERO SECTION (PHONG CÁCH THIỆP MỜI / TẠP CHÍ ẢNH) -->
+  <Hero
+    eyebrow={EVENT_CONFIG.eyebrow}
+    title={EVENT_CONFIG.title}
+    subtitle={EVENT_CONFIG.subtitle}
+    dateLabel={EVENT_CONFIG.dateLabel}
+    locationLabel={EVENT_CONFIG.locationLabel}
+    greeting={EVENT_CONFIG.greeting}
+    heroImage={EVENT_CONFIG.heroImage}
+    heroImageAlt={EVENT_CONFIG.heroImageAlt}
+    heroCaption={EVENT_CONFIG.heroCaption}
+    totalPhotos={approvedPhotos.length}
+    totalThemes={THEME_CATEGORIES.length}
+  />
+
+  <!-- C. KHU VỰC ALBUM CUỘN THEO TỪNG CHỦ ĐỀ (MASONRY LOOKBOOK) -->
+  <main id="album-gallery" aria-label="Album ảnh sự kiện theo chủ đề">
+    {THEME_CATEGORIES.map((category) => {
+      const themePhotos = approvedPhotos.filter((photo) => photo.category === category.id);
+      if (themePhotos.length === 0) return null;
+      return <ThemeSection category={category} photos={themePhotos} />;
+    })}
+
+    <div class="lb-container">
+      <div class="lb-empty-state" id="lbEmptyState" hidden>
+        <h3 class="lb-empty-title">Không tìm thấy khoảnh khắc phù hợp</h3>
+        <p class="lb-empty-desc">
+          Thử tìm bằng tên bộ môn (Body Combat, Body Pump, Dance Fit, Zumba, Body Jam) hoặc tên Huấn luyện viên khác nhé.
+        </p>
+        <button type="button" class="lb-empty-reset" id="lbEmptyResetBtn">
+          Xem lại toàn bộ album
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- D. CHÂN TRANG & CỔNG GỬI ẢNH CÁ NHÂN CÓ KIỂM DUYỆT -->
+  <FooterContribute
+    heading={EVENT_CONFIG.contributeHeading}
+    lead={EVENT_CONFIG.contributeLead}
+    googleFormUrl={EVENT_CONFIG.googleFormUrl}
+    zaloCommunityUrl={EVENT_CONFIG.zaloCommunityUrl}
+    categories={THEME_CATEGORIES}
+  />
+
+  <!-- LIGHTBOX PHÓNG TO ẢNH (HỖ TRỢ VUỐT DI ĐỘNG + TẢI ẢNH GỐC) -->
+  <Lightbox />
+
+  <script>
+    (function initChristmasLookbook() {
+      const headerEl = document.getElementById('lookbookHeader');
+      const searchInput = document.getElementById('lbSearchInput') as HTMLInputElement | null;
+      const searchClear = document.getElementById('lbSearchClear') as HTMLButtonElement | null;
+      const filterStatus = document.getElementById('lbFilterStatus');
+      const tabButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter-cat]'));
+      const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-theme-section]'));
+      const allCards = Array.from(document.querySelectorAll<HTMLElement>('[data-photo-card]'));
+      const emptyState = document.getElementById('lbEmptyState');
+      const emptyResetBtn = document.getElementById('lbEmptyResetBtn');
+
+      let activeCategory = 'all';
+      let searchQuery = '';
+
+      // Chuẩn hóa tiếng Việt không dấu để tìm kiếm thân thiện
+      function normalizeText(str: string): string {
+        return (str || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/đ/g, 'd')
+          .trim();
+      }
+
+      // 1. Hiệu ứng đổ bóng nhẹ cho Sticky Header khi cuộn
+      const onScroll = () => {
+        if (!headerEl) return;
+        headerEl.classList.toggle('is-scrolled', window.scrollY > 16);
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+
+      // 2. Subtle Reveal khi cuộn tới ảnh (IntersectionObserver)
+      const revealEls = Array.from(document.querySelectorAll<HTMLElement>('.lb-reveal'));
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('is-visible');
+                io.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }
+        );
+        revealEls.forEach((el) => io.observe(el));
+      } else {
+        revealEls.forEach((el) => el.classList.add('is-visible'));
+      }
+
+      // 3. Lọc theo Chủ đề + Tìm kiếm tức thì
+      function applyFilters(shouldScrollToGallery = false) {
+        const normQuery = normalizeText(searchQuery);
+        let totalVisible = 0;
+
+        sections.forEach((sec) => {
+          const secCat = sec.dataset.themeSection || '';
+          const catMatch = activeCategory === 'all' || secCat === activeCategory;
+          const cardsInSec = Array.from(sec.querySelectorAll<HTMLElement>('[data-photo-card]'));
+          let visibleInSec = 0;
+
+          cardsInSec.forEach((card) => {
+            const rawSearch = card.dataset.searchText || '';
+            const queryMatch = !normQuery || normalizeText(rawSearch).includes(normQuery);
+            const show = catMatch && queryMatch;
+            card.hidden = !show;
+            if (show) {
+              visibleInSec++;
+              card.classList.add('is-visible');
+            }
+          });
+
+          sec.hidden = visibleInSec === 0;
+          const countEl = sec.querySelector<HTMLElement>('[data-section-count]');
+          if (countEl) {
+            countEl.textContent = `${visibleInSec} khoảnh khắc`;
+          }
+          totalVisible += visibleInSec;
+        });
+
+        if (filterStatus) {
+          filterStatus.innerHTML = `Hiển thị <strong>${totalVisible}</strong> khoảnh khắc`;
+        }
+        if (emptyState) {
+          emptyState.hidden = totalVisible > 0;
+        }
+        if (searchClear) {
+          searchClear.hidden = searchQuery.length === 0;
+        }
+
+        if (shouldScrollToGallery) {
+          const gallery = document.getElementById('album-gallery');
+          if (gallery) {
+            const headerOffset = (headerEl?.offsetHeight || 110) + 10;
+            const y = gallery.getBoundingClientRect().top + window.scrollY - headerOffset;
+            window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+          }
+        }
+      }
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeCategory = btn.dataset.filterCat || 'all';
+          tabButtons.forEach((b) => {
+            const isActive = b === btn;
+            b.classList.toggle('is-active', isActive);
+            b.setAttribute('aria-selected', String(isActive));
+          });
+          applyFilters(true);
+        });
+      });
+
+      searchInput?.addEventListener('input', () => {
+        searchQuery = searchInput.value;
+        applyFilters(false);
+      });
+
+      searchClear?.addEventListener('click', () => {
+        if (!searchInput) return;
+        searchInput.value = '';
+        searchQuery = '';
+        applyFilters(false);
+        searchInput.focus();
+      });
+
+      emptyResetBtn?.addEventListener('click', () => {
+        activeCategory = 'all';
+        searchQuery = '';
+        if (searchInput) searchInput.value = '';
+        tabButtons.forEach((b) => {
+          const isAll = b.dataset.filterCat === 'all';
+          b.classList.toggle('is-active', isAll);
+          b.setAttribute('aria-selected', String(isAll));
+        });
+        applyFilters(false);
+      });
+
+      // 4. LIGHTBOX MODAL (Phóng to, chuyển ảnh, vuốt cảm ứng & tải ảnh gốc)
+      const lightbox = document.getElementById('lbLightbox');
+      const modalImg = document.getElementById('lbModalImg') as HTMLImageElement | null;
+      const modalCat = document.getElementById('lbModalCat');
+      const modalCounter = document.getElementById('lbModalCounter');
+      const modalCaption = document.getElementById('lbModalCaption');
+      const modalAuthor = document.getElementById('lbModalAuthor');
+      const modalDownload = document.getElementById('lbModalDownload') as HTMLAnchorElement | null;
+      const modalPrev = document.getElementById('lbModalPrev');
+      const modalNext = document.getElementById('lbModalNext');
+      const modalStage = document.getElementById('lbModalStage');
+
+      let visibleQueue: HTMLElement[] = [];
+      let currentIdx = 0;
+
+      function getVisibleCards(): HTMLElement[] {
+        return allCards.filter((card) => !card.hidden && !card.closest('section')?.hidden);
+      }
+
+      function renderLightboxSlide(idx: number) {
+        if (visibleQueue.length === 0 || !modalImg) return;
+        currentIdx = (idx + visibleQueue.length) % visibleQueue.length;
+        const card = visibleQueue[currentIdx];
+        const url = card.dataset.photoUrl || '';
+        const caption = card.dataset.photoCaption || '';
+        const author = card.dataset.photoAuthor || 'Cộng Đồng Thể Thao Kli';
+        const catName = card.dataset.photoCatName || '';
+        const photoId = card.dataset.photoId || 'christmas-photo';
+
+        modalImg.src = url;
+        modalImg.alt = caption;
+        if (modalCat) modalCat.textContent = catName;
+        if (modalCounter) modalCounter.textContent = `${currentIdx + 1} / ${visibleQueue.length}`;
+        if (modalCaption) modalCaption.textContent = caption;
+        if (modalAuthor) modalAuthor.textContent = `✦ ${author}`;
+        if (modalDownload) {
+          modalDownload.href = url;
+          modalDownload.setAttribute('download', `kli-christmas-2026-${photoId}.jpg`);
+        }
+      }
+
+      function openLightbox(card: HTMLElement) {
+        visibleQueue = getVisibleCards();
+        const foundIdx = visibleQueue.indexOf(card);
+        if (foundIdx === -1 || !lightbox) return;
+        renderLightboxSlide(foundIdx);
+        lightbox.hidden = false;
+        document.body.classList.add('lb-modal-open');
+      }
+
+      function closeLightbox() {
+        if (!lightbox) return;
+        lightbox.hidden = true;
+        document.body.classList.remove('lb-modal-open');
+      }
+
+      allCards.forEach((card) => {
+        const trigger = card.querySelector('.lb-photo-trigger');
+        trigger?.addEventListener('click', () => openLightbox(card));
+      });
+
+      modalPrev?.addEventListener('click', () => renderLightboxSlide(currentIdx - 1));
+      modalNext?.addEventListener('click', () => renderLightboxSlide(currentIdx + 1));
+
+      document.querySelectorAll('[data-lb-close]').forEach((el) => {
+        el.addEventListener('click', closeLightbox);
+      });
+
+      // Tải ảnh gốc thông minh (hỗ trợ cả ảnh nội bộ và ảnh URL ngoài)
+      modalDownload?.addEventListener('click', async (e) => {
+        const href = modalDownload.href;
+        if (!href || href.startsWith(window.location.origin)) return; // Ảnh local trình duyệt tự tải
+        e.preventDefault();
+        try {
+          const resp = await fetch(href, { mode: 'cors' });
+          if (!resp.ok) throw new Error('Fetch failed');
+          const blob = await resp.blob();
+          const blobUrl = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = blobUrl;
+          a.download = modalDownload.getAttribute('download') || 'kli-christmas-2026.jpg';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+        } catch {
+          window.open(href, '_blank', 'noopener,noreferrer');
+        }
+      });
+
+      // Điều hướng bàn phím trong Lightbox
+      window.addEventListener('keydown', (e) => {
+        if (lightbox && !lightbox.hidden) {
+          if (e.key === 'Escape') closeLightbox();
+          if (e.key === 'ArrowLeft') renderLightboxSlide(currentIdx - 1);
+          if (e.key === 'ArrowRight') renderLightboxSlide(currentIdx + 1);
+        } else if (contributeModal && !contributeModal.hidden && e.key === 'Escape') {
+          closeContributeModal();
+        }
+      });
+
+      // Vuốt trái / phải trên điện thoại
+      let touchStartX = 0;
+      let touchStartY = 0;
+      modalStage?.addEventListener(
+        'touchstart',
+        (e) => {
+          touchStartX = e.changedTouches[0].clientX;
+          touchStartY = e.changedTouches[0].clientY;
+        },
+        { passive: true }
+      );
+      modalStage?.addEventListener(
+        'touchend',
+        (e) => {
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+            if (dx > 0) renderLightboxSlide(currentIdx - 1);
+            else renderLightboxSlide(currentIdx + 1);
+          }
+        },
+        { passive: true }
+      );
+
+      // 5. MODAL HƯỚNG DẪN GỬI ẢNH & CHỌN CHỦ ĐỀ LỚP
+      const contributeModal = document.getElementById('lbContributeModal');
+      const openGuideBtns = document.querySelectorAll('#lbOpenGuideModalBtn, [data-open-contribute-modal]');
+      const closeGuideBtns = document.querySelectorAll('[data-close-contribute-modal]');
+      const topicChips = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-guide-topic]'));
+      const templateEl = document.getElementById('lbGuideTemplateText');
+      const copyTemplateBtn = document.getElementById('lbCopyTemplateBtn');
+
+      function openContributeModal() {
+        if (!contributeModal) return;
+        contributeModal.hidden = false;
+        document.body.classList.add('lb-modal-open');
+      }
+
+      function closeContributeModal() {
+        if (!contributeModal) return;
+        contributeModal.hidden = true;
+        document.body.classList.remove('lb-modal-open');
+      }
+
+      openGuideBtns.forEach((btn) => btn.addEventListener('click', openContributeModal));
+      closeGuideBtns.forEach((btn) => btn.addEventListener('click', closeContributeModal));
+
+      topicChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          topicChips.forEach((c) => c.classList.remove('is-selected'));
+          chip.classList.add('is-selected');
+          const topic = chip.dataset.guideTopic || 'Body Combat';
+          if (templateEl) {
+            templateEl.textContent = `[Chủ đề: ${topic}] Khoảnh khắc lớp Giáng sinh 2026 cùng HLV & đồng đội — Người gửi: (Tên của bạn)`;
+          }
+        });
+      });
+
+      copyTemplateBtn?.addEventListener('click', async () => {
+        if (!templateEl) return;
+        try {
+          await navigator.clipboard.writeText(templateEl.textContent || '');
+          const orig = copyTemplateBtn.textContent;
+          copyTemplateBtn.textContent = '✓ Đã sao chép';
+          setTimeout(() => {
+            copyTemplateBtn.textContent = orig || 'Sao chép mẫu';
+          }, 1800);
+        } catch {
+          copyTemplateBtn.textContent = 'Hãy bôi đen để copy';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

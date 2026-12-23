@@ -1,0 +1,317 @@
+---
+import type { EventPhoto, ThemeCategory } from '../../data/photos';
+
+interface Props {
+  category: ThemeCategory;
+  photos: EventPhoto[];
+}
+
+const { category, photos } = Astro.props;
+---
+
+<section
+  class={`lb-theme-section lb-accent-${category.accent}`}
+  id={`section-${category.id}`}
+  data-theme-section={category.id}
+  data-theme-name={category.name}
+>
+  <div class="lb-container">
+    <header class="lb-section-header lb-reveal">
+      <div class="lb-chapter-row">
+        <span class="lb-chapter-badge">CHƯƠNG {category.chapter}</span>
+        <span class="lb-chapter-line" aria-hidden="true"></span>
+        <span class="lb-chapter-count" data-section-count={category.id}>
+          {photos.length} khoảnh khắc
+        </span>
+      </div>
+
+      <div class="lb-section-title-row">
+        <div>
+          <h2 class="lb-section-title">{category.name}</h2>
+          <p class="lb-section-tagline">{category.tagline}</p>
+        </div>
+        <p class="lb-section-desc">{category.description}</p>
+      </div>
+    </header>
+
+    <div class="lb-masonry-grid" data-masonry-grid={category.id}>
+      {photos.map((photo) => {
+        const searchBlob = `${category.name} ${category.tagline} ${photo.caption} ${photo.author || ''}`.toLowerCase();
+        return (
+          <figure
+            class="lb-photo-card lb-reveal"
+            data-photo-card
+            data-photo-id={photo.id}
+            data-photo-cat={category.id}
+            data-photo-cat-name={category.name}
+            data-photo-url={photo.imageUrl}
+            data-photo-caption={photo.caption}
+            data-photo-author={photo.author || 'Cộng Đồng Thể Thao Kli'}
+            data-search-text={searchBlob}
+          >
+            <button
+              type="button"
+              class="lb-photo-trigger"
+              aria-label={`Phóng to ảnh: ${photo.caption}`}
+            >
+              <div class="lb-photo-frame">
+                <img
+                  src={photo.imageUrl}
+                  alt={photo.caption}
+                  loading="lazy"
+                  decoding="async"
+                  class="lb-photo-img"
+                />
+                <span class="lb-photo-zoom-hint" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m21 21-4.3-4.3" />
+                    <path d="M11 8v6M8 11h6" />
+                  </svg>
+                </span>
+              </div>
+              <figcaption class="lb-photo-meta">
+                <p class="lb-photo-caption">{photo.caption}</p>
+                {photo.author && (
+                  <span class="lb-photo-author">
+                    <span class="lb-author-mark" aria-hidden="true">✦</span>
+                    {photo.author}
+                  </span>
+                )}
+              </figcaption>
+            </button>
+          </figure>
+        );
+      })}
+    </div>
+  </div>
+</section>
+
+<style>
+  .lb-theme-section {
+    padding: 3.5rem 0;
+    scroll-margin-top: 120px;
+    border-top: 1px solid rgba(197, 160, 89, 0.22);
+  }
+
+  .lb-theme-section:first-of-type {
+    border-top: none;
+    padding-top: 2rem;
+  }
+
+  .lb-section-header {
+    margin-bottom: 2.15rem;
+  }
+
+  .lb-chapter-row {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .lb-chapter-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: var(--lb-gold);
+    white-space: nowrap;
+  }
+
+  .lb-chapter-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(197, 160, 89, 0.5), rgba(197, 160, 89, 0.08));
+  }
+
+  .lb-chapter-count {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--lb-muted);
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(197, 160, 89, 0.32);
+    padding: 0.22rem 0.72rem;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .lb-section-title-row {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    gap: 1.5rem;
+    align-items: end;
+  }
+
+  .lb-section-title {
+    font-family: var(--lb-font-serif);
+    font-size: clamp(1.85rem, 3.2vw, 2.65rem);
+    font-weight: 600;
+    line-height: 1.15;
+    margin-bottom: 0.3rem;
+  }
+
+  .lb-accent-burgundy .lb-section-title {
+    color: var(--lb-burgundy);
+  }
+
+  .lb-accent-pine .lb-section-title {
+    color: var(--lb-pine);
+  }
+
+  .lb-section-tagline {
+    font-family: var(--lb-font-serif);
+    font-style: italic;
+    font-size: 1.02rem;
+    color: var(--lb-gold-dark);
+  }
+
+  .lb-section-desc {
+    font-size: 0.93rem;
+    line-height: 1.7;
+    color: var(--lb-muted);
+    max-width: 560px;
+    justify-self: end;
+  }
+
+  /* Bố cục Masonry / Lookbook giữ nguyên tỷ lệ tự nhiên của ảnh ngang & ảnh dọc */
+  .lb-masonry-grid {
+    column-count: 3;
+    column-gap: 1.35rem;
+  }
+
+  .lb-photo-card {
+    break-inside: avoid;
+    margin: 0 0 1.35rem;
+    background: var(--lb-surface);
+    border: 1px solid rgba(197, 160, 89, 0.28);
+    border-radius: 18px;
+    padding: 10px;
+    box-shadow: 0 10px 28px rgba(30, 27, 24, 0.045);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+  }
+
+  .lb-photo-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 38px rgba(30, 27, 24, 0.09);
+    border-color: rgba(197, 160, 89, 0.65);
+  }
+
+  .lb-photo-card[hidden] {
+    display: none;
+  }
+
+  .lb-photo-trigger {
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 0;
+    text-align: left;
+    cursor: zoom-in;
+    display: block;
+    font: inherit;
+    color: inherit;
+  }
+
+  .lb-photo-frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #efeae2;
+  }
+
+  .lb-photo-img {
+    width: 100%;
+    height: auto;
+    display: block;
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .lb-photo-card:hover .lb-photo-img {
+    transform: scale(1.035);
+  }
+
+  .lb-photo-zoom-hint {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    background: rgba(30, 27, 24, 0.68);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.24s ease, transform 0.24s ease;
+    backdrop-filter: blur(6px);
+  }
+
+  .lb-photo-card:hover .lb-photo-zoom-hint,
+  .lb-photo-trigger:focus-visible .lb-photo-zoom-hint {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .lb-photo-meta {
+    padding: 0.78rem 0.38rem 0.25rem;
+  }
+
+  .lb-photo-caption {
+    font-size: 0.87rem;
+    line-height: 1.58;
+    color: var(--lb-ink);
+    margin-bottom: 0.45rem;
+  }
+
+  .lb-photo-author {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: var(--lb-muted);
+  }
+
+  .lb-author-mark {
+    color: var(--lb-gold);
+    font-size: 0.7rem;
+  }
+
+  @media (max-width: 960px) {
+    .lb-section-title-row {
+      grid-template-columns: 1fr;
+      gap: 0.65rem;
+    }
+
+    .lb-section-desc {
+      justify-self: start;
+    }
+
+    .lb-masonry-grid {
+      column-count: 2;
+      column-gap: 1rem;
+    }
+
+    .lb-photo-card {
+      margin-bottom: 1rem;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .lb-theme-section {
+      padding: 2.35rem 0;
+      scroll-margin-top: 136px;
+    }
+
+    .lb-masonry-grid {
+      column-count: 1;
+    }
+
+    .lb-photo-zoom-hint {
+      opacity: 0.85;
+      transform: none;
+    }
+  }
+</style>
