@@ -1,0 +1,17 @@
+{
+  "title": " Body Combat",
+  "status": "approved",
+  "category": "body-combat",
+  "uploadedImage": "/images/christmas-photos/body-combat/uploadedImage.jpg",
+  "galleryItems": [
+    {
+      "image": "/images/christmas-photos/body-combat/galleryItems/0/image.jpeg"
+    },
+    {
+      "image": "/images/christmas-photos/body-combat/galleryItems/1/image.jpeg"
+    }
+  ],
+  "caption": " Body Combat #1",
+  "author": "Hội viên",
+  "sortOrder": 5
+}
