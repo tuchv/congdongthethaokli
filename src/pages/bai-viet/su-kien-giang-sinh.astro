@@ -1,38 +1,112 @@
 ---
+import { getCollection } from 'astro:content';
 import Header from '../../components/christmas-lookbook/Header.astro';
 import Hero from '../../components/christmas-lookbook/Hero.astro';
 import ThemeSection from '../../components/christmas-lookbook/ThemeSection.astro';
 import Lightbox from '../../components/christmas-lookbook/Lightbox.astro';
 import FooterContribute from '../../components/christmas-lookbook/FooterContribute.astro';
+import lookbookSettings from '../../content/settings/christmasLookbook.json';
 import {
   EVENT_CONFIG,
   THEME_CATEGORIES,
   getApprovedPhotos,
+  type EventPhoto,
+  type ThemeCategory,
 } from '../../data/photos';
+import {
+  getBodyScaleValue,
+  getTitleScaleValue,
+  parseLookbookDesignConfig,
+} from '../../utils/lookbookDesign';
 
 export const prerender = true;
 
-// Quy tắc kiểm duyệt chặt: CHỈ render ảnh có status === 'approved'
-const approvedPhotos = getApprovedPhotos();
+// 1. Đọc cấu hình trực tiếp từ Keystatic Singleton (fallback an toàn về EVENT_CONFIG)
+const cfg = lookbookSettings as Record<string, any>;
+const design = parseLookbookDesignConfig(cfg.designStudio);
+
+const eventTitle = cfg.title || EVENT_CONFIG.title;
+const eventEyebrow = cfg.eyebrow || EVENT_CONFIG.eyebrow;
+const eventSubtitle = cfg.subtitle || EVENT_CONFIG.subtitle;
+const eventDateLabel = cfg.dateLabel || EVENT_CONFIG.dateLabel;
+const eventLocationLabel = cfg.locationLabel || EVENT_CONFIG.locationLabel;
+const eventGreeting = cfg.greeting || EVENT_CONFIG.greeting;
+const eventHeroImage = cfg.heroImage || EVENT_CONFIG.heroImage;
+const eventHeroCaption = cfg.heroCaption || EVENT_CONFIG.heroCaption;
+const eventGoogleFormUrl = cfg.googleFormUrl || EVENT_CONFIG.googleFormUrl;
+const eventZaloUrl = cfg.zaloCommunityUrl || EVENT_CONFIG.zaloCommunityUrl;
+const eventContributeHeading = cfg.contributeHeading || EVENT_CONFIG.contributeHeading;
+const eventContributeLead = cfg.contributeLead || EVENT_CONFIG.contributeLead;
+const showDemoPhotos = cfg.showDemoPhotos !== false;
+
+const activeCategories: ThemeCategory[] =
+  Array.isArray(cfg.categories) && cfg.categories.length > 0
+    ? cfg.categories.map((c: any, idx: number) => ({
+        id: c.id || `theme-${idx + 1}`,
+        chapter: c.chapter || String(idx + 1).padStart(2, '0'),
+        name: c.name || `Chủ đề ${idx + 1}`,
+        tagline: c.tagline || '',
+        description: c.description || '',
+        accent: c.accent === 'pine' ? 'pine' : 'burgundy',
+      }))
+    : THEME_CATEGORIES;
+
+// 2. Đọc ảnh đã duyệt từ Keystatic Collection (`status === 'approved'`) + ghép với bộ ảnh mẫu nếu bật
+const rawCmsPhotos = await getCollection('christmasPhotos', ({ data }) => data.status === 'approved');
+const cmsApprovedPhotos: EventPhoto[] = rawCmsPhotos
+  .sort((a, b) => (a.data.sortOrder ?? 100) - (b.data.sortOrder ?? 100))
+  .map((entry) => {
+    const imgUrl = (entry.data.uploadedImage || entry.data.externalImageUrl || '').trim();
+    return {
+      id: `cms-${entry.id.replace(/\.json$/, '')}`,
+      category: entry.data.category || 'body-combat',
+      imageUrl: imgUrl,
+      caption: entry.data.caption || entry.data.title,
+      author: entry.data.author || 'Cộng Đồng Thể Thao Kli',
+      status: 'approved' as const,
+    };
+  })
+  .filter((p) => Boolean(p.imageUrl));
+
+const demoApprovedPhotos = showDemoPhotos ? getApprovedPhotos() : [];
+const approvedPhotos: EventPhoto[] = [...cmsApprovedPhotos, ...demoApprovedPhotos];
 
 const categoryCounts: Record<string, number> = {};
-for (const cat of THEME_CATEGORIES) {
+for (const cat of activeCategories) {
   categoryCounts[cat.id] = approvedPhotos.filter((p) => p.category === cat.id).length;
 }
+
+const enabledModules = design.modules.filter((m) => m.enabled);
+const hasStatsModule = enabledModules.some((m) => m.id === 'stats');
+const isFormConfigured =
+  Boolean(eventGoogleFormUrl) && !eventGoogleFormUrl.includes('THAY_LINK_GOOGLE_FORM');
+
+const dynamicRootStyle = [
+  `--lb-cream: ${design.bgColor}`,
+  `--lb-surface: ${design.surfaceColor}`,
+  `--lb-burgundy: ${design.titleColor}`,
+  `--lb-pine: ${design.accentColor}`,
+  `--lb-ink: ${design.bodyColor}`,
+  `--lb-gold: ${design.goldColor}`,
+  `--lb-gold-dark: ${design.goldColor}`,
+  `--lb-title-scale: ${getTitleScaleValue(design.titleSize)}`,
+  `--lb-body-scale: ${getBodyScaleValue(design.bodySize)}`,
+  `--lb-mobile-cols: ${design.mobileColumns}`,
+].join('; ');
 ---
 
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" style={dynamicRootStyle}>
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{EVENT_CONFIG.title} | Album Ảnh Sự Kiện · Cộng Đồng Thể Thao Kli</title>
-  <meta name="description" content={EVENT_CONFIG.greeting} />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>{eventTitle} | Album Ảnh Sự Kiện · Cộng Đồng Thể Thao Kli</title>
+  <meta name="description" content={eventGreeting} />
 
   <!-- Open Graph / Social Share Preview -->
-  <meta property="og:title" content={`${EVENT_CONFIG.title} — Event Lookbook`} />
-  <meta property="og:description" content={EVENT_CONFIG.greeting} />
-  <meta property="og:image" content={EVENT_CONFIG.heroImage} />
+  <meta property="og:title" content={`${eventTitle} — Digital Event Lookbook`} />
+  <meta property="og:description" content={eventGreeting} />
+  <meta property="og:image" content={eventHeroImage} />
   <meta property="og:type" content="website" />
 
   <!-- Typography: Playfair Display (Editorial Serif) + Be Vietnam Pro (Clean Vietnamese Sans) -->
@@ -53,6 +127,9 @@ for (const cat of THEME_CATEGORIES) {
       --lb-gold-dark: #9A7836;
       --lb-ink: #1E1B18;
       --lb-muted: #5E564E;
+      --lb-title-scale: 1;
+      --lb-body-scale: 1;
+      --lb-mobile-cols: 2;
       --lb-font-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
       --lb-font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     }
@@ -86,8 +163,8 @@ for (const cat of THEME_CATEGORIES) {
       width: 100%;
       max-width: 1180px;
       margin: 0 auto;
-      padding-left: 1.25rem;
-      padding-right: 1.25rem;
+      padding-left: 1.15rem;
+      padding-right: 1.15rem;
     }
 
     /* Subtle Reveal Animation (tuyệt đối không dùng hiệu ứng tuyết rơi rối mắt) */
@@ -113,6 +190,77 @@ for (const cat of THEME_CATEGORIES) {
       }
     }
 
+    /* Standalone Stats Strip Module (có thể kéo thả vị trí trong Keystatic) */
+    .lb-stats-module {
+      padding: 1rem 0 0.5rem;
+    }
+
+    .lb-stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr) auto;
+      gap: 1rem;
+      align-items: center;
+      background: var(--lb-surface);
+      border: 1px solid rgba(197, 160, 89, 0.36);
+      border-radius: 18px;
+      padding: 1rem 1.35rem;
+      box-shadow: 0 10px 28px rgba(30, 27, 24, 0.045);
+    }
+
+    .lb-strip-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .lb-strip-val {
+      font-family: var(--lb-font-serif);
+      font-size: calc(1.45rem * var(--lb-title-scale, 1));
+      font-weight: 700;
+      color: var(--lb-burgundy);
+      line-height: 1.1;
+    }
+
+    .lb-strip-lbl {
+      font-size: calc(0.78rem * var(--lb-body-scale, 1));
+      color: var(--lb-muted);
+      margin-top: 0.18rem;
+    }
+
+    .lb-strip-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.68rem 1.2rem;
+      border-radius: 999px;
+      background: var(--lb-pine);
+      color: #fff;
+      font-size: 0.84rem;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .lb-strip-cta:hover {
+      transform: translateY(-2px);
+      opacity: 0.94;
+    }
+
+    @media (max-width: 720px) {
+      .lb-stats-strip {
+        grid-template-columns: repeat(3, 1fr);
+        padding: 0.85rem 0.9rem;
+        gap: 0.6rem;
+        text-align: center;
+      }
+
+      .lb-strip-cta {
+        grid-column: 1 / -1;
+        justify-content: center;
+        margin-top: 0.25rem;
+      }
+    }
+
     /* Empty search state */
     .lb-empty-state {
       max-width: 520px;
@@ -130,7 +278,7 @@ for (const cat of THEME_CATEGORIES) {
 
     .lb-empty-title {
       font-family: var(--lb-font-serif);
-      font-size: 1.5rem;
+      font-size: 1.45rem;
       color: var(--lb-burgundy);
       margin: 0 0 0.5rem;
     }
@@ -153,64 +301,177 @@ for (const cat of THEME_CATEGORIES) {
       cursor: pointer;
     }
 
-    .lb-empty-reset:hover {
-      background: var(--lb-burgundy);
-      border-color: var(--lb-burgundy);
+    /* MOBILE FLOATING THUMB-ZONE ACTION BAR (Tối ưu gửi ảnh & lọc chủ đề 1 chạm trên điện thoại) */
+    .lb-mobile-dock {
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      .lb-mobile-dock {
+        position: fixed;
+        left: 0.85rem;
+        right: 0.85rem;
+        bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+        z-index: 120;
+        display: grid;
+        grid-template-columns: 1fr 1.25fr;
+        gap: 0.55rem;
+        padding: 0.45rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid rgba(197, 160, 89, 0.55);
+        box-shadow: 0 14px 36px rgba(30, 27, 24, 0.18);
+      }
+
+      .lb-dock-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        padding: 0.66rem 0.85rem;
+        border-radius: 999px;
+        font-family: var(--lb-font-sans);
+        font-size: 0.84rem;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        border: none;
+      }
+
+      .lb-dock-filter {
+        background: rgba(27, 67, 50, 0.08);
+        color: var(--lb-pine);
+      }
+
+      .lb-dock-submit {
+        background: var(--lb-burgundy);
+        color: #fff;
+        box-shadow: 0 6px 16px rgba(139, 30, 36, 0.28);
+      }
     }
   </style>
 </head>
 <body>
-  <!-- B. STICKY HEADER & TÌM KIẾM THEO CHỦ ĐỀ -->
+  <!-- STICKY HEADER & TÌM KIẾM THEO CHỦ ĐỀ -->
   <Header
-    categories={THEME_CATEGORIES}
+    eventTitle={eventTitle}
+    categories={activeCategories}
     totalApprovedCount={approvedPhotos.length}
     categoryCounts={categoryCounts}
+    initialMobileCols={design.mobileColumns}
   />
 
-  <!-- A. HERO SECTION (PHONG CÁCH THIỆP MỜI / TẠP CHÍ ẢNH) -->
-  <Hero
-    eyebrow={EVENT_CONFIG.eyebrow}
-    title={EVENT_CONFIG.title}
-    subtitle={EVENT_CONFIG.subtitle}
-    dateLabel={EVENT_CONFIG.dateLabel}
-    locationLabel={EVENT_CONFIG.locationLabel}
-    greeting={EVENT_CONFIG.greeting}
-    heroImage={EVENT_CONFIG.heroImage}
-    heroImageAlt={EVENT_CONFIG.heroImageAlt}
-    heroCaption={EVENT_CONFIG.heroCaption}
-    totalPhotos={approvedPhotos.length}
-    totalThemes={THEME_CATEGORIES.length}
-  />
+  <!-- RENDER CÁC MODULE THEO ĐÚNG THỨ TỰ PO/PM KÉO THẢ TRONG KEYSTATIC -->
+  {enabledModules.map((mod) => {
+    if (mod.id === 'hero') {
+      return (
+        <Hero
+          eyebrow={eventEyebrow}
+          title={eventTitle}
+          subtitle={eventSubtitle}
+          dateLabel={eventDateLabel}
+          locationLabel={eventLocationLabel}
+          greeting={eventGreeting}
+          heroImage={eventHeroImage}
+          heroImageAlt={EVENT_CONFIG.heroImageAlt}
+          heroCaption={eventHeroCaption}
+          totalPhotos={approvedPhotos.length}
+          totalThemes={activeCategories.length}
+          showInlineStats={!hasStatsModule}
+        />
+      );
+    }
 
-  <!-- C. KHU VỰC ALBUM CUỘN THEO TỪNG CHỦ ĐỀ (MASONRY LOOKBOOK) -->
-  <main id="album-gallery" aria-label="Album ảnh sự kiện theo chủ đề">
-    {THEME_CATEGORIES.map((category) => {
-      const themePhotos = approvedPhotos.filter((photo) => photo.category === category.id);
-      if (themePhotos.length === 0) return null;
-      return <ThemeSection category={category} photos={themePhotos} />;
-    })}
+    if (mod.id === 'stats') {
+      return (
+        <section class="lb-stats-module" aria-label="Thống kê nhanh album sự kiện">
+          <div class="lb-container">
+            <div class="lb-stats-strip lb-reveal">
+              <div class="lb-strip-item">
+                <span class="lb-strip-val">{activeCategories.length}</span>
+                <span class="lb-strip-lbl">Chủ đề lớp học</span>
+              </div>
+              <div class="lb-strip-item">
+                <span class="lb-strip-val">{approvedPhotos.length}+</span>
+                <span class="lb-strip-lbl">Ảnh đã kiểm duyệt</span>
+              </div>
+              <div class="lb-strip-item">
+                <span class="lb-strip-val">100%</span>
+                <span class="lb-strip-lbl">Tải ảnh gốc miễn phí</span>
+              </div>
+              <a href="#gop-anh-giang-sinh" class="lb-strip-cta">
+                <span>📸 Góp ảnh của bạn</span>
+              </a>
+            </div>
+          </div>
+        </section>
+      );
+    }
 
-    <div class="lb-container">
-      <div class="lb-empty-state" id="lbEmptyState" hidden>
-        <h3 class="lb-empty-title">Không tìm thấy khoảnh khắc phù hợp</h3>
-        <p class="lb-empty-desc">
-          Thử tìm bằng tên bộ môn (Body Combat, Body Pump, Dance Fit, Zumba, Body Jam) hoặc tên Huấn luyện viên khác nhé.
-        </p>
-        <button type="button" class="lb-empty-reset" id="lbEmptyResetBtn">
-          Xem lại toàn bộ album
-        </button>
-      </div>
-    </div>
-  </main>
+    if (mod.id === 'gallery') {
+      return (
+        <main id="album-gallery" aria-label="Album ảnh sự kiện theo chủ đề">
+          {activeCategories.map((category) => {
+            const themePhotos = approvedPhotos.filter((photo) => photo.category === category.id);
+            if (themePhotos.length === 0) return null;
+            return <ThemeSection category={category} photos={themePhotos} />;
+          })}
 
-  <!-- D. CHÂN TRANG & CỔNG GỬI ẢNH CÁ NHÂN CÓ KIỂM DUYỆT -->
-  <FooterContribute
-    heading={EVENT_CONFIG.contributeHeading}
-    lead={EVENT_CONFIG.contributeLead}
-    googleFormUrl={EVENT_CONFIG.googleFormUrl}
-    zaloCommunityUrl={EVENT_CONFIG.zaloCommunityUrl}
-    categories={THEME_CATEGORIES}
-  />
+          <div class="lb-container">
+            <div class="lb-empty-state" id="lbEmptyState" hidden>
+              <h3 class="lb-empty-title">Không tìm thấy khoảnh khắc phù hợp</h3>
+              <p class="lb-empty-desc">
+                Thử tìm bằng tên bộ môn (Body Combat, Body Pump, Dance Fit, Zumba, Body Jam) hoặc tên Huấn luyện viên khác nhé.
+              </p>
+              <button type="button" class="lb-empty-reset" id="lbEmptyResetBtn">
+                Xem lại toàn bộ album
+              </button>
+            </div>
+          </div>
+        </main>
+      );
+    }
+
+    if (mod.id === 'contribute') {
+      return (
+        <FooterContribute
+          heading={eventContributeHeading}
+          lead={eventContributeLead}
+          googleFormUrl={eventGoogleFormUrl}
+          zaloCommunityUrl={eventZaloUrl}
+          categories={activeCategories}
+        />
+      );
+    }
+
+    return null;
+  })}
+
+  <!-- THANH CÔNG CỤ NỔI VÙNG NGÓN CÁI CHO ĐIỆN THOẠI (MOBILE-FIRST) -->
+  <div class="lb-mobile-dock" aria-label="Thao tác nhanh trên điện thoại">
+    <button type="button" class="lb-dock-btn lb-dock-filter" id="lbDockFilterBtn">
+      <span>🔍</span>
+      <span>Tìm &amp; Lọc</span>
+    </button>
+    {isFormConfigured ? (
+      <a
+        href={eventGoogleFormUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="lb-dock-btn lb-dock-submit"
+      >
+        <span>📸</span>
+        <span>Gửi ảnh ngay</span>
+      </a>
+    ) : (
+      <button type="button" class="lb-dock-btn lb-dock-submit" data-open-contribute-modal>
+        <span>📸</span>
+        <span>Gửi ảnh ngay</span>
+      </button>
+    )}
+  </div>
 
   <!-- LIGHTBOX PHÓNG TO ẢNH (HỖ TRỢ VUỐT DI ĐỘNG + TẢI ẢNH GỐC) -->
   <Lightbox />
@@ -226,11 +487,12 @@ for (const cat of THEME_CATEGORIES) {
       const allCards = Array.from(document.querySelectorAll<HTMLElement>('[data-photo-card]'));
       const emptyState = document.getElementById('lbEmptyState');
       const emptyResetBtn = document.getElementById('lbEmptyResetBtn');
+      const mobileColsToggle = document.getElementById('lbMobileColsToggle') as HTMLButtonElement | null;
+      const dockFilterBtn = document.getElementById('lbDockFilterBtn');
 
       let activeCategory = 'all';
       let searchQuery = '';
 
-      // Chuẩn hóa tiếng Việt không dấu để tìm kiếm thân thiện
       function normalizeText(str: string): string {
         return (str || '')
           .toLowerCase()
@@ -240,7 +502,7 @@ for (const cat of THEME_CATEGORIES) {
           .trim();
       }
 
-      // 1. Hiệu ứng đổ bóng nhẹ cho Sticky Header khi cuộn
+      // 1. Đổ bóng Sticky Header khi cuộn
       const onScroll = () => {
         if (!headerEl) return;
         headerEl.classList.toggle('is-scrolled', window.scrollY > 16);
@@ -248,7 +510,22 @@ for (const cat of THEME_CATEGORIES) {
       window.addEventListener('scroll', onScroll, { passive: true });
       onScroll();
 
-      // 2. Subtle Reveal khi cuộn tới ảnh (IntersectionObserver)
+      // 2. Chuyển đổi nhanh 2 cột / 1 cột trên điện thoại
+      mobileColsToggle?.addEventListener('click', () => {
+        const cur = mobileColsToggle.dataset.cols === '1' ? '1' : '2';
+        const next = cur === '2' ? '1' : '2';
+        mobileColsToggle.dataset.cols = next;
+        mobileColsToggle.textContent = next === '2' ? '⊞ 2 cột' : '▭ 1 cột';
+        document.documentElement.style.setProperty('--lb-mobile-cols', next);
+      });
+
+      // 3. Nút Tìm & Lọc trên thanh dock điện thoại
+      dockFilterBtn?.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setTimeout(() => searchInput?.focus(), 360);
+      });
+
+      // 4. Subtle Reveal khi cuộn tới ảnh (IntersectionObserver)
       const revealEls = Array.from(document.querySelectorAll<HTMLElement>('.lb-reveal'));
       if ('IntersectionObserver' in window) {
         const io = new IntersectionObserver(
@@ -260,14 +537,14 @@ for (const cat of THEME_CATEGORIES) {
               }
             });
           },
-          { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }
+          { threshold: 0.06, rootMargin: '0px 0px -20px 0px' }
         );
         revealEls.forEach((el) => io.observe(el));
       } else {
         revealEls.forEach((el) => el.classList.add('is-visible'));
       }
 
-      // 3. Lọc theo Chủ đề + Tìm kiếm tức thì
+      // 5. Lọc theo Chủ đề + Tìm kiếm tức thì
       function applyFilters(shouldScrollToGallery = false) {
         const normQuery = normalizeText(searchQuery);
         let totalVisible = 0;
@@ -354,7 +631,7 @@ for (const cat of THEME_CATEGORIES) {
         applyFilters(false);
       });
 
-      // 4. LIGHTBOX MODAL (Phóng to, chuyển ảnh, vuốt cảm ứng & tải ảnh gốc)
+      // 6. LIGHTBOX MODAL (Phóng to, chuyển ảnh, vuốt cảm ứng & tải ảnh gốc)
       const lightbox = document.getElementById('lbLightbox');
       const modalImg = document.getElementById('lbModalImg') as HTMLImageElement | null;
       const modalCat = document.getElementById('lbModalCat');
@@ -391,7 +668,7 @@ for (const cat of THEME_CATEGORIES) {
         if (modalAuthor) modalAuthor.textContent = `✦ ${author}`;
         if (modalDownload) {
           modalDownload.href = url;
-          modalDownload.setAttribute('download', `kli-christmas-2026-${photoId}.jpg`);
+          modalDownload.setAttribute('download', `christmas-lookbook-26-${photoId}.jpg`);
         }
       }
 
@@ -422,10 +699,9 @@ for (const cat of THEME_CATEGORIES) {
         el.addEventListener('click', closeLightbox);
       });
 
-      // Tải ảnh gốc thông minh (hỗ trợ cả ảnh nội bộ và ảnh URL ngoài)
       modalDownload?.addEventListener('click', async (e) => {
         const href = modalDownload.href;
-        if (!href || href.startsWith(window.location.origin)) return; // Ảnh local trình duyệt tự tải
+        if (!href || href.startsWith(window.location.origin)) return;
         e.preventDefault();
         try {
           const resp = await fetch(href, { mode: 'cors' });
@@ -434,7 +710,7 @@ for (const cat of THEME_CATEGORIES) {
           const blobUrl = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = blobUrl;
-          a.download = modalDownload.getAttribute('download') || 'kli-christmas-2026.jpg';
+          a.download = modalDownload.getAttribute('download') || 'christmas-lookbook-26.jpg';
           document.body.appendChild(a);
           a.click();
           a.remove();
@@ -444,7 +720,6 @@ for (const cat of THEME_CATEGORIES) {
         }
       });
 
-      // Điều hướng bàn phím trong Lightbox
       window.addEventListener('keydown', (e) => {
         if (lightbox && !lightbox.hidden) {
           if (e.key === 'Escape') closeLightbox();
@@ -455,7 +730,6 @@ for (const cat of THEME_CATEGORIES) {
         }
       });
 
-      // Vuốt trái / phải trên điện thoại
       let touchStartX = 0;
       let touchStartY = 0;
       modalStage?.addEventListener(
@@ -479,7 +753,7 @@ for (const cat of THEME_CATEGORIES) {
         { passive: true }
       );
 
-      // 5. MODAL HƯỚNG DẪN GỬI ẢNH & CHỌN CHỦ ĐỀ LỚP
+      // 7. MODAL HƯỚNG DẪN GỬI ẢNH (BOTTOM SHEET TRÊN ĐIỆN THOẠI)
       const contributeModal = document.getElementById('lbContributeModal');
       const openGuideBtns = document.querySelectorAll('#lbOpenGuideModalBtn, [data-open-contribute-modal]');
       const closeGuideBtns = document.querySelectorAll('[data-close-contribute-modal]');
@@ -508,7 +782,7 @@ for (const cat of THEME_CATEGORIES) {
           chip.classList.add('is-selected');
           const topic = chip.dataset.guideTopic || 'Body Combat';
           if (templateEl) {
-            templateEl.textContent = `[Chủ đề: ${topic}] Khoảnh khắc lớp Giáng sinh 2026 cùng HLV & đồng đội — Người gửi: (Tên của bạn)`;
+            templateEl.textContent = `[Chủ đề: ${topic}] Khoảnh khắc Christmas Lookbook '26 cùng HLV & đồng đội — Người gửi: (Tên của bạn)`;
           }
         });
       });

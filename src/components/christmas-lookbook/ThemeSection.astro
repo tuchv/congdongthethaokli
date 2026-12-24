@@ -144,7 +144,7 @@ const { category, photos } = Astro.props;
 
   .lb-section-title {
     font-family: var(--lb-font-serif);
-    font-size: clamp(1.85rem, 3.2vw, 2.65rem);
+    font-size: calc(clamp(1.75rem, 3.1vw, 2.55rem) * var(--lb-title-scale, 1));
     font-weight: 600;
     line-height: 1.15;
     margin-bottom: 0.3rem;
@@ -161,12 +161,12 @@ const { category, photos } = Astro.props;
   .lb-section-tagline {
     font-family: var(--lb-font-serif);
     font-style: italic;
-    font-size: 1.02rem;
+    font-size: calc(1rem * var(--lb-body-scale, 1));
     color: var(--lb-gold-dark);
   }
 
   .lb-section-desc {
-    font-size: 0.93rem;
+    font-size: calc(0.92rem * var(--lb-body-scale, 1));
     line-height: 1.7;
     color: var(--lb-muted);
     max-width: 560px;
@@ -259,10 +259,10 @@ const { category, photos } = Astro.props;
   }
 
   .lb-photo-caption {
-    font-size: 0.87rem;
-    line-height: 1.58;
+    font-size: calc(0.86rem * var(--lb-body-scale, 1));
+    line-height: 1.56;
     color: var(--lb-ink);
-    margin-bottom: 0.45rem;
+    margin-bottom: 0.42rem;
   }
 
   .lb-photo-author {
@@ -301,16 +301,48 @@ const { category, photos } = Astro.props;
 
   @media (max-width: 560px) {
     .lb-theme-section {
-      padding: 2.35rem 0;
-      scroll-margin-top: 136px;
+      padding: 2.1rem 0;
+      scroll-margin-top: 126px;
     }
 
     .lb-masonry-grid {
-      column-count: 1;
+      column-count: var(--lb-mobile-cols, 2);
+      column-gap: 0.68rem;
+    }
+
+    .lb-photo-card {
+      padding: 6px;
+      border-radius: 14px;
+      margin-bottom: 0.68rem;
+    }
+
+    .lb-photo-frame {
+      border-radius: 9px;
+    }
+
+    .lb-photo-meta {
+      padding: 0.55rem 0.22rem 0.15rem;
+    }
+
+    .lb-photo-caption {
+      font-size: calc(0.79rem * var(--lb-body-scale, 1));
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .lb-photo-author {
+      font-size: 0.7rem;
     }
 
     .lb-photo-zoom-hint {
-      opacity: 0.85;
+      width: 28px;
+      height: 28px;
+      right: 6px;
+      bottom: 6px;
+      opacity: 0.88;
       transform: none;
     }
   }

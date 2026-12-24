@@ -1,0 +1,58 @@
+{
+  "eyebrow": "Cộng Đồng Thể Thao Kli · Digital Event Lookbook",
+  "title": "Christmas Lookbook '26",
+  "subtitle": "Mùa Giáng Sinh Rực Lửa — Nối Đam Mê, Vững Nhịp Tập",
+  "dateLabel": "20 – 25 Tháng 12, 2026",
+  "locationLabel": "Hệ thống Studio & CLB Đối Tác Cộng Đồng Kli",
+  "greeting": "Như một tấm thiệp mời lưu giữ ký ức cuối năm, cuốn tạp chí ảnh này ghi lại từng nụ cười, giọt mồ hôi và cái đập tay ấm áp của anh chị em hội viên cùng các Huấn luyện viên trong tuần lễ Giáng sinh 2026.",
+  "heroImage": "/images/settings/christmas-lookbook/heroImage.jpg",
+  "heroCaption": "Khoảnh khắc đại gia đình Group X rạng rỡ bên ông già Noel & người tuyết sau giờ tập đặc biệt.",
+  "googleFormUrl": "https://docs.google.com/forms/d/e/THAY_LINK_GOOGLE_FORM_CUA_BAN_TAI_DAY/viewform",
+  "zaloCommunityUrl": "https://zalo.me/g/d8pceymx51f7n3tz8gyf",
+  "contributeHeading": "Góp thêm khoảnh khắc Giáng sinh của bạn",
+  "contributeLead": "Bạn có bức ảnh tập thể rạng rỡ, góc chụp cực cháy trên sàn tập hay khoảnh khắc đáng nhớ cùng HLV và đồng đội? Hãy gửi về để Ban Tổ Chức đưa vào đúng chương của cuốn Lookbook này.",
+  "showDemoPhotos": true,
+  "designStudio": "{\"bgColor\":\"#FAF8F5\",\"surfaceColor\":\"#FFFFFF\",\"titleColor\":\"#8B1E24\",\"accentColor\":\"#1B4332\",\"bodyColor\":\"#1E1B18\",\"goldColor\":\"#C5A059\",\"titleSize\":\"md\",\"bodySize\":\"md\",\"mobileColumns\":\"2\",\"modules\":[{\"id\":\"hero\",\"enabled\":true},{\"id\":\"stats\",\"enabled\":true},{\"id\":\"gallery\",\"enabled\":true},{\"id\":\"contribute\",\"enabled\":true}]}",
+  "categories": [
+    {
+      "id": "body-combat",
+      "chapter": "01",
+      "name": "Body Combat",
+      "tagline": "Bùng nổ nội lực — Đốt cháy mùa đông",
+      "description": "Những cú đấm, cú đá sắc lẹm hòa trong giai điệu lễ hội sôi động, nơi cả phòng tập cùng bứt phá giới hạn và giải tỏa mọi áp lực cuối năm.",
+      "accent": "burgundy"
+    },
+    {
+      "id": "body-pump",
+      "chapter": "02",
+      "name": "Body Pump",
+      "tagline": "Bền bỉ từng nhịp tạ — Vững vàng sắc vóc",
+      "description": "Ánh mắt tập trung, nhịp tạ đồng đều và tinh thần cổ vũ không ngừng nghỉ qua từng track nhạc — minh chứng cho sự kiên trì suốt một năm qua.",
+      "accent": "pine"
+    },
+    {
+      "id": "dance-fit",
+      "chapter": "03",
+      "name": "Dance Fit",
+      "tagline": "Nhịp điệu trẻ trung — Năng lượng lan tỏa",
+      "description": "Sắc đỏ Giáng sinh rực rỡ trên từng bước nhảy hiện đại, nơi ai cũng được tự do thả lỏng cơ thể và tận hưởng niềm vui vận động trọn vẹn.",
+      "accent": "burgundy"
+    },
+    {
+      "id": "zumba",
+      "chapter": "04",
+      "name": "Zumba",
+      "tagline": "Tiệc âm nhạc Latin ấm áp giữa tháng 12",
+      "description": "Tiếng cười giòn tan, những cái ôm cuối giờ và nhịp điệu Latin cuồng nhiệt biến buổi tập thường ngày thành một đêm tiệc lễ hội thực thụ.",
+      "accent": "pine"
+    },
+    {
+      "id": "body-jam",
+      "chapter": "05",
+      "name": "Body Jam",
+      "tagline": "Phiêu cùng vũ đạo — Tỏa sáng chất riêng",
+      "description": "Đèn sân khấu lung linh, những tổ hợp vũ đạo cuốn hút và khoảnh khắc cả tập thể hòa chung một nhịp beat không thể quên.",
+      "accent": "burgundy"
+    }
+  ]
+}

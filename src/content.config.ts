@@ -84,4 +84,19 @@ const exchange = defineCollection({
   }),
 });
 
-export const collections = { posts, locations, exchange };
+// 4. Bộ sưu tập Ảnh Sự Kiện Christmas Lookbook '26 (Kiểm duyệt trên Keystatic)
+const christmasPhotos = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './src/content/christmas-photos' }),
+  schema: z.object({
+    title: z.string(),
+    category: z.string().default('body-combat'),
+    uploadedImage: z.string().optional().nullable(),
+    externalImageUrl: z.string().optional().default(''),
+    caption: z.string().default(''),
+    author: z.string().optional().default('Cộng Đồng Thể Thao Kli'),
+    status: z.enum(['approved', 'pending']).default('pending'),
+    sortOrder: z.number().optional().default(100),
+  }),
+});
+
+export const collections = { posts, locations, exchange, christmasPhotos };

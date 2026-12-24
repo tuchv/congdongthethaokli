@@ -2,6 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import { getCollection } from 'astro:content';
 import brand from '../../content/settings/brand.json';
+import christmasLookbook from '../../content/settings/christmasLookbook.json';
 import {
   isPostLive,
   getEffectivePublishDate,
@@ -64,22 +65,22 @@ const activeCats = Array.from(new Set(posts.map((p) => p.data.category)));
         </div>
       </header>
 
-      <!-- SPOTLIGHT BANNER: ALBUM ẢNH SỰ KIỆN GIÁNG SINH (EVENT LOOKBOOK) -->
-      <section class="event-lookbook-spotlight" aria-label="Album ảnh sự kiện Giáng sinh 2026">
+      <!-- SPOTLIGHT BANNER: ALBUM ẢNH SỰ KIỆN CHRISTMAS LOOKBOOK '26 -->
+      <section class="event-lookbook-spotlight" aria-label={christmasLookbook.title || "Christmas Lookbook '26"}>
         <a href="/bai-viet/su-kien-giang-sinh" class="lookbook-banner-card">
           <div class="lookbook-banner-media">
             <img
-              src="/images/events/giang-sinh-2026/hero-christmas-celebration-2026.jpg"
-              alt="Album ảnh Sự kiện Giáng sinh 2026 — Cộng đồng Thể thao Kli"
+              src={christmasLookbook.heroImage || '/images/settings/christmas-lookbook/heroImage.jpg'}
+              alt={`${christmasLookbook.title || "Christmas Lookbook '26"} — Cộng đồng Thể thao Kli`}
               loading="eager"
             />
             <span class="lookbook-banner-tag">✦ EVENT LOOKBOOK · GIÁNG SINH 2026</span>
           </div>
           <div class="lookbook-banner-body">
             <span class="lookbook-banner-kicker">ALBUM ẢNH SỰ KIỆN ĐẶC BIỆT</span>
-            <h2 class="lookbook-banner-title">Christmas Fitness Celebration 2026</h2>
+            <h2 class="lookbook-banner-title">{christmasLookbook.title || "Christmas Lookbook '26"}</h2>
             <p class="lookbook-banner-desc">
-              Khám phá tạp chí ảnh kỷ niệm mùa Giáng sinh qua 5 chủ đề <strong>Body Combat · Body Pump · Dance Fit · Zumba · Body Jam</strong> — phóng to, tải ảnh gốc và góp thêm khoảnh khắc của bạn.
+              Khám phá tạp chí ảnh kỷ niệm mùa Giáng sinh qua 5 chủ đề <strong>Body Combat · Body Pump · Dance Fit · Zumba · Body Jam</strong> — tối ưu mượt trên điện thoại, tải ảnh gốc và góp ảnh chỉ trong 1 chạm.
             </p>
             <span class="lookbook-banner-cta">
               Mở Album Lookbook <span>→</span>

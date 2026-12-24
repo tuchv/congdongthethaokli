@@ -11,6 +11,7 @@ interface Props {
   heroCaption: string;
   totalPhotos: number;
   totalThemes: number;
+  showInlineStats?: boolean;
 }
 
 const {
@@ -25,6 +26,7 @@ const {
   heroCaption,
   totalPhotos,
   totalThemes,
+  showInlineStats = false,
 } = Astro.props;
 ---
 
@@ -81,22 +83,24 @@ const {
             </a>
           </div>
 
-          <div class="lb-hero-stats">
-            <div class="lb-stat">
-              <span class="lb-stat-value">{totalThemes}</span>
-              <span class="lb-stat-label">Chủ đề lớp học</span>
+          {showInlineStats && (
+            <div class="lb-hero-stats">
+              <div class="lb-stat">
+                <span class="lb-stat-value">{totalThemes}</span>
+                <span class="lb-stat-label">Chủ đề lớp học</span>
+              </div>
+              <span class="lb-stat-sep" aria-hidden="true"></span>
+              <div class="lb-stat">
+                <span class="lb-stat-value">{totalPhotos}+</span>
+                <span class="lb-stat-label">Khoảnh khắc đã duyệt</span>
+              </div>
+              <span class="lb-stat-sep" aria-hidden="true"></span>
+              <div class="lb-stat">
+                <span class="lb-stat-value">100%</span>
+                <span class="lb-stat-label">Tải ảnh gốc miễn phí</span>
+              </div>
             </div>
-            <span class="lb-stat-sep" aria-hidden="true"></span>
-            <div class="lb-stat">
-              <span class="lb-stat-value">{totalPhotos}+</span>
-              <span class="lb-stat-label">Khoảnh khắc đã duyệt</span>
-            </div>
-            <span class="lb-stat-sep" aria-hidden="true"></span>
-            <div class="lb-stat">
-              <span class="lb-stat-value">100%</span>
-              <span class="lb-stat-label">Tải ảnh gốc miễn phí</span>
-            </div>
-          </div>
+          )}
         </div>
 
         <figure class="lb-hero-frame">
@@ -177,7 +181,7 @@ const {
 
   .lb-hero-title {
     font-family: var(--lb-font-serif);
-    font-size: clamp(2.15rem, 4.1vw, 3.45rem);
+    font-size: calc(clamp(2.1rem, 4vw, 3.35rem) * var(--lb-title-scale, 1));
     font-weight: 600;
     line-height: 1.12;
     color: var(--lb-burgundy);
@@ -188,7 +192,7 @@ const {
   .lb-hero-subtitle {
     font-family: var(--lb-font-serif);
     font-style: italic;
-    font-size: clamp(1.06rem, 1.8vw, 1.28rem);
+    font-size: calc(clamp(1.04rem, 1.75vw, 1.24rem) * var(--lb-body-scale, 1));
     color: var(--lb-pine);
     margin-bottom: 1.25rem;
   }
@@ -224,10 +228,10 @@ const {
   }
 
   .lb-hero-greeting {
-    font-size: 0.96rem;
+    font-size: calc(0.96rem * var(--lb-body-scale, 1));
     line-height: 1.75;
     color: var(--lb-muted);
-    margin-bottom: 1.75rem;
+    margin-bottom: 1.5rem;
   }
 
   .lb-hero-actions {

@@ -2,12 +2,20 @@
 import type { ThemeCategory } from '../../data/photos';
 
 interface Props {
+  eventTitle: string;
   categories: ThemeCategory[];
   totalApprovedCount: number;
   categoryCounts: Record<string, number>;
+  initialMobileCols?: '1' | '2';
 }
 
-const { categories, totalApprovedCount, categoryCounts } = Astro.props;
+const {
+  eventTitle,
+  categories,
+  totalApprovedCount,
+  categoryCounts,
+  initialMobileCols = '2',
+} = Astro.props;
 ---
 
 <header class="lb-header" id="lookbookHeader">
@@ -18,10 +26,19 @@ const { categories, totalApprovedCount, categoryCounts } = Astro.props;
           <path d="M19 12H5" />
           <path d="m12 19-7-7 7-7" />
         </svg>
-        <span>Tin tức &amp; Sự kiện</span>
+        <span>Tin tức</span>
       </a>
       <span class="lb-brand-divider" aria-hidden="true">·</span>
-      <a href="#top" class="lb-brand-title">Christmas Lookbook '26</a>
+      <a href="#top" class="lb-brand-title">{eventTitle}</a>
+      <button
+        type="button"
+        id="lbMobileColsToggle"
+        class="lb-mobile-cols-btn"
+        data-cols={initialMobileCols}
+        aria-label="Đổi kiểu lưới 1 cột hoặc 2 cột trên điện thoại"
+      >
+        {initialMobileCols === '2' ? '⊞ 2 cột' : '▭ 1 cột'}
+      </button>
     </div>
 
     <div class="lb-search-wrap" role="search">
@@ -147,6 +164,21 @@ const { categories, totalApprovedCount, categoryCounts } = Astro.props;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .lb-mobile-cols-btn {
+    display: none;
+    padding: 0.3rem 0.62rem;
+    border-radius: 999px;
+    border: 1px solid rgba(197, 160, 89, 0.45);
+    background: var(--lb-surface);
+    color: var(--lb-ink);
+    font-family: var(--lb-font-sans);
+    font-size: 0.74rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
   }
 
   .lb-search-wrap {
@@ -307,6 +339,12 @@ const { categories, totalApprovedCount, categoryCounts } = Astro.props;
 
     .lb-brand-divider {
       display: none;
+    }
+
+    .lb-mobile-cols-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
     }
 
     .lb-search-wrap {

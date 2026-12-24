@@ -49,7 +49,7 @@ export const GOOGLE_FORM_URL =
 
 export const EVENT_CONFIG = {
   eyebrow: 'Cộng Đồng Thể Thao Kli · Digital Event Lookbook',
-  title: 'Christmas Fitness Celebration 2026',
+  title: "Christmas Lookbook '26",
   subtitle: 'Mùa Giáng Sinh Rực Lửa — Nối Đam Mê, Vững Nhịp Tập',
   dateLabel: '20 – 25 Tháng 12, 2026',
   locationLabel: 'Hệ thống Studio & CLB Đối Tác Cộng Đồng Kli',

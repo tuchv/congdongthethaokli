@@ -1,4 +1,5 @@
 import { config, collection, singleton, fields, component } from '@keystatic/core';
+import { lookbookDesignStudioField } from './src/components/keystatic/LookbookDesignStudioField';
 
 // ==========================================================================
 // CỘNG ĐỒNG THỂ THAO KLI - KEYSTATIC CMS CONFIGURATION
@@ -25,6 +26,7 @@ export default config({
     },
     navigation: {
       'Nội Dung Bài Viết': ['posts'],
+      'Sự Kiện & Lookbook': ['christmasLookbookSettings', 'christmasLookbookPhotos'],
       'Danh Bạ Địa Điểm': ['locations'],
       'Ghép Thẻ - Chuyển Nhượng': ['exchangePosts', 'exchangeSettings'],
       'Cấu Hình Thương Hiệu': ['brandSettings'],
@@ -526,9 +528,172 @@ export default config({
         }),
       },
     }),
+
+    // ========================================================================
+    // 4. ẢNH SỰ KIỆN CHRISTMAS LOOKBOOK '26 (KIỂM DUYỆT BBT TRÊN PC)
+    // ========================================================================
+    christmasLookbookPhotos: collection({
+      label: "Ảnh Sự Kiện Christmas Lookbook '26",
+      slugField: 'title',
+      path: 'src/content/christmas-photos/*',
+      format: { data: 'json' },
+      columns: ['status', 'category', 'author'],
+      schema: {
+        title: fields.slug({
+          name: {
+            label: 'Tên gợi nhớ bức ảnh (Dùng quản lý nội bộ)',
+            description: 'Ví dụ: Body Combat tối 24/12 - Nhóm hội viên Nguyễn Thị Định',
+          },
+        }),
+        status: fields.select({
+          label: 'Trạng thái kiểm duyệt',
+          description: 'CHỈ những ảnh chọn "🟢 Đã duyệt (Approved)" mới hiển thị công khai trên Christmas Lookbook \'26.',
+          options: [
+            { label: '🟡 Chờ duyệt (Ẩn khỏi trang công khai)', value: 'pending' },
+            { label: '🟢 Đã duyệt (Hiển thị công khai)', value: 'approved' },
+          ],
+          defaultValue: 'pending',
+        }),
+        category: fields.select({
+          label: 'Chủ đề lớp học',
+          options: [
+            { label: '01 · Body Combat', value: 'body-combat' },
+            { label: '02 · Body Pump', value: 'body-pump' },
+            { label: '03 · Dance Fit', value: 'dance-fit' },
+            { label: '04 · Zumba', value: 'zumba' },
+            { label: '05 · Body Jam', value: 'body-jam' },
+          ],
+          defaultValue: 'body-combat',
+        }),
+        uploadedImage: fields.image({
+          label: 'Cách A: Tải ảnh trực tiếp từ máy tính (.jpg < 300 KB)',
+          directory: 'public/images/christmas-photos',
+          publicPath: '/images/christmas-photos/',
+          description: 'Ưu tiên nén ảnh .jpg dưới 300 KB để tải cực nhanh trên 4G điện thoại.',
+        }),
+        externalImageUrl: fields.text({
+          label: 'Cách B: Hoặc dán link Google Drive công khai (nếu không tải trực tiếp)',
+          description: 'Mẫu chuẩn Google Drive: https://drive.google.com/thumbnail?id=FILE_ID&sz=w1600 (đã bật chia sẻ Bất kỳ ai có liên kết đều xem được).',
+        }),
+        caption: fields.text({
+          label: 'Chú thích ảnh hiển thị trên Lookbook & Lightbox',
+          multiline: true,
+        }),
+        author: fields.text({
+          label: 'Tên người gửi / HLV / Nhóm lớp',
+          defaultValue: 'Hội viên Cộng đồng Kli',
+        }),
+        sortOrder: fields.integer({
+          label: 'Thứ tự ưu tiên hiển thị (Số nhỏ đứng trước)',
+          defaultValue: 100,
+        }),
+      },
+    }),
   },
 
   singletons: {
+    // ========================================================================
+    // 3C. CẤU HÌNH SỰ KIỆN CHRISTMAS LOOKBOOK '26 (CÓ XEM TRƯỚC TRỰC TIẾP)
+    // ========================================================================
+    christmasLookbookSettings: singleton({
+      label: "Cấu Hình Sự Kiện Christmas Lookbook '26",
+      path: 'src/content/settings/christmasLookbook',
+      format: { data: 'json' },
+      schema: {
+        designStudio: lookbookDesignStudioField({
+          label: '🎨 Thiết Kế Giao Diện, Kéo Thả Module & Xem Trước Trực Tiếp (Live Preview)',
+        }),
+        title: fields.text({
+          label: 'Tên sự kiện chính thức',
+          defaultValue: "Christmas Lookbook '26",
+        }),
+        eyebrow: fields.text({
+          label: 'Nhãn nhỏ phía trên tiêu đề (Eyebrow)',
+          defaultValue: 'Cộng Đồng Thể Thao Kli · Digital Event Lookbook',
+        }),
+        subtitle: fields.text({
+          label: 'Khẩu hiệu phụ in nghiêng (Subtitle)',
+          defaultValue: 'Mùa Giáng Sinh Rực Lửa — Nối Đam Mê, Vững Nhịp Tập',
+        }),
+        dateLabel: fields.text({
+          label: 'Thời gian diễn ra sự kiện',
+          defaultValue: '20 – 25 Tháng 12, 2026',
+        }),
+        locationLabel: fields.text({
+          label: 'Địa điểm / Hệ thống studio',
+          defaultValue: 'Hệ thống Studio & CLB Đối Tác Cộng Đồng Kli',
+        }),
+        greeting: fields.text({
+          label: 'Lời chào ấm áp gửi cộng đồng (Thiệp mời Hero)',
+          multiline: true,
+        }),
+        heroImage: fields.image({
+          label: 'Ảnh bìa chính (Hero Cover — Tỉ lệ ngang 4:3 hoặc 16:9)',
+          directory: 'public/images/settings/christmas-lookbook',
+          publicPath: '/images/settings/christmas-lookbook/',
+        }),
+        heroCaption: fields.text({
+          label: 'Chú thích ngắn dưới ảnh bìa Hero',
+          multiline: true,
+        }),
+        googleFormUrl: fields.text({
+          label: '🔗 Đường link Google Form nhận ảnh hội viên (GOOGLE_FORM_URL)',
+          description: 'Dán link Google Form thật (vd: https://forms.gle/...) — nút "Gửi ảnh ngay" trên điện thoại & PC sẽ tự động mở form này.',
+        }),
+        zaloCommunityUrl: fields.text({
+          label: 'Đường link nhóm Zalo Cộng đồng Kli (Dự phòng / hỗ trợ)',
+          defaultValue: 'https://zalo.me/g/d8pceymx51f7n3tz8gyf',
+        }),
+        contributeHeading: fields.text({
+          label: 'Tiêu đề cổng gửi ảnh ở chân trang',
+          defaultValue: 'Góp thêm khoảnh khắc Giáng sinh của bạn',
+        }),
+        contributeLead: fields.text({
+          label: 'Mô tả mời gọi gửi ảnh ở chân trang',
+          multiline: true,
+        }),
+        showDemoPhotos: fields.checkbox({
+          label: 'Hiển thị kèm bộ ảnh mẫu Demo (25 ảnh minh họa)',
+          description: 'Bật để xem trước bố cục đầy đủ 5 chủ đề; tắt khi BBT đã duyệt đủ ảnh thật trong mục "Ảnh Sự Kiện Christmas Lookbook \'26".',
+          defaultValue: true,
+        }),
+        categories: fields.array(
+          fields.object({
+            id: fields.text({
+              label: 'Mã chủ đề (không dấu, gạch nối — vd: body-combat)',
+            }),
+            chapter: fields.text({
+              label: 'Số chương (vd: 01, 02, 03...)',
+              defaultValue: '01',
+            }),
+            name: fields.text({
+              label: 'Tên chủ đề hiển thị (vd: Body Combat)',
+            }),
+            tagline: fields.text({
+              label: 'Câu nhấn in nghiêng dưới tên chủ đề',
+            }),
+            description: fields.text({
+              label: 'Mô tả ngắn 1–2 câu tinh thần lớp học',
+              multiline: true,
+            }),
+            accent: fields.select({
+              label: 'Tông nhấn tiêu đề chương',
+              options: [
+                { label: '🍷 Màu tiêu đề chính (Đỏ rượu vang)', value: 'burgundy' },
+                { label: '🌲 Màu nhấn phụ (Xanh thông trầm)', value: 'pine' },
+              ],
+              defaultValue: 'burgundy',
+            }),
+          }),
+          {
+            label: '📂 Danh Sách Chủ Đề Lớp Học (Kéo thả để đổi thứ tự chương)',
+            itemLabel: (props) =>
+              `Chương ${props.fields.chapter.value || '01'} · ${props.fields.name.value || 'Chủ đề mới'}`,
+          }
+        ),
+      },
+    }),
+
     // ========================================================================
     // 3A. CẤU HÌNH NỘI DUNG TRANG GHÉP THẺ - CHUYỂN NHƯỢNG (BAN BIÊN TẬP CHỦ ĐỘNG)
     // ========================================================================

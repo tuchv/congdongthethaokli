@@ -106,12 +106,12 @@ const isFormConfigured =
         <a href={zaloCommunityUrl} target="_blank" rel="noopener noreferrer">Nhóm Zalo Kli</a>
       </div>
       <p class="lb-bottom-credit">
-        Christmas Fitness Celebration 2026 · Digital Event Lookbook by Kli Sports
+        Christmas Lookbook &apos;26 · Digital Event Lookbook by Kli Sports
       </p>
     </div>
   </div>
 
-  <!-- MODAL HƯỚNG DẪN GỬI ẢNH & CHỌN CHỦ ĐỀ LỚP HỌC -->
+  <!-- MODAL HƯỚNG DẪN GỬI ẢNH & CHỌN CHỦ ĐỀ LỚP HỌC (BOTTOM SHEET TRÊN ĐIỆN THOẠI) -->
   <div
     class="lb-guide-modal"
     id="lbContributeModal"
@@ -122,6 +122,7 @@ const isFormConfigured =
   >
     <div class="lb-guide-backdrop" data-close-contribute-modal></div>
     <div class="lb-guide-dialog">
+      <div class="lb-sheet-handle" aria-hidden="true"></div>
       <div class="lb-guide-top">
         <div>
           <span class="lb-guide-kicker">CỔNG ĐÓNG GÓP ẢNH SỰ KIỆN</span>
@@ -419,12 +420,23 @@ const isFormConfigured =
     z-index: 2;
     width: 100%;
     max-width: 540px;
+    max-height: 90vh;
+    overflow-y: auto;
     background: var(--lb-cream);
     color: var(--lb-ink);
     border-radius: 22px;
     border: 1px solid rgba(197, 160, 89, 0.55);
     padding: 1.75rem;
     box-shadow: 0 28px 64px rgba(0, 0, 0, 0.32);
+  }
+
+  .lb-sheet-handle {
+    display: none;
+    width: 42px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(30, 27, 24, 0.2);
+    margin: 0 auto 0.9rem;
   }
 
   .lb-guide-top {
@@ -558,6 +570,10 @@ const isFormConfigured =
   }
 
   @media (max-width: 860px) {
+    .lb-contribute-footer {
+      padding-bottom: 5.5rem;
+    }
+
     .lb-contribute-card {
       padding: 2rem 1.35rem;
     }
@@ -569,6 +585,29 @@ const isFormConfigured =
     .lb-step-arrow {
       transform: rotate(90deg);
       text-align: center;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .lb-guide-modal {
+      align-items: flex-end;
+      padding: 0;
+    }
+
+    .lb-guide-dialog {
+      max-width: 100%;
+      border-radius: 22px 22px 0 0;
+      padding: 0.9rem 1.2rem 1.6rem;
+      border-bottom: none;
+    }
+
+    .lb-sheet-handle {
+      display: block;
+    }
+
+    .lb-guide-chip {
+      padding: 0.52rem 0.96rem;
+      font-size: 0.86rem;
     }
   }
 </style>
