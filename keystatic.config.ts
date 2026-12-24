@@ -566,15 +566,38 @@ export default config({
           defaultValue: 'body-combat',
         }),
         uploadedImage: fields.image({
-          label: 'Cách A: Tải ảnh trực tiếp từ máy tính (.jpg < 300 KB)',
+          label: 'Cách A (Ảnh chính #1): Tải ảnh trực tiếp từ máy tính (.jpg < 300 KB)',
           directory: 'public/images/christmas-photos',
           publicPath: '/images/christmas-photos/',
-          description: 'Ưu tiên nén ảnh .jpg dưới 300 KB để tải cực nhanh trên 4G điện thoại.',
+          description: 'Ảnh đầu tiên của mục này. Để tải thêm nhiều ảnh cùng 1 lần Save (ảnh #2, #3, #4, #5...), bấm nút "+ Add" ở mục "Tải thêm nhiều ảnh" ngay bên dưới.',
         }),
         externalImageUrl: fields.text({
-          label: 'Cách B: Hoặc dán link Google Drive công khai (nếu không tải trực tiếp)',
+          label: 'Cách B (Ảnh chính #1): Hoặc dán link Google Drive công khai (nếu không tải trực tiếp)',
           description: 'Mẫu chuẩn Google Drive: https://drive.google.com/thumbnail?id=FILE_ID&sz=w1600 (đã bật chia sẻ Bất kỳ ai có liên kết đều xem được).',
         }),
+        galleryItems: fields.array(
+          fields.object({
+            image: fields.image({
+              label: 'Tải ảnh từ máy tính (.jpg < 300 KB)',
+              directory: 'public/images/christmas-photos',
+              publicPath: '/images/christmas-photos/',
+            }),
+            externalImageUrl: fields.text({
+              label: 'Hoặc dán link Google Drive công khai',
+              description: 'Chỉ cần điền nếu không tải ảnh từ máy tính ở ô trên.',
+            }),
+            caption: fields.text({
+              label: 'Chú thích riêng cho ảnh này (Để trống sẽ tự dùng chú thích chung của mục)',
+            }),
+          }),
+          {
+            label: '📸 Tải thêm nhiều ảnh trong cùng mục này (Bấm + Add để thêm ảnh #2, #3, #4, #5... trong 1 lần Save)',
+            description: 'Giúp BBT đăng một bộ nhiều ảnh cùng chủ đề/tác giả và chỉ cần bấm Save 1 lần duy nhất (kéo thả để đổi thứ tự).',
+            itemLabel: (props) =>
+              props.fields.caption.value ||
+              (props.fields.image.value ? '🖼️ Ảnh đã tải lên' : props.fields.externalImageUrl.value ? '🔗 Ảnh từ Google Drive' : 'Ảnh mới (Chưa chọn file)'),
+          }
+        ),
         caption: fields.text({
           label: 'Chú thích ảnh hiển thị trên Lookbook & Lightbox',
           multiline: true,

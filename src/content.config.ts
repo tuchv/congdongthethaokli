@@ -92,6 +92,16 @@ const christmasPhotos = defineCollection({
     category: z.string().default('body-combat'),
     uploadedImage: z.string().optional().nullable(),
     externalImageUrl: z.string().optional().default(''),
+    galleryItems: z
+      .array(
+        z.object({
+          image: z.string().optional().nullable(),
+          externalImageUrl: z.string().optional().default(''),
+          caption: z.string().optional().default(''),
+        })
+      )
+      .optional()
+      .default([]),
     caption: z.string().default(''),
     author: z.string().optional().default('Cộng Đồng Thể Thao Kli'),
     status: z.enum(['approved', 'pending']).default('pending'),

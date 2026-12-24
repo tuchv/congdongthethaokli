@@ -52,22 +52,45 @@ const activeCategories: ThemeCategory[] =
       }))
     : THEME_CATEGORIES;
 
-// 2. Đọc ảnh đã duyệt từ Keystatic Collection (`status === 'approved'`) + bộ ảnh mẫu nếu bật
+// 2. Đọc ảnh đã duyệt từ Keystatic Collection (`status === 'approved'`) — hỗ trợ cả ảnh chính lẫn nhiều ảnh trong `galleryItems`
 const rawCmsPhotos = await getCollection('christmasPhotos', ({ data }) => data.status === 'approved');
 const cmsApprovedPhotos: EventPhoto[] = rawCmsPhotos
   .sort((a, b) => (a.data.sortOrder ?? 100) - (b.data.sortOrder ?? 100))
-  .map((entry) => {
-    const imgUrl = (entry.data.uploadedImage || entry.data.externalImageUrl || '').trim();
-    return {
-      id: `cms-${entry.id.replace(/\.json$/, '')}`,
-      category: entry.data.category || 'body-combat',
-      imageUrl: imgUrl,
-      caption: entry.data.caption || entry.data.title,
-      author: entry.data.author || 'Cộng Đồng Thể Thao Kli',
-      status: 'approved' as const,
-    };
-  })
-  .filter((p) => Boolean(p.imageUrl));
+  .flatMap((entry) => {
+    const baseSlug = entry.id.replace(/\.json$/, '');
+    const cat = entry.data.category || 'body-combat';
+    const defaultCaption = entry.data.caption || entry.data.title;
+    const author = entry.data.author || 'Cộng Đồng Thể Thao Kli';
+    const out: EventPhoto[] = [];
+
+    const primaryUrl = (entry.data.uploadedImage || entry.data.externalImageUrl || '').trim();
+    if (primaryUrl) {
+      out.push({
+        id: `cms-${baseSlug}`,
+        category: cat,
+        imageUrl: primaryUrl,
+        caption: defaultCaption,
+        author,
+        status: 'approved' as const,
+      });
+    }
+
+    const extras = Array.isArray(entry.data.galleryItems) ? entry.data.galleryItems : [];
+    extras.forEach((item, idx) => {
+      const extraUrl = (item?.image || item?.externalImageUrl || '').trim();
+      if (!extraUrl) return;
+      out.push({
+        id: `cms-${baseSlug}-${idx + 2}`,
+        category: cat,
+        imageUrl: extraUrl,
+        caption: (item?.caption || '').trim() || defaultCaption,
+        author,
+        status: 'approved' as const,
+      });
+    });
+
+    return out;
+  });
 
 const demoApprovedPhotos = showDemoPhotos ? getApprovedPhotos() : [];
 const approvedPhotos: EventPhoto[] = [...cmsApprovedPhotos, ...demoApprovedPhotos];
