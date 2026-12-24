@@ -44,6 +44,8 @@ export interface EventPhoto {
 // ============================================================================
 // 1. THÔNG TIN SỰ KIỆN & LINK GOOGLE FORM (CHỈNH TẠI ĐÂY)
 // ============================================================================
+export const UPLOAD_WEBHOOK_URL = '';
+
 export const GOOGLE_FORM_URL =
   'https://docs.google.com/forms/d/e/THAY_LINK_GOOGLE_FORM_CUA_BAN_TAI_DAY/viewform';
 

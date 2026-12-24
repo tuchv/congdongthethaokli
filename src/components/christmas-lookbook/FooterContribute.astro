@@ -4,14 +4,27 @@ import type { ThemeCategory } from '../../data/photos';
 interface Props {
   heading: string;
   lead: string;
+  uploadWebhookUrl?: string;
   googleFormUrl: string;
   zaloCommunityUrl: string;
   categories: ThemeCategory[];
 }
 
-const { heading, lead, googleFormUrl, zaloCommunityUrl, categories } = Astro.props;
-const isFormConfigured =
+const {
+  heading,
+  lead,
+  uploadWebhookUrl = '',
+  googleFormUrl,
+  zaloCommunityUrl,
+  categories,
+} = Astro.props;
+
+const hasDirectUpload = Boolean(uploadWebhookUrl && uploadWebhookUrl.trim().startsWith('https://'));
+const isExternalFormConfigured =
   Boolean(googleFormUrl) && !googleFormUrl.includes('THAY_LINK_GOOGLE_FORM');
+const isGoogleFormLink =
+  isExternalFormConfigured && /docs\.google\.com\/forms|forms\.gle/i.test(googleFormUrl);
+const firstCategory = categories[0] || { id: 'body-combat', name: 'Body Combat' };
 ---
 
 <footer class="lb-contribute-footer" id="gop-anh-giang-sinh">
@@ -23,13 +36,13 @@ const isFormConfigured =
         <p class="lb-contribute-lead">{lead}</p>
       </div>
 
-      <!-- Quy trình kiểm duyệt 2 bước rõ ràng cho người tham gia -->
+      <!-- Quy trình kiểm duyệt 3 bước rõ ràng -->
       <div class="lb-steps-grid">
         <div class="lb-step-item">
           <span class="lb-step-num">01</span>
-          <h3 class="lb-step-title">Tải ảnh lên</h3>
+          <h3 class="lb-step-title">Chọn &amp; Gửi ảnh</h3>
           <p class="lb-step-desc">
-            Chọn những bức ảnh sắc nét nhất của bạn hoặc cả lớp, ghi tên chủ đề lớp học và chú thích ngắn.
+            Chọn ảnh ngay từ thư viện điện thoại (không cần đăng nhập Google), chọn chủ đề lớp học và chú thích ngắn.
           </p>
         </div>
 
@@ -49,51 +62,37 @@ const isFormConfigured =
           <span class="lb-step-num">03</span>
           <h3 class="lb-step-title">Lên sóng đúng chủ đề</h3>
           <p class="lb-step-desc">
-            Ảnh xuất hiện trang trọng ngay tại đúng chương (Body Combat, Body Pump, Dance Fit, Zumba, Body Jam).
+            Ảnh xuất hiện trang trọng ngay tại đúng chương của cuốn Lookbook cho cả cộng đồng cùng lưu giữ.
           </p>
         </div>
       </div>
 
       <div class="lb-contribute-actions">
-        {isFormConfigured ? (
-          <a
-            href={googleFormUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="lb-submit-btn lb-submit-primary"
-          >
-            <span>Gửi ảnh ngay qua Google Form</span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M7 17 17 7" />
-              <path d="M7 7h10v10" />
-            </svg>
-          </a>
-        ) : (
-          <button
-            type="button"
-            class="lb-submit-btn lb-submit-primary"
-            id="lbOpenGuideModalBtn"
-          >
-            <span>Gửi ảnh ngay</span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="17 8 12 3 7 8" />
-              <line x1="12" x2="12" y1="3" y2="15" />
-            </svg>
-          </button>
-        )}
-
         <button
           type="button"
-          class="lb-submit-btn lb-submit-secondary"
+          class="lb-submit-btn lb-submit-primary"
           data-open-contribute-modal
         >
-          <span>Chọn chủ đề &amp; Xem mẫu chú thích</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" x2="12" y1="3" y2="15" />
+          </svg>
+          <span>{hasDirectUpload ? 'Gửi ảnh ngay (Không cần đăng nhập)' : 'Gửi ảnh ngay'}</span>
         </button>
+
+        <a
+          href={zaloCommunityUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="lb-submit-btn lb-submit-secondary"
+        >
+          <span>💬 Gửi nhanh qua Nhóm Zalo Kli</span>
+        </a>
       </div>
 
       <p class="lb-moderation-note">
-        🔒 <strong>Cam kết kiểm duyệt minh bạch:</strong> Mọi ảnh gửi về đều được Admin kiểm duyệt trước khi hiển thị công khai trên Lookbook.
+        🔒 <strong>Cam kết kiểm duyệt minh bạch:</strong> Mọi ảnh gửi về đều được Ban Tổ Chức kiểm duyệt trước khi hiển thị công khai trên Lookbook.
       </p>
     </div>
 
@@ -111,13 +110,14 @@ const isFormConfigured =
     </div>
   </div>
 
-  <!-- MODAL HƯỚNG DẪN GỬI ẢNH & CHỌN CHỦ ĐỀ LỚP HỌC (BOTTOM SHEET TRÊN ĐIỆN THOẠI) -->
+  <!-- BOTTOM SHEET / MODAL GỬI ẢNH KHÔNG CẦN ĐĂNG NHẬP GOOGLE (TỐI ƯU IPHONE / IOS) -->
   <div
     class="lb-guide-modal"
     id="lbContributeModal"
     role="dialog"
     aria-modal="true"
     aria-labelledby="lbGuideModalTitle"
+    data-upload-webhook={hasDirectUpload ? uploadWebhookUrl.trim() : ''}
     hidden
   >
     <div class="lb-guide-backdrop" data-close-contribute-modal></div>
@@ -125,69 +125,143 @@ const isFormConfigured =
       <div class="lb-sheet-handle" aria-hidden="true"></div>
       <div class="lb-guide-top">
         <div>
-          <span class="lb-guide-kicker">CỔNG ĐÓNG GÓP ẢNH SỰ KIỆN</span>
-          <h3 id="lbGuideModalTitle" class="lb-guide-title">Chọn chủ đề lớp học của bạn</h3>
+          <span class="lb-guide-kicker">
+            {hasDirectUpload ? '⚡ GỬI ẢNH TRỰC TIẾP · KHÔNG CẦN ĐĂNG NHẬP' : '📸 CỔNG GỬI ẢNH SỰ KIỆN'}
+          </span>
+          <h3 id="lbGuideModalTitle" class="lb-guide-title">
+            {hasDirectUpload ? 'Tải ảnh từ điện thoại lên Lookbook' : 'Chọn chủ đề & cách gửi ảnh nhanh'}
+          </h3>
         </div>
         <button type="button" class="lb-guide-close" data-close-contribute-modal aria-label="Đóng cửa sổ">
           ✕
         </button>
       </div>
 
-      <p class="lb-guide-desc">
-        Chọn đúng bộ môn để tạo sẵn mẫu chú thích gửi kèm ảnh trong Google Form (giúp Ban Tổ Chức duyệt và xếp đúng chương nhanh nhất):
-      </p>
-
+      <!-- CHỌN CHỦ ĐỀ LỚP HỌC (DÙNG CHUNG CHO CẢ 2 CHẾ ĐỘ) -->
+      <div class="lb-field-label">1. Chọn chủ đề lớp học</div>
       <div class="lb-guide-chips" id="lbGuideTopicChips">
         {categories.map((cat, idx) => (
           <button
             type="button"
             class={`lb-guide-chip ${idx === 0 ? 'is-selected' : ''}`}
+            data-guide-topic-id={cat.id}
             data-guide-topic={cat.name}
           >
             {cat.name}
           </button>
         ))}
-        <button type="button" class="lb-guide-chip" data-guide-topic="Khác">
+        <button
+          type="button"
+          class="lb-guide-chip"
+          data-guide-topic-id="khac"
+          data-guide-topic="Khác"
+        >
           Khác
         </button>
       </div>
 
-      <div class="lb-guide-preview">
-        <div class="lb-guide-preview-head">
-          <span>Mẫu chú thích gợi ý</span>
-          <button type="button" class="lb-copy-template-btn" id="lbCopyTemplateBtn">
-            Sao chép mẫu
-          </button>
-        </div>
-        <pre class="lb-guide-code" id="lbGuideTemplateText">[Chủ đề: Body Combat] Khoảnh khắc lớp Giáng sinh 2026 cùng HLV &amp; đồng đội — Người gửi: (Tên của bạn)</pre>
-      </div>
+      {hasDirectUpload ? (
+        <!-- CHẾ ĐỘ 1 (ƯU TIÊN SỐ 1): UPLOAD TRỰC TIẾP TỪ THƯ VIỆN ẢNH IPHONE KHÔNG CẦN ĐĂNG NHẬP GOOGLE -->
+        <form id="lbDirectUploadForm" class="lb-upload-form" novalidate>
+          <input type="hidden" id="lbUploadCatId" value={firstCategory.id} />
+          <input type="hidden" id="lbUploadCatName" value={firstCategory.name} />
 
-      <div class="lb-guide-actions">
-        {isFormConfigured ? (
-          <a
-            href={googleFormUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="lb-submit-btn lb-submit-primary lb-full-btn"
-          >
-            Mở Google Form tải ảnh lên →
-          </a>
-        ) : (
-          <div class="lb-form-placeholder-box">
-            <p>
-              <strong>Dành cho Admin (bản Demo):</strong> Link <code>GOOGLE_FORM_URL</code> hiện đang ở chế độ mẫu. Hãy dán link Google Form thật của bạn vào file <code>src/data/photos.ts</code> — nút này sẽ tự mở thẳng biểu mẫu nhận ảnh.
-            </p>
+          <div class="lb-field-label">2. Chọn ảnh từ Thư viện ảnh (tối đa 5 ảnh)</div>
+          <label class="lb-file-dropzone" for="lbUploadFileInput">
+            <input
+              type="file"
+              id="lbUploadFileInput"
+              accept="image/*"
+              multiple
+              class="lb-file-hidden"
+            />
+            <span class="lb-dropzone-icon" aria-hidden="true">📸</span>
+            <span class="lb-dropzone-title">Chạm để chọn ảnh từ điện thoại</span>
+            <span class="lb-dropzone-sub">Tự động nén ảnh nhẹ gọn • Không cần đăng nhập Google</span>
+          </label>
+
+          <div class="lb-upload-previews" id="lbUploadPreviews" hidden></div>
+
+          <div class="lb-form-row">
+            <label class="lb-input-group">
+              <span>Tên của bạn / HLV</span>
+              <input
+                type="text"
+                id="lbUploadAuthor"
+                class="lb-text-input"
+                placeholder="VD: Minh Anh · Team Body Combat"
+                maxlength="100"
+              />
+            </label>
+          </div>
+
+          <div class="lb-form-row">
+            <label class="lb-input-group">
+              <span>Chú thích ngắn (tùy chọn)</span>
+              <textarea
+                id="lbUploadCaption"
+                class="lb-text-input lb-textarea"
+                rows="2"
+                placeholder="Khoảnh khắc lớp Giáng sinh rực lửa cùng đồng đội..."
+                maxlength="360"
+              ></textarea>
+            </label>
+          </div>
+
+          <div class="lb-upload-status" id="lbUploadStatus" hidden aria-live="polite"></div>
+
+          <button type="submit" id="lbDirectSubmitBtn" class="lb-submit-btn lb-submit-primary lb-full-btn">
+            <span>🚀 Gửi ảnh ngay (Không cần đăng nhập)</span>
+          </button>
+
+          <div class="lb-alt-zalo-row">
+            <span>Hoặc gửi nhanh qua</span>
+            <a href={zaloCommunityUrl} target="_blank" rel="noopener noreferrer">Nhóm Zalo Kli →</a>
+          </div>
+        </form>
+      ) : (
+        <!-- CHẾ ĐỘ 2 (KHÔNG ÉP ĐĂNG NHẬP GOOGLE): GỬI QUA ZALO 0 ĐĂNG NHẬP HOẶC FORM NGOÀI -->
+        <div>
+          <div class="lb-guide-preview">
+            <div class="lb-guide-preview-head">
+              <span>Mẫu chú thích gửi kèm ảnh</span>
+              <button type="button" class="lb-copy-template-btn" id="lbCopyTemplateBtn">
+                Sao chép mẫu
+              </button>
+            </div>
+            <pre class="lb-guide-code" id="lbGuideTemplateText">[Chủ đề: {firstCategory.name}] Khoảnh khắc Christmas Lookbook '26 cùng HLV &amp; đồng đội — Người gửi: (Tên của bạn)</pre>
+          </div>
+
+          <div class="lb-zero-login-stack">
             <a
               href={zaloCommunityUrl}
               target="_blank"
               rel="noopener noreferrer"
-              class="lb-submit-btn lb-submit-primary lb-full-btn"
+              class="lb-submit-btn lb-submit-zalo lb-full-btn"
             >
-              Tạm gửi ảnh trực tiếp vào Nhóm Zalo Kli →
+              <span>💬 Gửi ảnh qua Nhóm Zalo Kli (Không cần đăng nhập Google)</span>
             </a>
+
+            {isExternalFormConfigured && (
+              <div class="lb-ext-form-wrap">
+                <a
+                  href={googleFormUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="lb-submit-btn lb-submit-ext lb-full-btn"
+                >
+                  <span>📝 Mở biểu mẫu tải ảnh lên →</span>
+                </a>
+                {isGoogleFormLink && (
+                  <p class="lb-google-login-hint">
+                    ⓘ Lưu ý: Google Biểu mẫu có mục tải tệp sẽ yêu cầu đăng nhập tài khoản Google trên iPhone. Nếu bạn không nhớ mật khẩu Google, hãy chọn nút <strong>Gửi qua Nhóm Zalo Kli</strong> ở trên nhé!
+                  </p>
+                )}
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   </div>
 </footer>
@@ -241,13 +315,14 @@ const isFormConfigured =
     font-weight: 600;
     line-height: 1.2;
     color: #fff;
-    margin-bottom: 0.85rem;
+    margin: 0 0 0.85rem;
   }
 
   .lb-contribute-lead {
     font-size: 0.94rem;
     line-height: 1.7;
     color: rgba(250, 248, 245, 0.82);
+    margin: 0;
   }
 
   .lb-steps-grid {
@@ -280,13 +355,14 @@ const isFormConfigured =
     font-size: 0.98rem;
     font-weight: 600;
     color: #fff;
-    margin-bottom: 0.35rem;
+    margin: 0 0 0.35rem;
   }
 
   .lb-step-desc {
     font-size: 0.83rem;
     line-height: 1.6;
     color: rgba(250, 248, 245, 0.78);
+    margin: 0;
   }
 
   .lb-step-desc code {
@@ -319,10 +395,10 @@ const isFormConfigured =
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    padding: 0.88rem 1.6rem;
+    padding: 0.86rem 1.55rem;
     border-radius: 999px;
     font-family: var(--lb-font-sans);
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     font-weight: 600;
     text-decoration: none;
     cursor: pointer;
@@ -334,15 +410,17 @@ const isFormConfigured =
     transform: translateY(-2px);
   }
 
+  .lb-submit-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    transform: none;
+  }
+
   .lb-submit-primary {
     background: var(--lb-burgundy);
     color: #fff;
     border: 1px solid rgba(197, 160, 89, 0.55);
     box-shadow: 0 12px 26px rgba(0, 0, 0, 0.24);
-  }
-
-  .lb-submit-primary:hover {
-    background: #a02229;
   }
 
   .lb-submit-secondary {
@@ -351,8 +429,16 @@ const isFormConfigured =
     border: 1px solid rgba(250, 248, 245, 0.35);
   }
 
-  .lb-submit-secondary:hover {
-    background: rgba(250, 248, 245, 0.18);
+  .lb-submit-zalo {
+    background: #0068ff;
+    color: #ffffff;
+    box-shadow: 0 10px 22px rgba(0, 104, 255, 0.24);
+  }
+
+  .lb-submit-ext {
+    background: #ffffff;
+    color: var(--lb-ink);
+    border: 1px solid #d4d4d8;
   }
 
   .lb-moderation-note {
@@ -360,6 +446,7 @@ const isFormConfigured =
     text-align: center;
     font-size: 0.81rem;
     color: rgba(250, 248, 245, 0.72);
+    margin: 0;
   }
 
   .lb-bottom-bar {
@@ -388,12 +475,11 @@ const isFormConfigured =
     text-decoration: none;
   }
 
-  .lb-bottom-links a:hover {
-    color: var(--lb-burgundy);
-    text-decoration: underline;
+  .lb-bottom-credit {
+    margin: 0;
   }
 
-  /* MODAL CHỌN CHỦ ĐỀ & HƯỚNG DẪN GỬI ẢNH */
+  /* ==================== BOTTOM SHEET / MODAL GỬI ẢNH ==================== */
   .lb-guide-modal {
     position: fixed;
     inset: 0;
@@ -411,7 +497,7 @@ const isFormConfigured =
   .lb-guide-backdrop {
     position: absolute;
     inset: 0;
-    background: rgba(22, 18, 16, 0.72);
+    background: rgba(22, 18, 16, 0.74);
     backdrop-filter: blur(6px);
   }
 
@@ -420,14 +506,14 @@ const isFormConfigured =
     z-index: 2;
     width: 100%;
     max-width: 540px;
-    max-height: 90vh;
+    max-height: 92vh;
     overflow-y: auto;
     background: var(--lb-cream);
     color: var(--lb-ink);
     border-radius: 22px;
     border: 1px solid rgba(197, 160, 89, 0.55);
-    padding: 1.75rem;
-    box-shadow: 0 28px 64px rgba(0, 0, 0, 0.32);
+    padding: 1.65rem;
+    box-shadow: 0 28px 64px rgba(0, 0, 0, 0.34);
   }
 
   .lb-sheet-handle {
@@ -436,7 +522,7 @@ const isFormConfigured =
     height: 4px;
     border-radius: 999px;
     background: rgba(30, 27, 24, 0.2);
-    margin: 0 auto 0.9rem;
+    margin: 0 auto 0.85rem;
   }
 
   .lb-guide-top {
@@ -444,22 +530,23 @@ const isFormConfigured =
     align-items: flex-start;
     justify-content: space-between;
     gap: 1rem;
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.9rem;
   }
 
   .lb-guide-kicker {
     display: block;
     font-size: 0.7rem;
     font-weight: 700;
-    letter-spacing: 0.14em;
-    color: var(--lb-gold-dark);
-    margin-bottom: 0.25rem;
+    letter-spacing: 0.12em;
+    color: var(--lb-pine);
+    margin-bottom: 0.2rem;
   }
 
   .lb-guide-title {
     font-family: var(--lb-font-serif);
-    font-size: 1.5rem;
+    font-size: 1.38rem;
     color: var(--lb-burgundy);
+    margin: 0;
   }
 
   .lb-guide-close {
@@ -473,30 +560,30 @@ const isFormConfigured =
     flex-shrink: 0;
   }
 
-  .lb-guide-desc {
-    font-size: 0.87rem;
-    line-height: 1.6;
-    color: var(--lb-muted);
-    margin-bottom: 1rem;
+  .lb-field-label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--lb-ink);
+    margin-bottom: 0.5rem;
   }
 
   .lb-guide-chips {
     display: flex;
     flex-wrap: wrap;
     gap: 0.45rem;
-    margin-bottom: 1.15rem;
+    margin-bottom: 1.1rem;
   }
 
   .lb-guide-chip {
-    padding: 0.42rem 0.88rem;
+    padding: 0.45rem 0.9rem;
     border-radius: 999px;
     border: 1px solid rgba(27, 67, 50, 0.22);
     background: #fff;
     color: var(--lb-ink);
-    font-size: 0.83rem;
+    font-size: 0.84rem;
     font-weight: 500;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all 0.18s ease;
   }
 
   .lb-guide-chip.is-selected {
@@ -505,12 +592,151 @@ const isFormConfigured =
     color: #fff;
   }
 
+  /* DIRECT IPHONE PHOTO UPLOADER */
+  .lb-upload-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .lb-file-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+  }
+
+  .lb-file-dropzone {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: 1.25rem 1rem;
+    border-radius: 16px;
+    border: 1.5px dashed rgba(139, 30, 36, 0.42);
+    background: #ffffff;
+    cursor: pointer;
+    text-align: center;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+
+  .lb-file-dropzone:hover {
+    border-color: var(--lb-burgundy);
+    background: #fffaf8;
+  }
+
+  .lb-dropzone-icon {
+    font-size: 1.65rem;
+  }
+
+  .lb-dropzone-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--lb-burgundy);
+  }
+
+  .lb-dropzone-sub {
+    font-size: 0.76rem;
+    color: var(--lb-muted);
+  }
+
+  .lb-upload-previews {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .lb-upload-previews[hidden] {
+    display: none;
+  }
+
+  .lb-form-row {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .lb-input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--lb-muted);
+  }
+
+  .lb-text-input {
+    width: 100%;
+    padding: 0.65rem 0.85rem;
+    border-radius: 12px;
+    border: 1px solid #d4d4d8;
+    background: #ffffff;
+    color: var(--lb-ink);
+    font-family: var(--lb-font-sans);
+    font-size: 0.9rem;
+    outline: none;
+  }
+
+  .lb-text-input:focus {
+    border-color: var(--lb-burgundy);
+  }
+
+  .lb-textarea {
+    resize: vertical;
+  }
+
+  .lb-upload-status {
+    padding: 0.7rem 0.9rem;
+    border-radius: 12px;
+    font-size: 0.84rem;
+    line-height: 1.48;
+    font-weight: 500;
+  }
+
+  .lb-upload-status[hidden] {
+    display: none;
+  }
+
+  .lb-upload-status.is-loading {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+  }
+
+  .lb-upload-status.is-success {
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+  }
+
+  .lb-upload-status.is-error {
+    background: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+  }
+
+  .lb-alt-zalo-row {
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--lb-muted);
+  }
+
+  .lb-alt-zalo-row a {
+    color: #0068ff;
+    font-weight: 600;
+    text-decoration: none;
+    margin-left: 4px;
+  }
+
+  /* ZERO-LOGIN FALLBACK STACK */
   .lb-guide-preview {
     background: #fff;
     border: 1px solid rgba(197, 160, 89, 0.35);
     border-radius: 14px;
     padding: 0.85rem 1rem;
-    margin-bottom: 1.15rem;
+    margin-bottom: 1rem;
   }
 
   .lb-guide-preview-head {
@@ -528,7 +754,7 @@ const isFormConfigured =
     background: rgba(139, 30, 36, 0.06);
     color: var(--lb-burgundy);
     border-radius: 999px;
-    padding: 0.2rem 0.65rem;
+    padding: 0.22rem 0.68rem;
     font-size: 0.75rem;
     font-weight: 600;
     cursor: pointer;
@@ -539,30 +765,23 @@ const isFormConfigured =
     white-space: pre-wrap;
     word-break: break-word;
     font-family: var(--lb-font-sans);
-    font-size: 0.84rem;
-    line-height: 1.55;
+    font-size: 0.83rem;
+    line-height: 1.5;
     color: var(--lb-ink);
   }
 
-  .lb-form-placeholder-box {
-    background: rgba(197, 160, 89, 0.12);
-    border: 1px dashed rgba(197, 160, 89, 0.65);
-    border-radius: 14px;
-    padding: 0.95rem 1rem;
-    font-size: 0.81rem;
-    line-height: 1.55;
-    color: var(--lb-ink);
+  .lb-zero-login-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
   }
 
-  .lb-form-placeholder-box p {
-    margin-bottom: 0.8rem;
-  }
-
-  .lb-form-placeholder-box code {
-    background: rgba(30, 27, 24, 0.08);
-    padding: 0.08rem 0.32rem;
-    border-radius: 4px;
-    font-size: 0.77rem;
+  .lb-google-login-hint {
+    margin: 0.5rem 0 0;
+    font-size: 0.76rem;
+    line-height: 1.5;
+    color: #71717a;
+    text-align: center;
   }
 
   .lb-full-btn {
@@ -571,7 +790,7 @@ const isFormConfigured =
 
   @media (max-width: 860px) {
     .lb-contribute-footer {
-      padding-bottom: 5.5rem;
+      padding-bottom: 5.75rem;
     }
 
     .lb-contribute-card {
@@ -597,7 +816,7 @@ const isFormConfigured =
     .lb-guide-dialog {
       max-width: 100%;
       border-radius: 22px 22px 0 0;
-      padding: 0.9rem 1.2rem 1.6rem;
+      padding: 0.85rem 1.15rem calc(1.45rem + env(safe-area-inset-bottom, 0px));
       border-bottom: none;
     }
 
@@ -606,8 +825,8 @@ const isFormConfigured =
     }
 
     .lb-guide-chip {
-      padding: 0.52rem 0.96rem;
-      font-size: 0.86rem;
+      padding: 0.5rem 0.92rem;
+      font-size: 0.85rem;
     }
   }
 </style>

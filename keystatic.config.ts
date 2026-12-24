@@ -636,9 +636,13 @@ export default config({
           label: 'Chú thích ngắn dưới ảnh bìa Hero',
           multiline: true,
         }),
+        uploadWebhookUrl: fields.text({
+          label: '🚀 Link nhận ảnh trực tiếp KHÔNG cần đăng nhập Google (Khuyên dùng số 1 cho iPhone)',
+          description: 'Dán link Google Apps Script Web App (https://script.google.com/macros/s/.../exec — Deploy quyền Anyone). Người dùng iPhone chọn thẳng ảnh trong Thư viện ảnh và gửi 1 chạm không cần đăng nhập Google!',
+        }),
         googleFormUrl: fields.text({
-          label: '🔗 Đường link Google Form nhận ảnh hội viên (GOOGLE_FORM_URL)',
-          description: 'Dán link Google Form thật (vd: https://forms.gle/...) — nút "Gửi ảnh ngay" trên điện thoại & PC sẽ tự động mở form này.',
+          label: '🔗 Link Form nhận ảnh ngoài (Dự phòng — khuyên dùng Tally.so không cần đăng nhập)',
+          description: 'Lưu ý: Google Form có mục tải tệp sẽ BẮT BUỘC đăng nhập tài khoản Google trên iPhone. Khuyên dùng Link Apps Script ở trên hoặc Tally.so miễn phí.',
         }),
         zaloCommunityUrl: fields.text({
           label: 'Đường link nhóm Zalo Cộng đồng Kli (Dự phòng / hỗ trợ)',

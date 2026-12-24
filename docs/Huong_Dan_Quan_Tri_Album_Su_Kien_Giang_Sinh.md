@@ -39,12 +39,23 @@ Không cần mở code hay VS Code — mọi chỉnh sửa thực hiện trực 
    * **Kéo thả (hoặc bấm `↑` / `↓`) để đổi thứ tự & Bật/Ẩn 4 module trang:** *Thiệp mời Hero*, *Dải thống kê nhanh*, *Album 5 chủ đề*, *Cổng gửi ảnh chân trang*.
    * **Quan sát trực tiếp khung mô phỏng ngay bên cạnh** (có nút chuyển giữa **📱 Điện thoại** và **💻 Máy tính**) cho tới khi ưng ý rồi bấm **Save**.
 
-### Thao tác 2: Thay đổi Link Google Form & Thông tin sự kiện (Tiêu đề, Ngày tháng, Lời chúc, Chủ đề)
-Trong cùng màn hình **`Cấu Hình Sự Kiện Christmas Lookbook '26`**:
-1. **Đổi link Google Form nhận ảnh:** Dán URL Google Form thật vào ô **`Đường link Google Form nhận ảnh`** ➔ bấm **Save**. Nút **"Gửi ảnh ngay"** trên điện thoại & máy tính sẽ tự mở thẳng biểu mẫu.
-2. **Đổi thông tin sự kiện:** Chỉnh trực tiếp các ô `Tên sự kiện` (`Christmas Lookbook '26`), `Khẩu hiệu phụ`, `Thời gian diễn ra`, `Địa điểm`, `Lời chào cộng đồng`, `Ảnh bìa Hero`.
-3. **Thêm / bớt / sắp xếp chủ đề lớp học:** Kéo thả hoặc bấm **Add** trong mục **`Danh sách chủ đề lớp học`** (`Body Combat`, `Body Pump`, `Dance Fit`, `Zumba`, `Body Jam`...).
-4. **Tắt bộ ảnh mẫu Demo khi đã có đủ ảnh thật:** Bỏ tích ô **`Hiển thị bộ ảnh mẫu Demo (25 ảnh minh họa)`** ➔ trang chỉ còn hiển thị các ảnh thật BBT duyệt trong Keystatic.
+### Thao tác 2: Bật Gửi Ảnh KHÔNG Cần Đăng Nhập Google (Khắc Phục Lỗi iPhone / iOS)
+> **Vì sao Google Form bị hỏi đăng nhập trên iPhone?** Google khóa cứng mọi Google Form có câu hỏi *"Tải tệp lên"* bắt buộc người gửi phải đăng nhập tài khoản Google — gây rớt >80% người gửi trên iPhone / Zalo.
+
+Website đã tích hợp sẵn **Cổng tải ảnh trực tiếp ngay trong Bottom Sheet iPhone (0 cần đăng nhập, tự nén ảnh nhẹ < 400 KB)**. PO/PM chỉ cần chọn **1 trong 2 cách miễn phí `0đ`** sau:
+
+* **Cách 1 (Khuyên dùng số 1 — Trực tiếp trên web Kli, không rời trang):**
+  1. Mở file [google-apps-script-lookbook-upload.gs](file:///c:/Users/Admin/Documents/GitHub/congdongthethaokli/scripts/google-apps-script-lookbook-upload.gs), sao chép dán vào `https://script.google.com` ➔ điền `DRIVE_FOLDER_ID` và `SHEET_ID` của bạn.
+  2. Bấm **Triển khai (Deploy) ➔ Ứng dụng web (Web App)** ➔ chọn **Thực thi: Tôi (Me)** và **Ai có quyền truy cập: Bất kỳ ai (Anyone)**.
+  3. Copy link Web App (`https://script.google.com/macros/s/.../exec`) dán vào Keystatic ➔ **`Cấu Hình Sự Kiện Christmas Lookbook '26`** ➔ ô **`🚀 Link nhận ảnh trực tiếp KHÔNG cần đăng nhập Google`** ➔ bấm **Save**.
+  4. Từ lúc đó, hội viên trên iPhone chỉ cần bấm **`⬆ Gửi ảnh` ➔ chọn ảnh trong Thư viện iPhone ➔ Gửi** (*ảnh tự lưu vào Google Drive & tự sinh sẵn link dán Keystatic trong Google Sheet kiểm duyệt*).
+
+* **Cách 2 (Nếu muốn dùng Form ngoài 3 phút không cần code):**
+  Tạo form miễn phí trên **`https://tally.so`** (hỗ trợ upload ảnh **KHÔNG bắt đăng nhập Google**, đồng bộ Google Drive/Sheets), rồi dán link Tally vào ô **`🔗 Link Form nhận ảnh ngoài`** trên Keystatic.
+
+* **Chỉnh thông tin sự kiện & Tắt ảnh mẫu:**
+  - Chỉnh trực tiếp `Tên sự kiện` (`Christmas Lookbook '26`), `Thời gian`, `Lời chào`, `Ảnh bìa Hero`, kéo thả `Danh sách chủ đề`.
+  - Khi đã duyệt đủ ảnh thật trong Keystatic, bỏ tích **`Hiển thị kèm bộ ảnh mẫu Demo`** để chỉ hiện ảnh thật.
 
 ### Thao tác 3: Thêm & Duyệt ảnh mới sau khi nhận từ Google Form
 1. Vào mục **`Ảnh Sự Kiện Christmas Lookbook '26`** trên `/keystatic` ➔ bấm **Add**.
