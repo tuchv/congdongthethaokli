@@ -532,146 +532,166 @@ function LookbookDesignStudioUI({ value, onChange }: StudioInputProps) {
           >
             <div
               style={{
-                width: previewDevice === 'mobile' ? 320 : '100%',
+                position: 'relative',
+                width: previewDevice === 'mobile' ? 300 : '100%',
                 maxWidth: '100%',
-                borderRadius: previewDevice === 'mobile' ? 24 : 12,
+                borderRadius: previewDevice === 'mobile' ? 28 : 10,
                 border: previewDevice === 'mobile' ? '6px solid #18181b' : '1px solid #d4d4d8',
                 background: cfg.bgColor,
                 color: cfg.bodyColor,
                 overflow: 'hidden',
-                boxShadow: '0 14px 32px rgba(0,0,0,0.12)',
+                boxShadow: '0 14px 32px rgba(0,0,0,0.14)',
                 transition: 'width 0.25s ease',
               }}
             >
-              {/* Mock Sticky Header */}
+              {/* Render các Module theo đúng thứ tự PO/PM kéo thả */}
               <div
                 style={{
-                  padding: '8px 10px',
-                  borderBottom: `1px solid ${cfg.goldColor}55`,
-                  background: `${cfg.bgColor}EE`,
+                  padding: previewDevice === 'mobile' ? 0 : 12,
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: 6,
+                  gap: previewDevice === 'mobile' ? 4 : 12,
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 11, fontWeight: 700, fontFamily: 'Georgia, serif' }}>
-                    Christmas Lookbook &apos;26
-                  </span>
-                  <span
-                    style={{
-                      fontSize: 10,
-                      padding: '2px 7px',
-                      borderRadius: 999,
-                      border: `1px solid ${cfg.goldColor}`,
-                      color: cfg.accentColor,
-                    }}
-                  >
-                    🔍 Tìm ảnh
-                  </span>
-                </div>
-                <div style={{ display: 'flex', gap: 4, overflow: 'hidden' }}>
-                  {['Tất cả', 'Body Combat', 'Body Pump', 'Zumba'].map((tab, i) => (
-                    <span
-                      key={tab}
-                      style={{
-                        fontSize: 9.5,
-                        padding: '2px 7px',
-                        borderRadius: 999,
-                        whiteSpace: 'nowrap',
-                        background: i === 0 ? cfg.titleColor : cfg.surfaceColor,
-                        color: i === 0 ? '#ffffff' : cfg.bodyColor,
-                        border: `1px solid ${i === 0 ? cfg.titleColor : `${cfg.goldColor}55`}`,
-                      }}
-                    >
-                      {tab}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Render các Module theo đúng thứ tự PO/PM kéo thả */}
-              <div style={{ padding: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {cfg.modules
                   .filter((m) => m.enabled)
                   .map((mod) => {
                     if (mod.id === 'hero') {
+                      if (previewDevice === 'mobile') {
+                        return (
+                          <div
+                            key="hero"
+                            style={{
+                              position: 'relative',
+                              height: 158,
+                              background: `linear-gradient(180deg, rgba(15,15,18,0.45) 0%, ${cfg.titleColor}88 50%, rgba(12,12,14,0.86) 100%)`,
+                              color: '#ffffff',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              justifyContent: 'space-between',
+                              padding: '10px 10px 12px',
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <span
+                                style={{
+                                  width: 22,
+                                  height: 22,
+                                  borderRadius: '50%',
+                                  background: 'rgba(255,255,255,0.78)',
+                                  color: '#18181b',
+                                  fontSize: 11,
+                                  fontWeight: 700,
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                }}
+                              >
+                                ‹
+                              </span>
+                              <span
+                                style={{
+                                  padding: '3px 8px',
+                                  borderRadius: 999,
+                                  background: 'rgba(255,255,255,0.72)',
+                                  color: '#18181b',
+                                  fontSize: 9.5,
+                                  fontWeight: 700,
+                                }}
+                              >
+                                ▶ · 🔍
+                              </span>
+                            </div>
+                            <div style={{ textAlign: 'center' }}>
+                              <div
+                                style={{
+                                  fontSize: titlePx,
+                                  fontWeight: 700,
+                                  letterSpacing: '0.04em',
+                                  lineHeight: 1.08,
+                                  textTransform: 'uppercase',
+                                }}
+                              >
+                                CHRISTMAS LOOKBOOK &apos;26
+                              </div>
+                              <div style={{ fontSize: 9.5, opacity: 0.9, marginTop: 3 }}>
+                                20 – 25 thg 12 · Đã chia sẻ · 🔗
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      }
+
                       return (
                         <div
                           key="hero"
                           style={{
                             background: cfg.surfaceColor,
-                            border: `1px solid ${cfg.goldColor}88`,
-                            borderRadius: 12,
+                            border: '1px solid #e4e2de',
+                            borderRadius: 4,
                             padding: 12,
-                            textAlign: 'center',
+                            display: 'grid',
+                            gridTemplateColumns: '1.2fr 0.8fr',
+                            gap: 10,
+                            alignItems: 'center',
                           }}
                         >
-                          <div
-                            style={{
-                              fontSize: 8.5,
-                              letterSpacing: '0.12em',
-                              color: cfg.accentColor,
-                              fontWeight: 700,
-                              marginBottom: 4,
-                            }}
-                          >
-                            ✦ DIGITAL EVENT LOOKBOOK ✦
-                          </div>
-                          <div
-                            style={{
-                              fontFamily: 'Georgia, serif',
-                              fontSize: titlePx,
-                              fontWeight: 700,
-                              lineHeight: 1.15,
-                              color: cfg.titleColor,
-                              marginBottom: 4,
-                            }}
-                          >
-                            Christmas Lookbook &apos;26
-                          </div>
-                          <div
-                            style={{
-                              fontSize: bodyPx,
-                              color: cfg.bodyColor,
-                              opacity: 0.8,
-                              lineHeight: 1.45,
-                              marginBottom: 8,
-                            }}
-                          >
-                            Lưu giữ nụ cười và khoảnh khắc cháy hết mình mùa Giáng sinh cộng đồng Kli.
-                          </div>
-                          <div style={{ display: 'flex', justifyContent: 'center', gap: 6 }}>
-                            <span
+                          <div>
+                            <div
                               style={{
-                                fontSize: 10,
-                                fontWeight: 600,
-                                padding: '5px 10px',
-                                borderRadius: 999,
-                                background: cfg.titleColor,
-                                color: '#fff',
+                                fontFamily: 'Georgia, serif',
+                                fontSize: Math.max(18, titlePx - 4),
+                                fontWeight: 700,
+                                color: cfg.titleColor,
+                                lineHeight: 1.12,
+                                marginBottom: 4,
                               }}
                             >
-                              Khám phá khoảnh khắc
-                            </span>
-                            <span
-                              style={{
-                                fontSize: 10,
-                                fontWeight: 600,
-                                padding: '5px 10px',
-                                borderRadius: 999,
-                                border: `1px solid ${cfg.accentColor}`,
-                                color: cfg.accentColor,
-                              }}
-                            >
-                              Gửi ảnh ngay
-                            </span>
+                              Christmas Lookbook &apos;26
+                            </div>
+                            <div style={{ fontSize: bodyPx - 1, opacity: 0.8, marginBottom: 8 }}>
+                              Digital Event Lookbook — 5 chủ đề lớp học mùa Giáng sinh.
+                            </div>
+                            <div style={{ display: 'flex', gap: 5 }}>
+                              <span
+                                style={{
+                                  fontSize: 9.5,
+                                  padding: '4px 8px',
+                                  borderRadius: 2,
+                                  background: cfg.titleColor,
+                                  color: '#fff',
+                                  fontWeight: 600,
+                                }}
+                              >
+                                Khám phá
+                              </span>
+                              <span
+                                style={{
+                                  fontSize: 9.5,
+                                  padding: '4px 8px',
+                                  borderRadius: 2,
+                                  background: cfg.accentColor,
+                                  color: '#fff',
+                                  fontWeight: 600,
+                                }}
+                              >
+                                ▶ Trình chiếu
+                              </span>
+                            </div>
                           </div>
+                          <div
+                            style={{
+                              height: 76,
+                              borderRadius: 3,
+                              background: `linear-gradient(135deg, ${cfg.titleColor}35, ${cfg.goldColor}45)`,
+                            }}
+                          />
                         </div>
                       );
                     }
 
                     if (mod.id === 'stats') {
+                      if (previewDevice === 'mobile') return null;
                       return (
                         <div
                           key="stats"
@@ -679,10 +699,10 @@ function LookbookDesignStudioUI({ value, onChange }: StudioInputProps) {
                             display: 'grid',
                             gridTemplateColumns: 'repeat(3, 1fr)',
                             gap: 6,
-                            padding: '8px 6px',
-                            borderRadius: 10,
+                            padding: '7px 8px',
+                            borderRadius: 4,
                             background: cfg.surfaceColor,
-                            border: `1px solid ${cfg.goldColor}44`,
+                            border: '1px solid #e4e2de',
                             textAlign: 'center',
                           }}
                         >
@@ -692,19 +712,10 @@ function LookbookDesignStudioUI({ value, onChange }: StudioInputProps) {
                             ['100%', 'Tải gốc'],
                           ].map(([num, lbl]) => (
                             <div key={lbl}>
-                              <div
-                                style={{
-                                  fontFamily: 'Georgia, serif',
-                                  fontSize: 14,
-                                  fontWeight: 700,
-                                  color: cfg.titleColor,
-                                }}
-                              >
+                              <span style={{ fontFamily: 'Georgia, serif', fontSize: 13, fontWeight: 700, color: cfg.titleColor, marginRight: 4 }}>
                                 {num}
-                              </div>
-                              <div style={{ fontSize: 9.5, color: cfg.bodyColor, opacity: 0.72 }}>
-                                {lbl}
-                              </div>
+                              </span>
+                              <span style={{ fontSize: 9.5, opacity: 0.72 }}>{lbl}</span>
                             </div>
                           ))}
                         </div>
@@ -712,67 +723,109 @@ function LookbookDesignStudioUI({ value, onChange }: StudioInputProps) {
                     }
 
                     if (mod.id === 'gallery') {
-                      return (
-                        <div key="gallery">
-                          <div
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              marginBottom: 6,
-                            }}
-                          >
-                            <span
-                              style={{
-                                fontFamily: 'Georgia, serif',
-                                fontSize: Math.max(14, titlePx - 7),
-                                fontWeight: 700,
-                                color: cfg.titleColor,
-                              }}
-                            >
-                              01 · Body Combat
-                            </span>
-                            <span style={{ fontSize: 9.5, color: cfg.goldColor, fontWeight: 700 }}>
-                              {previewGridCols} cột
-                            </span>
-                          </div>
-                          <div
-                            style={{
-                              display: 'grid',
-                              gridTemplateColumns: `repeat(${previewGridCols}, 1fr)`,
-                              gap: 6,
-                            }}
-                          >
-                            {[56, 74, 62, 52].slice(0, previewGridCols === 1 ? 2 : 4).map((h, i) => (
-                              <div
-                                key={i}
-                                style={{
-                                  background: cfg.surfaceColor,
-                                  border: `1px solid ${cfg.goldColor}55`,
-                                  borderRadius: 8,
-                                  padding: 4,
-                                }}
-                              >
-                                <div
+                      if (previewDevice === 'mobile') {
+                        return (
+                          <div key="gallery">
+                            {/* Dải lọc ngang siêu gọn giống Ảnh 2 */}
+                            <div style={{ display: 'flex', gap: 4, padding: '4px 8px', overflow: 'hidden' }}>
+                              {['Tất cả', 'Body Combat', 'Body Pump', 'Zumba'].map((tab, i) => (
+                                <span
+                                  key={tab}
                                   style={{
-                                    height: h,
-                                    borderRadius: 5,
-                                    background:
-                                      i % 2 === 0
-                                        ? `linear-gradient(135deg, ${cfg.titleColor}26, ${cfg.goldColor}35)`
-                                        : `linear-gradient(135deg, ${cfg.accentColor}28, ${cfg.goldColor}30)`,
-                                  }}
-                                />
-                                <div
-                                  style={{
-                                    fontSize: Math.max(8.5, bodyPx - 2.5),
-                                    color: cfg.bodyColor,
-                                    marginTop: 4,
-                                    opacity: 0.85,
+                                    fontSize: 9,
+                                    padding: '2px 7px',
+                                    borderRadius: 999,
+                                    whiteSpace: 'nowrap',
+                                    background: i === 0 ? cfg.titleColor : '#fff',
+                                    color: i === 0 ? '#fff' : cfg.bodyColor,
+                                    border: '1px solid #e4e4e7',
                                   }}
                                 >
-                                  Khoảnh khắc lớp #{i + 1}
-                                </div>
+                                  {tab}
+                                </span>
+                              ))}
+                            </div>
+                            {/* Collage 3px tràn viền: 1 ảnh lớn trên + 2 cột khít dưới (Ảnh 2) */}
+                            <div
+                              style={{
+                                display: 'grid',
+                                gridTemplateColumns: `repeat(${previewGridCols}, 1fr)`,
+                                gap: 3,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  gridColumn: '1 / -1',
+                                  height: 82,
+                                  background: `linear-gradient(135deg, ${cfg.titleColor}35, ${cfg.goldColor}45)`,
+                                }}
+                              />
+                              {[0, 1, 2, 3].slice(0, previewGridCols === 1 ? 2 : 4).map((i) => (
+                                <div
+                                  key={i}
+                                  style={{
+                                    height: 58,
+                                    background:
+                                      i % 2 === 0
+                                        ? `linear-gradient(135deg, ${cfg.accentColor}35, ${cfg.goldColor}30)`
+                                        : `linear-gradient(135deg, ${cfg.titleColor}28, ${cfg.accentColor}25)`,
+                                  }}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      // PC Preview: Chuẩn Ảnh 1 (88Events — nút chữ nhật trắng + lưới 3 cột full-bleed có badge góc phải)
+                      return (
+                        <div key="gallery">
+                          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 5, marginBottom: 10 }}>
+                            {['Tất cả', 'Body Combat', 'Body Pump', 'Dance Fit', 'Zumba'].map((tab, i) => (
+                              <span
+                                key={tab}
+                                style={{
+                                  fontSize: 9.5,
+                                  padding: '4px 9px',
+                                  borderRadius: 2,
+                                  background: i === 0 ? cfg.bodyColor : '#ffffff',
+                                  color: i === 0 ? '#ffffff' : cfg.bodyColor,
+                                  border: '1px solid #e2e0dc',
+                                }}
+                              >
+                                {tab}
+                              </span>
+                            ))}
+                          </div>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+                            {['01', '02', '03', '04', '05', '06'].map((num, i) => (
+                              <div
+                                key={num}
+                                style={{
+                                  position: 'relative',
+                                  height: 58,
+                                  borderRadius: 2,
+                                  overflow: 'hidden',
+                                  background:
+                                    i % 2 === 0
+                                      ? `linear-gradient(135deg, ${cfg.titleColor}30, ${cfg.goldColor}38)`
+                                      : `linear-gradient(135deg, ${cfg.accentColor}30, ${cfg.goldColor}32)`,
+                                }}
+                              >
+                                <span
+                                  style={{
+                                    position: 'absolute',
+                                    top: 0,
+                                    right: 0,
+                                    padding: '2px 5px',
+                                    background: 'rgba(30,30,32,0.72)',
+                                    color: '#fff',
+                                    fontSize: 8,
+                                    fontWeight: 700,
+                                  }}
+                                >
+                                  🖼 {num}
+                                </span>
                               </div>
                             ))}
                           </div>
@@ -784,83 +837,62 @@ function LookbookDesignStudioUI({ value, onChange }: StudioInputProps) {
                       <div
                         key="contribute"
                         style={{
+                          margin: previewDevice === 'mobile' ? '6px 8px 46px' : 0,
                           background: cfg.accentColor,
                           color: '#FAF8F5',
-                          borderRadius: 12,
-                          padding: 12,
+                          borderRadius: previewDevice === 'mobile' ? 14 : 6,
+                          padding: 10,
                           textAlign: 'center',
                           border: `1px solid ${cfg.goldColor}88`,
                         }}
                       >
-                        <div
-                          style={{
-                            fontFamily: 'Georgia, serif',
-                            fontSize: 14,
-                            fontWeight: 700,
-                            marginBottom: 4,
-                          }}
-                        >
+                        <div style={{ fontFamily: 'Georgia, serif', fontSize: 13, fontWeight: 700, marginBottom: 3 }}>
                           Góp thêm khoảnh khắc của bạn
                         </div>
-                        <div style={{ fontSize: 9.5, opacity: 0.82, marginBottom: 8 }}>
+                        <div style={{ fontSize: 9, opacity: 0.85, marginBottom: 6 }}>
                           Tải ảnh ➔ BTC kiểm duyệt ➔ Lên đúng chủ đề
                         </div>
                         <span
                           style={{
                             display: 'inline-block',
-                            fontSize: 10,
+                            fontSize: 9.5,
                             fontWeight: 700,
-                            padding: '5px 12px',
+                            padding: '4px 10px',
                             borderRadius: 999,
                             background: cfg.titleColor,
                             color: '#fff',
                           }}
                         >
-                          📸 Gửi ảnh ngay
+                          ⬆ Gửi ảnh ngay
                         </span>
                       </div>
                     );
                   })}
               </div>
 
-              {/* Mock Mobile Bottom Thumb Bar */}
+              {/* Viên thuốc kính mờ tối nổi giữa đáy màn hình điện thoại (Giống Ảnh 2) */}
               {previewDevice === 'mobile' && (
                 <div
                   style={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr 1.2fr',
-                    gap: 6,
-                    padding: '7px 10px',
-                    background: cfg.surfaceColor,
-                    borderTop: `1px solid ${cfg.goldColor}55`,
+                    position: 'absolute',
+                    left: '50%',
+                    bottom: 8,
+                    transform: 'translateX(-50%)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '6px 14px',
+                    borderRadius: 999,
+                    background: 'rgba(28, 28, 30, 0.82)',
+                    color: '#ffffff',
+                    fontSize: 9.5,
+                    fontWeight: 600,
+                    boxShadow: '0 6px 18px rgba(0,0,0,0.32)',
                   }}
                 >
-                  <span
-                    style={{
-                      textAlign: 'center',
-                      fontSize: 10,
-                      fontWeight: 600,
-                      padding: '5px 6px',
-                      borderRadius: 999,
-                      border: `1px solid ${cfg.accentColor}`,
-                      color: cfg.accentColor,
-                    }}
-                  >
-                    🔍 Lọc chủ đề
-                  </span>
-                  <span
-                    style={{
-                      textAlign: 'center',
-                      fontSize: 10,
-                      fontWeight: 700,
-                      padding: '5px 6px',
-                      borderRadius: 999,
-                      background: cfg.titleColor,
-                      color: '#fff',
-                    }}
-                  >
-                    📸 Gửi ảnh ngay
-                  </span>
+                  <span>⬆ Gửi ảnh</span>
+                  <span style={{ opacity: 0.35 }}>|</span>
+                  <span>💬 Chủ đề</span>
                 </div>
               )}
             </div>

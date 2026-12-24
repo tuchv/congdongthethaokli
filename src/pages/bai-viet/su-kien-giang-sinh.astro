@@ -21,7 +21,7 @@ import {
 
 export const prerender = true;
 
-// 1. Đọc cấu hình trực tiếp từ Keystatic Singleton (fallback an toàn về EVENT_CONFIG)
+// 1. Đọc cấu hình trực tiếp từ Keystatic Singleton
 const cfg = lookbookSettings as Record<string, any>;
 const design = parseLookbookDesignConfig(cfg.designStudio);
 
@@ -51,7 +51,7 @@ const activeCategories: ThemeCategory[] =
       }))
     : THEME_CATEGORIES;
 
-// 2. Đọc ảnh đã duyệt từ Keystatic Collection (`status === 'approved'`) + ghép với bộ ảnh mẫu nếu bật
+// 2. Đọc ảnh đã duyệt từ Keystatic Collection (`status === 'approved'`) + bộ ảnh mẫu nếu bật
 const rawCmsPhotos = await getCollection('christmasPhotos', ({ data }) => data.status === 'approved');
 const cmsApprovedPhotos: EventPhoto[] = rawCmsPhotos
   .sort((a, b) => (a.data.sortOrder ?? 100) - (b.data.sortOrder ?? 100))
@@ -77,7 +77,6 @@ for (const cat of activeCategories) {
 }
 
 const enabledModules = design.modules.filter((m) => m.enabled);
-const hasStatsModule = enabledModules.some((m) => m.id === 'stats');
 const isFormConfigured =
   Boolean(eventGoogleFormUrl) && !eventGoogleFormUrl.includes('THAY_LINK_GOOGLE_FORM');
 
@@ -109,11 +108,11 @@ const dynamicRootStyle = [
   <meta property="og:image" content={eventHeroImage} />
   <meta property="og:type" content="website" />
 
-  <!-- Typography: Playfair Display (Editorial Serif) + Be Vietnam Pro (Clean Vietnamese Sans) -->
+  <!-- Typography: Barlow Condensed (Mobile Cover Ảnh 2) + Playfair Display (PC Editorial) + Be Vietnam Pro -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap"
     rel="stylesheet"
   />
 
@@ -130,6 +129,7 @@ const dynamicRootStyle = [
       --lb-title-scale: 1;
       --lb-body-scale: 1;
       --lb-mobile-cols: 2;
+      --lb-font-display-condensed: 'Barlow Condensed', 'Be Vietnam Pro', sans-serif;
       --lb-font-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
       --lb-font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     }
@@ -161,17 +161,17 @@ const dynamicRootStyle = [
 
     .lb-container {
       width: 100%;
-      max-width: 1180px;
+      max-width: 1240px;
       margin: 0 auto;
-      padding-left: 1.15rem;
-      padding-right: 1.15rem;
+      padding-left: 1.25rem;
+      padding-right: 1.25rem;
     }
 
-    /* Subtle Reveal Animation (tuyệt đối không dùng hiệu ứng tuyết rơi rối mắt) */
+    /* Subtle Reveal Animation */
     .lb-reveal {
       opacity: 0;
-      transform: translateY(18px);
-      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translateY(14px);
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .lb-reveal.is-visible {
@@ -190,9 +190,9 @@ const dynamicRootStyle = [
       }
     }
 
-    /* Standalone Stats Strip Module (có thể kéo thả vị trí trong Keystatic) */
+    /* Standalone Stats Strip Module (ẩn trên mobile để ảnh nối liền ngay dưới cover giống Ảnh 2) */
     .lb-stats-module {
-      padding: 1rem 0 0.5rem;
+      padding: 1rem 0 0.25rem;
     }
 
     .lb-stats-strip {
@@ -201,75 +201,58 @@ const dynamicRootStyle = [
       gap: 1rem;
       align-items: center;
       background: var(--lb-surface);
-      border: 1px solid rgba(197, 160, 89, 0.36);
-      border-radius: 18px;
-      padding: 1rem 1.35rem;
-      box-shadow: 0 10px 28px rgba(30, 27, 24, 0.045);
+      border: 1px solid #e4e2de;
+      border-radius: 4px;
+      padding: 0.9rem 1.25rem;
     }
 
     .lb-strip-item {
       display: flex;
-      flex-direction: column;
+      align-items: baseline;
+      gap: 0.5rem;
     }
 
     .lb-strip-val {
       font-family: var(--lb-font-serif);
-      font-size: calc(1.45rem * var(--lb-title-scale, 1));
+      font-size: calc(1.35rem * var(--lb-title-scale, 1));
       font-weight: 700;
       color: var(--lb-burgundy);
-      line-height: 1.1;
     }
 
     .lb-strip-lbl {
-      font-size: calc(0.78rem * var(--lb-body-scale, 1));
+      font-size: calc(0.8rem * var(--lb-body-scale, 1));
       color: var(--lb-muted);
-      margin-top: 0.18rem;
     }
 
     .lb-strip-cta {
       display: inline-flex;
       align-items: center;
-      gap: 0.45rem;
-      padding: 0.68rem 1.2rem;
-      border-radius: 999px;
+      gap: 0.4rem;
+      padding: 0.56rem 1.1rem;
+      border-radius: 4px;
       background: var(--lb-pine);
       color: #fff;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 600;
       text-decoration: none;
       white-space: nowrap;
-      transition: transform 0.2s ease, opacity 0.2s ease;
     }
 
-    .lb-strip-cta:hover {
-      transform: translateY(-2px);
-      opacity: 0.94;
-    }
-
-    @media (max-width: 720px) {
-      .lb-stats-strip {
-        grid-template-columns: repeat(3, 1fr);
-        padding: 0.85rem 0.9rem;
-        gap: 0.6rem;
-        text-align: center;
-      }
-
-      .lb-strip-cta {
-        grid-column: 1 / -1;
-        justify-content: center;
-        margin-top: 0.25rem;
+    @media (max-width: 768px) {
+      .lb-stats-module {
+        display: none;
       }
     }
 
     /* Empty search state */
     .lb-empty-state {
-      max-width: 520px;
-      margin: 3rem auto 4rem;
-      padding: 2.5rem 1.75rem;
+      max-width: 480px;
+      margin: 2.5rem auto 3.5rem;
+      padding: 2rem 1.5rem;
       text-align: center;
       background: var(--lb-surface);
       border: 1px dashed rgba(197, 160, 89, 0.55);
-      border-radius: 22px;
+      border-radius: 14px;
     }
 
     .lb-empty-state[hidden] {
@@ -278,92 +261,116 @@ const dynamicRootStyle = [
 
     .lb-empty-title {
       font-family: var(--lb-font-serif);
-      font-size: 1.45rem;
+      font-size: 1.35rem;
       color: var(--lb-burgundy);
-      margin: 0 0 0.5rem;
+      margin: 0 0 0.45rem;
     }
 
     .lb-empty-desc {
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       color: var(--lb-muted);
-      margin: 0 0 1.25rem;
+      margin: 0 0 1.15rem;
     }
 
     .lb-empty-reset {
-      padding: 0.68rem 1.35rem;
+      padding: 0.62rem 1.25rem;
       border-radius: 999px;
       border: 1px solid var(--lb-pine);
       background: var(--lb-pine);
       color: #fff;
       font-family: var(--lb-font-sans);
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
     }
 
-    /* MOBILE FLOATING THUMB-ZONE ACTION BAR (Tối ưu gửi ảnh & lọc chủ đề 1 chạm trên điện thoại) */
-    .lb-mobile-dock {
+    /* ==================== MOBILE FLOATING GLASS PILL (CHUẨN ẢNH 2 - GOOGLE PHOTOS) ==================== */
+    .lb-mobile-glass-dock {
       display: none;
     }
 
     @media (max-width: 768px) {
-      .lb-mobile-dock {
+      .lb-mobile-glass-dock {
         position: fixed;
-        left: 0.85rem;
-        right: 0.85rem;
-        bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
         z-index: 120;
-        display: grid;
-        grid-template-columns: 1fr 1.25fr;
-        gap: 0.55rem;
-        padding: 0.45rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 5px;
         border-radius: 999px;
-        background: rgba(255, 255, 255, 0.94);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-        border: 1px solid rgba(197, 160, 89, 0.55);
-        box-shadow: 0 14px 36px rgba(30, 27, 24, 0.18);
+        background: rgba(28, 28, 30, 0.76);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
       }
 
-      .lb-dock-btn {
+      .lb-glass-dock-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 0.4rem;
-        padding: 0.66rem 0.85rem;
+        gap: 0.42rem;
+        height: 44px;
+        padding: 0 1.05rem;
         border-radius: 999px;
+        border: none;
+        background: transparent;
+        color: #ffffff;
         font-family: var(--lb-font-sans);
-        font-size: 0.84rem;
+        font-size: 0.82rem;
         font-weight: 600;
         text-decoration: none;
+        white-space: nowrap;
         cursor: pointer;
-        border: none;
+        transition: background 0.18s ease;
       }
 
-      .lb-dock-filter {
-        background: rgba(27, 67, 50, 0.08);
-        color: var(--lb-pine);
+      .lb-glass-dock-btn:active {
+        background: rgba(255, 255, 255, 0.16);
       }
 
-      .lb-dock-submit {
-        background: var(--lb-burgundy);
-        color: #fff;
-        box-shadow: 0 6px 16px rgba(139, 30, 36, 0.28);
+      .lb-glass-dock-sep {
+        width: 1px;
+        height: 22px;
+        background: rgba(255, 255, 255, 0.2);
       }
+    }
+
+    /* Toast thông báo sao chép link */
+    .lb-toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(4.8rem + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%) translateY(12px);
+      z-index: 240;
+      padding: 0.6rem 1.15rem;
+      border-radius: 999px;
+      background: rgba(24, 24, 27, 0.92);
+      color: #ffffff;
+      font-size: 0.82rem;
+      font-weight: 500;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      white-space: nowrap;
+    }
+
+    .lb-toast.is-shown {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
   </style>
 </head>
 <body>
-  <!-- STICKY HEADER & TÌM KIẾM THEO CHỦ ĐỀ -->
-  <Header
-    eventTitle={eventTitle}
-    categories={activeCategories}
-    totalApprovedCount={approvedPhotos.length}
-    categoryCounts={categoryCounts}
-    initialMobileCols={design.mobileColumns}
-  />
-
-  <!-- RENDER CÁC MODULE THEO ĐÚNG THỨ TỰ PO/PM KÉO THẢ TRONG KEYSTATIC -->
+  <!--
+    Luồng hiển thị đồng bộ PC (Ảnh 1 - 88Events) & Mobile (Ảnh 2 - Google Photos):
+    - Trên Mobile: Cover Hero tràn viền ở sát đỉnh màn hình -> Thanh lọc chủ đề dính siêu gọn -> Collage 3px tràn viền -> Viên thuốc kính mờ tối nổi giữa đáy.
+    - Trên PC: Hero gọn -> Thanh nút lọc hình chữ nhật trắng sắc nét căn giữa (88Events) -> Lưới 3 cột full-bleed có badge góc trên phải.
+  -->
   {enabledModules.map((mod) => {
     if (mod.id === 'hero') {
       return (
@@ -379,7 +386,6 @@ const dynamicRootStyle = [
           heroCaption={eventHeroCaption}
           totalPhotos={approvedPhotos.length}
           totalThemes={activeCategories.length}
-          showInlineStats={!hasStatsModule}
         />
       );
     }
@@ -402,7 +408,7 @@ const dynamicRootStyle = [
                 <span class="lb-strip-lbl">Tải ảnh gốc miễn phí</span>
               </div>
               <a href="#gop-anh-giang-sinh" class="lb-strip-cta">
-                <span>📸 Góp ảnh của bạn</span>
+                <span>↑ Góp ảnh của bạn</span>
               </a>
             </div>
           </div>
@@ -412,25 +418,34 @@ const dynamicRootStyle = [
 
     if (mod.id === 'gallery') {
       return (
-        <main id="album-gallery" aria-label="Album ảnh sự kiện theo chủ đề">
-          {activeCategories.map((category) => {
-            const themePhotos = approvedPhotos.filter((photo) => photo.category === category.id);
-            if (themePhotos.length === 0) return null;
-            return <ThemeSection category={category} photos={themePhotos} />;
-          })}
+        <>
+          <Header
+            eventTitle={eventTitle}
+            categories={activeCategories}
+            totalApprovedCount={approvedPhotos.length}
+            categoryCounts={categoryCounts}
+            initialMobileCols={design.mobileColumns}
+          />
+          <main id="album-gallery" aria-label="Album ảnh sự kiện theo chủ đề">
+            {activeCategories.map((category) => {
+              const themePhotos = approvedPhotos.filter((photo) => photo.category === category.id);
+              if (themePhotos.length === 0) return null;
+              return <ThemeSection category={category} photos={themePhotos} />;
+            })}
 
-          <div class="lb-container">
-            <div class="lb-empty-state" id="lbEmptyState" hidden>
-              <h3 class="lb-empty-title">Không tìm thấy khoảnh khắc phù hợp</h3>
-              <p class="lb-empty-desc">
-                Thử tìm bằng tên bộ môn (Body Combat, Body Pump, Dance Fit, Zumba, Body Jam) hoặc tên Huấn luyện viên khác nhé.
-              </p>
-              <button type="button" class="lb-empty-reset" id="lbEmptyResetBtn">
-                Xem lại toàn bộ album
-              </button>
+            <div class="lb-container">
+              <div class="lb-empty-state" id="lbEmptyState" hidden>
+                <h3 class="lb-empty-title">Không tìm thấy khoảnh khắc phù hợp</h3>
+                <p class="lb-empty-desc">
+                  Thử tìm bằng tên bộ môn (Body Combat, Body Pump, Dance Fit, Zumba, Body Jam) hoặc tên Huấn luyện viên khác nhé.
+                </p>
+                <button type="button" class="lb-empty-reset" id="lbEmptyResetBtn">
+                  Xem lại toàn bộ album
+                </button>
+              </div>
             </div>
-          </div>
-        </main>
+          </main>
+        </>
       );
     }
 
@@ -449,31 +464,58 @@ const dynamicRootStyle = [
     return null;
   })}
 
-  <!-- THANH CÔNG CỤ NỔI VÙNG NGÓN CÁI CHO ĐIỆN THOẠI (MOBILE-FIRST) -->
-  <div class="lb-mobile-dock" aria-label="Thao tác nhanh trên điện thoại">
-    <button type="button" class="lb-dock-btn lb-dock-filter" id="lbDockFilterBtn">
-      <span>🔍</span>
-      <span>Tìm &amp; Lọc</span>
-    </button>
+  <!-- VIÊN THUỐC KÍNH MỜ TỐI NỔI GIỮA ĐÁY MÀN HÌNH ĐIỆN THOẠI (GIỐNG ẢNH 2: GOOGLE PHOTOS) -->
+  <div class="lb-mobile-glass-dock" aria-label="Thao tác nhanh trên điện thoại">
     {isFormConfigured ? (
       <a
         href={eventGoogleFormUrl}
         target="_blank"
         rel="noopener noreferrer"
-        class="lb-dock-btn lb-dock-submit"
+        class="lb-glass-dock-btn"
+        aria-label="Gửi ảnh của bạn"
       >
-        <span>📸</span>
-        <span>Gửi ảnh ngay</span>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="17 8 12 3 7 8" />
+          <line x1="12" x2="12" y1="3" y2="15" />
+        </svg>
+        <span>Gửi ảnh</span>
       </a>
     ) : (
-      <button type="button" class="lb-dock-btn lb-dock-submit" data-open-contribute-modal>
-        <span>📸</span>
-        <span>Gửi ảnh ngay</span>
+      <button
+        type="button"
+        class="lb-glass-dock-btn"
+        data-open-contribute-modal
+        aria-label="Gửi ảnh của bạn"
+      >
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="17 8 12 3 7 8" />
+          <line x1="12" x2="12" y1="3" y2="15" />
+        </svg>
+        <span>Gửi ảnh</span>
       </button>
     )}
+
+    <span class="lb-glass-dock-sep" aria-hidden="true"></span>
+
+    <button
+      type="button"
+      class="lb-glass-dock-btn"
+      data-open-contribute-modal
+      aria-label="Chọn chủ đề & Bình luận cộng đồng"
+    >
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      </svg>
+      <span>Chủ đề</span>
+    </button>
   </div>
 
-  <!-- LIGHTBOX PHÓNG TO ẢNH (HỖ TRỢ VUỐT DI ĐỘNG + TẢI ẢNH GỐC) -->
+  <!-- TOAST THÔNG BÁO -->
+  <div class="lb-toast" id="lbToast" role="status" aria-live="polite"></div>
+
+  <!-- LIGHTBOX PHÓNG TO ẢNH (HỖ TRỢ TRÌNH CHIẾU SLIDESHOW + VUỐT DI ĐỘNG + TẢI ẢNH GỐC) -->
   <Lightbox />
 
   <script>
@@ -481,17 +523,29 @@ const dynamicRootStyle = [
       const headerEl = document.getElementById('lookbookHeader');
       const searchInput = document.getElementById('lbSearchInput') as HTMLInputElement | null;
       const searchClear = document.getElementById('lbSearchClear') as HTMLButtonElement | null;
-      const filterStatus = document.getElementById('lbFilterStatus');
+      const mobileSearchDrawer = document.getElementById('lbMobileSearchDrawer');
+      const mobileSearchInput = document.getElementById('lbMobileSearchInput') as HTMLInputElement | null;
+      const mobileSearchClose = document.getElementById('lbMobileSearchClose');
       const tabButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter-cat]'));
       const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-theme-section]'));
       const allCards = Array.from(document.querySelectorAll<HTMLElement>('[data-photo-card]'));
       const emptyState = document.getElementById('lbEmptyState');
       const emptyResetBtn = document.getElementById('lbEmptyResetBtn');
-      const mobileColsToggle = document.getElementById('lbMobileColsToggle') as HTMLButtonElement | null;
-      const dockFilterBtn = document.getElementById('lbDockFilterBtn');
+      const toastEl = document.getElementById('lbToast');
 
       let activeCategory = 'all';
       let searchQuery = '';
+      let toastTimer: number | null = null;
+
+      function showToast(msg: string) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.add('is-shown');
+        if (toastTimer) window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => {
+          toastEl.classList.remove('is-shown');
+        }, 2200);
+      }
 
       function normalizeText(str: string): string {
         return (str || '')
@@ -502,30 +556,53 @@ const dynamicRootStyle = [
           .trim();
       }
 
-      // 1. Đổ bóng Sticky Header khi cuộn
+      // 1. Đổ bóng Sticky Filter Bar khi cuộn
       const onScroll = () => {
         if (!headerEl) return;
-        headerEl.classList.toggle('is-scrolled', window.scrollY > 16);
+        headerEl.classList.toggle('is-scrolled', window.scrollY > 120);
       };
       window.addEventListener('scroll', onScroll, { passive: true });
       onScroll();
 
-      // 2. Chuyển đổi nhanh 2 cột / 1 cột trên điện thoại
-      mobileColsToggle?.addEventListener('click', () => {
-        const cur = mobileColsToggle.dataset.cols === '1' ? '1' : '2';
-        const next = cur === '2' ? '1' : '2';
-        mobileColsToggle.dataset.cols = next;
-        mobileColsToggle.textContent = next === '2' ? '⊞ 2 cột' : '▭ 1 cột';
-        document.documentElement.style.setProperty('--lb-mobile-cols', next);
+      // 2. Sao chép link Album 1 chạm (nút 🔗 trên mobile cover & desktop hero)
+      document.querySelectorAll('[data-copy-album-link]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(window.location.href);
+            showToast("✓ Đã sao chép đường link Christmas Lookbook '26");
+          } catch {
+            showToast('Hãy sao chép đường link trên thanh địa chỉ trình duyệt');
+          }
+        });
       });
 
-      // 3. Nút Tìm & Lọc trên thanh dock điện thoại
-      dockFilterBtn?.addEventListener('click', () => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        setTimeout(() => searchInput?.focus(), 360);
+      // 3. Mở / Đóng thanh tìm kiếm trượt trên điện thoại
+      document.querySelectorAll('[data-toggle-mobile-search]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!mobileSearchDrawer) return;
+          const willOpen = mobileSearchDrawer.hidden;
+          mobileSearchDrawer.hidden = !willOpen;
+          if (willOpen) {
+            const gallery = document.getElementById('album-gallery');
+            if (gallery) {
+              const y = gallery.getBoundingClientRect().top + window.scrollY - 64;
+              window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+            }
+            setTimeout(() => mobileSearchInput?.focus(), 260);
+          }
+        });
       });
 
-      // 4. Subtle Reveal khi cuộn tới ảnh (IntersectionObserver)
+      mobileSearchClose?.addEventListener('click', () => {
+        if (!mobileSearchDrawer) return;
+        mobileSearchDrawer.hidden = true;
+        if (mobileSearchInput) mobileSearchInput.value = '';
+        if (searchInput) searchInput.value = '';
+        searchQuery = '';
+        applyFilters(false);
+      });
+
+      // 4. Subtle Reveal khi cuộn tới ảnh
       const revealEls = Array.from(document.querySelectorAll<HTMLElement>('.lb-reveal'));
       if ('IntersectionObserver' in window) {
         const io = new IntersectionObserver(
@@ -537,14 +614,14 @@ const dynamicRootStyle = [
               }
             });
           },
-          { threshold: 0.06, rootMargin: '0px 0px -20px 0px' }
+          { threshold: 0.04, rootMargin: '0px 0px -10px 0px' }
         );
         revealEls.forEach((el) => io.observe(el));
       } else {
         revealEls.forEach((el) => el.classList.add('is-visible'));
       }
 
-      // 5. Lọc theo Chủ đề + Tìm kiếm tức thì
+      // 5. Lọc theo Chủ đề + Tìm kiếm tức thì (đồng bộ PC & Mobile)
       function applyFilters(shouldScrollToGallery = false) {
         const normQuery = normalizeText(searchQuery);
         let totalVisible = 0;
@@ -569,25 +646,18 @@ const dynamicRootStyle = [
           sec.hidden = visibleInSec === 0;
           const countEl = sec.querySelector<HTMLElement>('[data-section-count]');
           if (countEl) {
-            countEl.textContent = `${visibleInSec} khoảnh khắc`;
+            countEl.textContent = `${visibleInSec} ảnh`;
           }
           totalVisible += visibleInSec;
         });
 
-        if (filterStatus) {
-          filterStatus.innerHTML = `Hiển thị <strong>${totalVisible}</strong> khoảnh khắc`;
-        }
-        if (emptyState) {
-          emptyState.hidden = totalVisible > 0;
-        }
-        if (searchClear) {
-          searchClear.hidden = searchQuery.length === 0;
-        }
+        if (emptyState) emptyState.hidden = totalVisible > 0;
+        if (searchClear) searchClear.hidden = searchQuery.length === 0;
 
         if (shouldScrollToGallery) {
           const gallery = document.getElementById('album-gallery');
           if (gallery) {
-            const headerOffset = (headerEl?.offsetHeight || 110) + 10;
+            const headerOffset = (headerEl?.offsetHeight || 58) + 6;
             const y = gallery.getBoundingClientRect().top + window.scrollY - headerOffset;
             window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
           }
@@ -608,12 +678,20 @@ const dynamicRootStyle = [
 
       searchInput?.addEventListener('input', () => {
         searchQuery = searchInput.value;
+        if (mobileSearchInput) mobileSearchInput.value = searchQuery;
+        applyFilters(false);
+      });
+
+      mobileSearchInput?.addEventListener('input', () => {
+        searchQuery = mobileSearchInput.value;
+        if (searchInput) searchInput.value = searchQuery;
         applyFilters(false);
       });
 
       searchClear?.addEventListener('click', () => {
         if (!searchInput) return;
         searchInput.value = '';
+        if (mobileSearchInput) mobileSearchInput.value = '';
         searchQuery = '';
         applyFilters(false);
         searchInput.focus();
@@ -623,6 +701,7 @@ const dynamicRootStyle = [
         activeCategory = 'all';
         searchQuery = '';
         if (searchInput) searchInput.value = '';
+        if (mobileSearchInput) mobileSearchInput.value = '';
         tabButtons.forEach((b) => {
           const isAll = b.dataset.filterCat === 'all';
           b.classList.toggle('is-active', isAll);
@@ -631,7 +710,7 @@ const dynamicRootStyle = [
         applyFilters(false);
       });
 
-      // 6. LIGHTBOX MODAL (Phóng to, chuyển ảnh, vuốt cảm ứng & tải ảnh gốc)
+      // 6. LIGHTBOX + TRÌNH CHIẾU SLIDESHOW (▶ / ⏸)
       const lightbox = document.getElementById('lbLightbox');
       const modalImg = document.getElementById('lbModalImg') as HTMLImageElement | null;
       const modalCat = document.getElementById('lbModalCat');
@@ -642,9 +721,33 @@ const dynamicRootStyle = [
       const modalPrev = document.getElementById('lbModalPrev');
       const modalNext = document.getElementById('lbModalNext');
       const modalStage = document.getElementById('lbModalStage');
+      const slideshowBtn = document.getElementById('lbModalSlideshowBtn');
+      const slideshowIcon = document.getElementById('lbSlideshowIcon');
+      const slideshowLabel = document.getElementById('lbSlideshowLabel');
 
       let visibleQueue: HTMLElement[] = [];
       let currentIdx = 0;
+      let slideshowTimer: number | null = null;
+
+      function stopSlideshow() {
+        if (slideshowTimer) {
+          window.clearInterval(slideshowTimer);
+          slideshowTimer = null;
+        }
+        slideshowBtn?.classList.remove('is-playing');
+        if (slideshowIcon) slideshowIcon.textContent = '▶';
+        if (slideshowLabel) slideshowLabel.textContent = 'Trình chiếu';
+      }
+
+      function startSlideshow() {
+        stopSlideshow();
+        slideshowBtn?.classList.add('is-playing');
+        if (slideshowIcon) slideshowIcon.textContent = '⏸';
+        if (slideshowLabel) slideshowLabel.textContent = 'Tạm dừng';
+        slideshowTimer = window.setInterval(() => {
+          renderLightboxSlide(currentIdx + 1);
+        }, 3500);
+      }
 
       function getVisibleCards(): HTMLElement[] {
         return allCards.filter((card) => !card.hidden && !card.closest('section')?.hidden);
@@ -672,28 +775,49 @@ const dynamicRootStyle = [
         }
       }
 
-      function openLightbox(card: HTMLElement) {
+      function openLightbox(card: HTMLElement, autoPlay = false) {
         visibleQueue = getVisibleCards();
         const foundIdx = visibleQueue.indexOf(card);
         if (foundIdx === -1 || !lightbox) return;
         renderLightboxSlide(foundIdx);
         lightbox.hidden = false;
         document.body.classList.add('lb-modal-open');
+        if (autoPlay) startSlideshow();
       }
 
       function closeLightbox() {
+        stopSlideshow();
         if (!lightbox) return;
         lightbox.hidden = true;
         document.body.classList.remove('lb-modal-open');
       }
 
       allCards.forEach((card) => {
-        const trigger = card.querySelector('.lb-photo-trigger');
-        trigger?.addEventListener('click', () => openLightbox(card));
+        const trigger = card.querySelector('.lb-tile-trigger');
+        trigger?.addEventListener('click', () => openLightbox(card, false));
       });
 
-      modalPrev?.addEventListener('click', () => renderLightboxSlide(currentIdx - 1));
-      modalNext?.addEventListener('click', () => renderLightboxSlide(currentIdx + 1));
+      document.querySelectorAll('[data-start-slideshow]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cards = getVisibleCards();
+          if (cards.length > 0) openLightbox(cards[0], true);
+        });
+      });
+
+      slideshowBtn?.addEventListener('click', () => {
+        if (slideshowTimer) stopSlideshow();
+        else startSlideshow();
+      });
+
+      modalPrev?.addEventListener('click', () => {
+        stopSlideshow();
+        renderLightboxSlide(currentIdx - 1);
+      });
+
+      modalNext?.addEventListener('click', () => {
+        stopSlideshow();
+        renderLightboxSlide(currentIdx + 1);
+      });
 
       document.querySelectorAll('[data-lb-close]').forEach((el) => {
         el.addEventListener('click', closeLightbox);
@@ -723,8 +847,14 @@ const dynamicRootStyle = [
       window.addEventListener('keydown', (e) => {
         if (lightbox && !lightbox.hidden) {
           if (e.key === 'Escape') closeLightbox();
-          if (e.key === 'ArrowLeft') renderLightboxSlide(currentIdx - 1);
-          if (e.key === 'ArrowRight') renderLightboxSlide(currentIdx + 1);
+          if (e.key === 'ArrowLeft') {
+            stopSlideshow();
+            renderLightboxSlide(currentIdx - 1);
+          }
+          if (e.key === 'ArrowRight') {
+            stopSlideshow();
+            renderLightboxSlide(currentIdx + 1);
+          }
         } else if (contributeModal && !contributeModal.hidden && e.key === 'Escape') {
           closeContributeModal();
         }
@@ -746,6 +876,7 @@ const dynamicRootStyle = [
           const dx = e.changedTouches[0].clientX - touchStartX;
           const dy = e.changedTouches[0].clientY - touchStartY;
           if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+            stopSlideshow();
             if (dx > 0) renderLightboxSlide(currentIdx - 1);
             else renderLightboxSlide(currentIdx + 1);
           }

@@ -15,31 +15,31 @@ const { category, photos } = Astro.props;
   data-theme-section={category.id}
   data-theme-name={category.name}
 >
-  <div class="lb-container">
+  <div class="lb-section-shell">
+    <!-- Minimal editorial chapter divider -->
     <header class="lb-section-header lb-reveal">
-      <div class="lb-chapter-row">
-        <span class="lb-chapter-badge">CHƯƠNG {category.chapter}</span>
-        <span class="lb-chapter-line" aria-hidden="true"></span>
-        <span class="lb-chapter-count" data-section-count={category.id}>
-          {photos.length} khoảnh khắc
-        </span>
+      <div class="lb-header-left">
+        <span class="lb-chapter-code">{category.chapter}</span>
+        <h2 class="lb-section-title">{category.name}</h2>
+        <span class="lb-section-tagline">— {category.tagline}</span>
       </div>
-
-      <div class="lb-section-title-row">
-        <div>
-          <h2 class="lb-section-title">{category.name}</h2>
-          <p class="lb-section-tagline">{category.tagline}</p>
-        </div>
-        <p class="lb-section-desc">{category.description}</p>
-      </div>
+      <span class="lb-chapter-count" data-section-count={category.id}>
+        {photos.length} ảnh
+      </span>
     </header>
 
-    <div class="lb-masonry-grid" data-masonry-grid={category.id}>
-      {photos.map((photo) => {
+    <!--
+      PC (>= 769px): Lưới 3 cột full-bleed chuẩn Ảnh 1 (88events.com/lookbooks) — sạch chữ, góc ảnh vuông sắc nét, badge góc trên phải.
+      Mobile (<= 768px): Collage tràn viền 100vw khe hở 3px chuẩn Ảnh 2 (Google Photos Shared Album) — ảnh đầu rộng 100%, các ảnh sau ghép cặp 2 cột sát nhau.
+    -->
+    <div class="lb-photo-grid" data-photo-grid={category.id}>
+      {photos.map((photo, idx) => {
         const searchBlob = `${category.name} ${category.tagline} ${photo.caption} ${photo.author || ''}`.toLowerCase();
+        const isLeadTile = idx % 5 === 0;
+        const badgeIndex = String(idx + 1).padStart(2, '0');
         return (
           <figure
-            class="lb-photo-card lb-reveal"
+            class={`lb-tile lb-reveal ${isLeadTile ? 'is-lead-tile' : ''}`}
             data-photo-card
             data-photo-id={photo.id}
             data-photo-cat={category.id}
@@ -51,34 +51,34 @@ const { category, photos } = Astro.props;
           >
             <button
               type="button"
-              class="lb-photo-trigger"
-              aria-label={`Phóng to ảnh: ${photo.caption}`}
+              class="lb-tile-trigger"
+              aria-label={`Phóng to ảnh ${idx + 1} (${category.name}): ${photo.caption}`}
             >
-              <div class="lb-photo-frame">
-                <img
-                  src={photo.imageUrl}
-                  alt={photo.caption}
-                  loading="lazy"
-                  decoding="async"
-                  class="lb-photo-img"
-                />
-                <span class="lb-photo-zoom-hint" aria-hidden="true">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="11" cy="11" r="7" />
-                    <path d="m21 21-4.3-4.3" />
-                    <path d="M11 8v6M8 11h6" />
-                  </svg>
-                </span>
-              </div>
-              <figcaption class="lb-photo-meta">
-                <p class="lb-photo-caption">{photo.caption}</p>
+              <img
+                src={photo.imageUrl}
+                alt={photo.caption}
+                loading="lazy"
+                decoding="async"
+                class="lb-tile-img"
+              />
+
+              <!-- Badge góc trên phải chuẩn phong cách 88Events (ẩn gọn trên mobile để ảnh tinh khiết như Google Photos) -->
+              <span class="lb-tile-corner-badge" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="3" y="4" width="18" height="16" rx="2" />
+                  <circle cx="8.5" cy="9.5" r="1.5" />
+                  <path d="m21 15-5-5L5 20" />
+                </svg>
+                <span>{badgeIndex}</span>
+              </span>
+
+              <!-- Hover Overlay chỉ hiện nhẹ khi rê chuột trên PC -->
+              <div class="lb-tile-hover-overlay">
+                <p class="lb-tile-caption">{photo.caption}</p>
                 {photo.author && (
-                  <span class="lb-photo-author">
-                    <span class="lb-author-mark" aria-hidden="true">✦</span>
-                    {photo.author}
-                  </span>
+                  <span class="lb-tile-author">✦ {photo.author}</span>
                 )}
-              </figcaption>
+              </div>
             </button>
           </figure>
         );
@@ -89,65 +89,51 @@ const { category, photos } = Astro.props;
 
 <style>
   .lb-theme-section {
-    padding: 3.5rem 0;
+    padding: 2.25rem 0 0.75rem;
     scroll-margin-top: 120px;
-    border-top: 1px solid rgba(197, 160, 89, 0.22);
   }
 
   .lb-theme-section:first-of-type {
-    border-top: none;
-    padding-top: 2rem;
+    padding-top: 1.5rem;
+  }
+
+  .lb-section-shell {
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 1.25rem;
   }
 
   .lb-section-header {
-    margin-bottom: 2.15rem;
-  }
-
-  .lb-chapter-row {
     display: flex;
-    align-items: center;
-    gap: 0.9rem;
-    margin-bottom: 0.9rem;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid rgba(197, 160, 89, 0.28);
   }
 
-  .lb-chapter-badge {
-    font-size: 0.72rem;
+  .lb-header-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.55rem;
+  }
+
+  .lb-chapter-code {
+    font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.14em;
     color: var(--lb-gold);
-    white-space: nowrap;
-  }
-
-  .lb-chapter-line {
-    flex: 1;
-    height: 1px;
-    background: linear-gradient(90deg, rgba(197, 160, 89, 0.5), rgba(197, 160, 89, 0.08));
-  }
-
-  .lb-chapter-count {
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--lb-muted);
-    background: rgba(255, 255, 255, 0.85);
-    border: 1px solid rgba(197, 160, 89, 0.32);
-    padding: 0.22rem 0.72rem;
-    border-radius: 999px;
-    white-space: nowrap;
-  }
-
-  .lb-section-title-row {
-    display: grid;
-    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-    gap: 1.5rem;
-    align-items: end;
   }
 
   .lb-section-title {
     font-family: var(--lb-font-serif);
-    font-size: calc(clamp(1.75rem, 3.1vw, 2.55rem) * var(--lb-title-scale, 1));
+    font-size: calc(clamp(1.45rem, 2.3vw, 2rem) * var(--lb-title-scale, 1));
     font-weight: 600;
     line-height: 1.15;
-    margin-bottom: 0.3rem;
+    margin: 0;
   }
 
   .lb-accent-burgundy .lb-section-title {
@@ -161,189 +147,175 @@ const { category, photos } = Astro.props;
   .lb-section-tagline {
     font-family: var(--lb-font-serif);
     font-style: italic;
-    font-size: calc(1rem * var(--lb-body-scale, 1));
-    color: var(--lb-gold-dark);
-  }
-
-  .lb-section-desc {
-    font-size: calc(0.92rem * var(--lb-body-scale, 1));
-    line-height: 1.7;
+    font-size: calc(0.95rem * var(--lb-body-scale, 1));
     color: var(--lb-muted);
-    max-width: 560px;
-    justify-self: end;
   }
 
-  /* Bố cục Masonry / Lookbook giữ nguyên tỷ lệ tự nhiên của ảnh ngang & ảnh dọc */
-  .lb-masonry-grid {
-    column-count: 3;
-    column-gap: 1.35rem;
+  .lb-chapter-count {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--lb-muted);
+    white-space: nowrap;
   }
 
-  .lb-photo-card {
-    break-inside: avoid;
-    margin: 0 0 1.35rem;
-    background: var(--lb-surface);
-    border: 1px solid rgba(197, 160, 89, 0.28);
-    border-radius: 18px;
-    padding: 10px;
-    box-shadow: 0 10px 28px rgba(30, 27, 24, 0.045);
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+  /* ==================== PC: 3-COLUMN CLEAN GALLERY (ẢNH 1 - 88EVENTS) ==================== */
+  .lb-photo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
   }
 
-  .lb-photo-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 18px 38px rgba(30, 27, 24, 0.09);
-    border-color: rgba(197, 160, 89, 0.65);
+  .lb-tile {
+    margin: 0;
+    position: relative;
+    overflow: hidden;
+    border-radius: 3px;
+    background: #ece7df;
+    aspect-ratio: 4 / 3;
   }
 
-  .lb-photo-card[hidden] {
+  .lb-tile[hidden] {
     display: none;
   }
 
-  .lb-photo-trigger {
+  .lb-tile-trigger {
+    position: relative;
     width: 100%;
+    height: 100%;
+    padding: 0;
     border: none;
     background: transparent;
-    padding: 0;
-    text-align: left;
-    cursor: zoom-in;
     display: block;
-    font: inherit;
-    color: inherit;
+    cursor: zoom-in;
+    text-align: left;
   }
 
-  .lb-photo-frame {
-    position: relative;
-    overflow: hidden;
-    border-radius: 12px;
-    background: #efeae2;
-  }
-
-  .lb-photo-img {
+  .lb-tile-img {
     width: 100%;
-    height: auto;
+    height: 100%;
+    object-fit: cover;
     display: block;
     transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .lb-photo-card:hover .lb-photo-img {
-    transform: scale(1.035);
+  .lb-tile:hover .lb-tile-img {
+    transform: scale(1.045);
   }
 
-  .lb-photo-zoom-hint {
+  .lb-tile-corner-badge {
     position: absolute;
-    right: 10px;
-    bottom: 10px;
-    width: 34px;
-    height: 34px;
-    border-radius: 999px;
-    background: rgba(30, 27, 24, 0.68);
-    color: #fff;
-    display: inline-flex;
+    top: 0;
+    right: 0;
+    min-width: 44px;
+    padding: 8px 9px 7px;
+    background: rgba(34, 34, 36, 0.72);
+    backdrop-filter: blur(4px);
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
+    gap: 2px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1;
+    transition: background 0.2s ease;
+  }
+
+  .lb-tile:hover .lb-tile-corner-badge {
+    background: rgba(139, 30, 36, 0.9);
+  }
+
+  .lb-tile-hover-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 1rem 1.05rem;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 42%, rgba(16, 14, 12, 0.84) 100%);
+    color: #ffffff;
     opacity: 0;
-    transform: translateY(4px);
-    transition: opacity 0.24s ease, transform 0.24s ease;
-    backdrop-filter: blur(6px);
+    transition: opacity 0.28s ease;
   }
 
-  .lb-photo-card:hover .lb-photo-zoom-hint,
-  .lb-photo-trigger:focus-visible .lb-photo-zoom-hint {
+  .lb-tile:hover .lb-tile-hover-overlay,
+  .lb-tile-trigger:focus-visible .lb-tile-hover-overlay {
     opacity: 1;
-    transform: translateY(0);
   }
 
-  .lb-photo-meta {
-    padding: 0.78rem 0.38rem 0.25rem;
+  .lb-tile-caption {
+    margin: 0 0 0.3rem;
+    font-size: calc(0.84rem * var(--lb-body-scale, 1));
+    line-height: 1.48;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
-  .lb-photo-caption {
-    font-size: calc(0.86rem * var(--lb-body-scale, 1));
-    line-height: 1.56;
-    color: var(--lb-ink);
-    margin-bottom: 0.42rem;
-  }
-
-  .lb-photo-author {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 0.76rem;
+  .lb-tile-author {
+    font-size: 0.74rem;
+    color: #f4d898;
     font-weight: 500;
-    color: var(--lb-muted);
   }
 
-  .lb-author-mark {
-    color: var(--lb-gold);
-    font-size: 0.7rem;
-  }
-
-  @media (max-width: 960px) {
-    .lb-section-title-row {
-      grid-template-columns: 1fr;
-      gap: 0.65rem;
-    }
-
-    .lb-section-desc {
-      justify-self: start;
-    }
-
-    .lb-masonry-grid {
-      column-count: 2;
-      column-gap: 1rem;
-    }
-
-    .lb-photo-card {
-      margin-bottom: 1rem;
+  @media (max-width: 1024px) and (min-width: 769px) {
+    .lb-photo-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
     }
   }
 
-  @media (max-width: 560px) {
+  /* ==================== MOBILE: EDGE-TO-EDGE GOOGLE PHOTOS COLLAGE (ẢNH 2) ==================== */
+  @media (max-width: 768px) {
     .lb-theme-section {
-      padding: 2.1rem 0;
-      scroll-margin-top: 126px;
+      padding: 0.95rem 0 0.15rem;
+      scroll-margin-top: 56px;
     }
 
-    .lb-masonry-grid {
-      column-count: var(--lb-mobile-cols, 2);
-      column-gap: 0.68rem;
+    .lb-theme-section:first-of-type {
+      padding-top: 0.35rem;
     }
 
-    .lb-photo-card {
-      padding: 6px;
-      border-radius: 14px;
-      margin-bottom: 0.68rem;
+    .lb-section-shell {
+      padding: 0;
+      max-width: 100%;
     }
 
-    .lb-photo-frame {
-      border-radius: 9px;
+    .lb-section-header {
+      padding: 0.35rem 0.85rem 0.5rem;
+      margin-bottom: 3px;
+      border-bottom: none;
     }
 
-    .lb-photo-meta {
-      padding: 0.55rem 0.22rem 0.15rem;
+    .lb-section-title {
+      font-size: calc(1.12rem * var(--lb-title-scale, 1));
     }
 
-    .lb-photo-caption {
-      font-size: calc(0.79rem * var(--lb-body-scale, 1));
-      line-height: 1.45;
-      display: -webkit-box;
-      -webkit-line-clamp: 3;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
+    .lb-section-tagline {
+      display: none;
     }
 
-    .lb-photo-author {
-      font-size: 0.7rem;
+    .lb-photo-grid {
+      display: grid;
+      grid-template-columns: repeat(var(--lb-mobile-cols, 2), minmax(0, 1fr));
+      gap: 3px;
     }
 
-    .lb-photo-zoom-hint {
-      width: 28px;
-      height: 28px;
-      right: 6px;
-      bottom: 6px;
-      opacity: 0.88;
-      transform: none;
+    .lb-tile {
+      border-radius: 0;
+      aspect-ratio: 4 / 3;
+    }
+
+    /* Ảnh đầu mỗi nhịp 5 ảnh tràn 100% chiều rộng màn hình giống hệt Ảnh 2 (Google Photos) */
+    .lb-tile.is-lead-tile {
+      grid-column: 1 / -1;
+      aspect-ratio: 4 / 3;
+    }
+
+    .lb-tile-corner-badge,
+    .lb-tile-hover-overlay {
+      display: none;
     }
   }
 </style>
