@@ -1,0 +1,13 @@
+{
+  "title": "Body Fit",
+  "status": "approved",
+  "category": "body-pump",
+  "uploadedImage": "/images/christmas-photos/body-fit/uploadedImage.jpg",
+  "galleryItems": [
+    {
+      "image": "/images/christmas-photos/body-fit/galleryItems/0/image.jpg"
+    }
+  ],
+  "author": "Sưu tập",
+  "sortOrder": 5
+}
