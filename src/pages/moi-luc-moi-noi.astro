@@ -1554,6 +1554,7 @@ const featuredScheduleVenues = [
       type KliSuggestionVenue,
       type QuickNoteTag,
     } from '../utils/moiLucMoiNoiParser';
+    import { buildIcsContent } from '../utils/icsBuilder';
 
     interface QuickNoteItem {
       id: string;
@@ -1841,6 +1842,36 @@ const featuredScheduleVenues = [
       return /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent);
     }
 
+    function isRestrictedInAppWebView(): boolean {
+      return /Zalo|FBAN|FBAV|Instagram|Line/i.test(navigator.userAgent);
+    }
+
+    function downloadIcsOnDevice(note: QuickNoteItem, location: string): boolean {
+      try {
+        const icsText = buildIcsContent({
+          title: note.text,
+          date: note.dateYMD,
+          time: note.timeHHmm,
+          duration: 60,
+          location,
+          desc: 'Tạo từ Mọi lúc Mọi nơi — Cộng Đồng Thể Thao Kli (https://congdongthethaokli.vercel.app/moi-luc-moi-noi)',
+        });
+        const blob = new Blob([icsText], { type: 'text/calendar;charset=utf-8' });
+        const objectUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = 'moi-luc-moi-noi-kli.ics';
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 5000);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
     function buildGoogleCalendarUrl(note: QuickNoteItem): string {
       const mDate = note.dateYMD.match(/^(\d{4})-(\d{2})-(\d{2})$/);
       const mTime = note.timeHHmm.match(/^(\d{2}):(\d{2})$/);
@@ -2102,6 +2133,14 @@ const featuredScheduleVenues = [
         const loc = note.pinnedVenueName
           ? `${note.pinnedVenueName}${note.pinnedVenueAddress ? ' — ' + note.pinnedVenueAddress : ''}`
           : note.detectedArea || 'Cộng Đồng Thể Thao Kli';
+
+        // Mặc định tạo file .ics trực tiếp trên máy người dùng (0 lượt gọi server — chống DDoS đốt hạn mức)
+        if (!isRestrictedInAppWebView() && downloadIcsOnDevice(note, loc)) {
+          showToast('📅 Đã tạo lịch Apple Calendar ngay trên máy (nhắc trước 30p & 15p)!');
+          return;
+        }
+
+        // Dự phòng cho trình duyệt trong ứng dụng cũ (Zalo/Facebook WebView) qua endpoint đã khóa nguồn & Edge Cache
         const params = new URLSearchParams({
           title: note.text,
           date: note.dateYMD,
