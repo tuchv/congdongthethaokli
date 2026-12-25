@@ -145,6 +145,20 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
                 <span id="authStatusText"></span>
                 <button type="button" class="btn-logout-mini" id="btnLogoutMini">Đăng xuất</button>
               </div>
+
+              <!-- TIỆN ÍCH GIAI ĐOẠN 1: MỌI LÚC MỌI NƠI (GHI CHÚ LỊCH TẬP 4 GIÂY) -->
+              <div class="mlmn-promo-card">
+                <div class="mlmn-promo-left">
+                  <span class="mlmn-promo-badge">⚡ TIỆN ÍCH MỚI · GIAI ĐOẠN 1</span>
+                  <h2 class="mlmn-promo-title">Mọi lúc Mọi nơi — Ghi chú lịch tập 4 giây</h2>
+                  <p class="mlmn-promo-desc">
+                    Ghi nhanh kế hoạch tập luyện 1–7 ngày không cần đăng nhập, tự gợi ý lịch tập từ kho dữ liệu Kli &amp; đẩy thẳng vào Lịch iPhone / Android. <em>Mẹo: Mở trên Safari ➔ Chia sẻ ➔ Thêm vào Màn hình chính để mở 1 chạm!</em>
+                  </p>
+                </div>
+                <a href="/moi-luc-moi-noi" class="mlmn-promo-btn">
+                  <span>Mở Mọi lúc Mọi nơi →</span>
+                </a>
+              </div>
             </header>
           );
         }
@@ -1433,8 +1447,65 @@ const exchangeWebhookUrl = (brand as Record<string, any>).exchangeWebhookUrl || 
   }
   .unlocked-safety-note { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
 
+  .mlmn-promo-card {
+    margin-top: 18px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: #ffffff;
+    border: 1.5px solid #fecdd3;
+    box-shadow: 0 8px 22px rgba(225, 29, 72, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    text-align: left;
+  }
+  .mlmn-promo-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #fff1f2;
+    color: #e11d48;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+  }
+  .mlmn-promo-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: #111827;
+    margin: 0 0 4px;
+  }
+  .mlmn-promo-desc {
+    font-size: 13px;
+    line-height: 1.5;
+    color: #52525b;
+    margin: 0;
+  }
+  .mlmn-promo-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 11px 18px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #e11d48, #be123c);
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    flex-shrink: 0;
+    box-shadow: 0 8px 18px rgba(225, 29, 72, 0.24);
+    transition: transform 0.2s ease;
+  }
+  .mlmn-promo-btn:hover {
+    transform: translateY(-2px);
+  }
+
   @media (max-width: 900px) {
     .ex-media-showcase { grid-template-columns: 1fr; }
+    .mlmn-promo-card { flex-direction: column; align-items: stretch; }
+    .mlmn-promo-btn { width: 100%; }
   }
   @media (max-width: 640px) {
     .ex-form-row, .post-complete-actions { grid-template-columns: 1fr; }

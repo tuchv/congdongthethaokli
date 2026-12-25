@@ -1,0 +1,30 @@
+{
+  "name": "Mọi lúc Mọi nơi — Cộng Đồng Thể Thao Kli",
+  "short_name": "Mọi lúc Mọi nơi",
+  "description": "Ghi chú nhanh 4 giây & lập kế hoạch tập luyện 1–7 ngày kết hợp kho lịch tập Cộng Đồng Thể Thao Kli.",
+  "start_url": "/moi-luc-moi-noi",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFFFFF",
+  "theme_color": "#E11D48",
+  "icons": [
+    {
+      "src": "/images/kli-app-icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/images/kli-app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/images/kli-app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

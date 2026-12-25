@@ -1,0 +1,2175 @@
+---
+import { getCollection } from 'astro:content';
+import brand from '../content/settings/brand.json';
+import { normalizeLocations } from '../utils/locationMeta';
+import { isPostLive } from '../utils/postVisibility';
+import type { KliSuggestionVenue } from '../utils/moiLucMoiNoiParser';
+
+export const prerender = true;
+
+// Nạp trực tiếp kho dữ liệu phòng tập & bài lịch tập thật trên website Kli (GĐ1: 0đ API, tăng tương tác kho dữ liệu Kli)
+const [rawLocations, rawPosts] = await Promise.all([
+  getCollection('locations'),
+  getCollection('posts', ({ data }) => isPostLive(data)),
+]);
+
+const normalizedLocations = normalizeLocations(rawLocations);
+const livePosts = rawPosts.map((p) => ({
+  slug: p.id.replace(/\.(md|mdoc|mdx)$/, ''),
+  title: p.data.title,
+  summary: p.data.summary || '',
+  category: p.data.category || '',
+  tags: (p.data.tags || []).join(' '),
+}));
+
+function findSchedulePostForVenue(venueName: string, venueId: string) {
+  const hay = `${venueName} ${venueId}`.toLowerCase();
+  const matchRules: Array<{ check: RegExp; postCheck: RegExp }> = [
+    { check: /nguyen-thi-dinh|nguyễn thị định|gx studio/i, postCheck: /nguyen-thi-dinh|gx-nguyen-thi-dinh|gx-studio/i },
+    { check: /8fit|dopamine/i, postCheck: /8fit|8-fit/i },
+    { check: /bluegym/i, postCheck: /bluegym/i },
+    { check: /mipec|riverside/i, postCheck: /mipec|kid-class/i },
+    { check: /nova/i, postCheck: /nova-fitness/i },
+  ];
+  for (const rule of matchRules) {
+    if (rule.check.test(hay)) {
+      const found = livePosts.find((p) => rule.postCheck.test(`${p.slug} ${p.title}`));
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+const kliVenues: KliSuggestionVenue[] = normalizedLocations.map((loc) => {
+  const linkedPost = findSchedulePostForVenue(loc.name, loc.id);
+  const keywords = [
+    loc.name,
+    loc.areaName,
+    loc.regionName,
+    loc.sportName,
+    loc.sport,
+    loc.address,
+    loc.badge,
+    loc.specialOffer,
+    loc.description,
+    loc.facilities.join(' '),
+    linkedPost ? `${linkedPost.title} ${linkedPost.tags}` : '',
+  ].join(' ');
+
+  return {
+    id: loc.id,
+    name: loc.name,
+    areaName: loc.areaName,
+    regionName: loc.regionName,
+    sport: loc.sport,
+    sportLabel: loc.sportName,
+    address: loc.address,
+    priceRange: loc.priceRange,
+    rating: loc.rating,
+    specialOffer: loc.specialOffer || loc.description || 'Cơ sở đối tác đã xác thực trong danh bạ Cộng đồng Kli.',
+    url: `/tim-phong-tap/${loc.id}`,
+    schedulePostUrl: linkedPost ? `/bai-viet/${linkedPost.slug}` : undefined,
+    schedulePostTitle: linkedPost ? linkedPost.title : undefined,
+    keywords,
+  };
+});
+
+// Chọn sẵn Top 6 cơ sở tiêu biểu có dữ liệu lịch tập giàu nhất cho ngăn "Kho lịch tập Kli"
+const featuredScheduleVenues = [
+  ...kliVenues.filter((v) => Boolean(v.schedulePostUrl)),
+  ...kliVenues.filter((v) => !v.schedulePostUrl),
+].slice(0, 8);
+---
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+  <!-- ĐỊNH DANH RIÊNG ĐỂ KHI GHIM RA MÀN HÌNH CHÍNH IPHONE / ANDROID HIỆN ĐÚNG TÊN "Mọi lúc Mọi nơi" + LOGO KLI -->
+  <title>Mọi lúc Mọi nơi</title>
+  <meta name="description" content="Ghi chú nhanh 4 giây & lập kế hoạch tập luyện 1–7 ngày kết hợp kho lịch tập Cộng Đồng Thể Thao Kli." />
+  <meta name="theme-color" content="#E11D48" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Mọi lúc Mọi nơi" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/kli-app-icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/images/kli-app-icon-192.png" />
+  <link rel="manifest" href="/manifest-moi-luc-moi-noi.webmanifest" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <style is:global>
+    :root {
+      --red-main: #E11D48;
+      --red-deep: #BE123C;
+      --red-soft: #FFF1F2;
+      --red-border: #FECDD3;
+      --amber-main: #D97706;
+      --amber-soft: #FFFBEB;
+      --amber-border: #FDE68A;
+      --green-main: #059669;
+      --green-soft: #ECFDF5;
+      --green-border: #A7F3D0;
+      --bg-page: #F6F7F9;
+      --surface: #FFFFFF;
+      --ink: #111827;
+      --muted: #64748B;
+      --border: #E5E7EB;
+      --shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 12px 28px rgba(15, 23, 42, 0.08);
+      --shadow-red: 0 12px 28px rgba(225, 29, 72, 0.28);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: clip;
+      overscroll-behavior-x: none;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg-page);
+      color: var(--ink);
+      font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+      overscroll-behavior-x: none;
+    }
+
+    body.ml-sheet-open {
+      overflow: hidden;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 520px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background: var(--bg-page);
+      padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+      position: relative;
+    }
+
+    /* ==================== 1. RED HEADER (THAM CHIẾU MISA MY MONEY — ĐỎ + TRẮNG) ==================== */
+    .red-hero-header {
+      background: linear-gradient(155deg, var(--red-main) 0%, var(--red-deep) 100%);
+      color: #FFFFFF;
+      padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 68px;
+      border-bottom-left-radius: 26px;
+      border-bottom-right-radius: 26px;
+      position: relative;
+    }
+
+    .hero-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .profile-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: #FFFFFF;
+      text-align: left;
+      cursor: pointer;
+      min-width: 0;
+    }
+
+    .profile-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.18);
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .profile-text {
+      min-width: 0;
+    }
+
+    .profile-hello {
+      display: block;
+      font-size: 11.5px;
+      opacity: 0.88;
+      line-height: 1.2;
+    }
+
+    .profile-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 15.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 210px;
+    }
+
+    .profile-edit-tag {
+      font-size: 11px;
+      opacity: 0.85;
+      font-weight: 500;
+    }
+
+    .hero-icon-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .hero-circle-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.18s ease;
+    }
+
+    .hero-circle-btn:active {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    /* ==================== 2. FLOATING HERO SUMMARY CARD (3 TAG NỔI BẬT) ==================== */
+    .main-stack {
+      padding: 0 14px;
+      margin-top: -50px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+      z-index: 5;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid rgba(229, 231, 235, 0.85);
+    }
+
+    .summary-card {
+      box-shadow: var(--shadow-md);
+      padding: 16px 16px 14px;
+    }
+
+    .summary-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .app-name-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--red-soft);
+      color: var(--red-main);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .back-exchange-link {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+    }
+
+    .summary-headline {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .summary-big-num {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .summary-big-num span {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    .summary-range-note {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--red-main);
+    }
+
+    /* 3 TAG NỔI BẬT (VIỆC ƯU TIÊN - LƯU Ý LÀM - ĐÃ HOÀN THÀNH) */
+    .tag-filter-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .tag-kpi-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 10px 10px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: #FAFAFA;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.18s ease;
+    }
+
+    .tag-kpi-btn[data-tag="priority"].is-active {
+      background: var(--red-soft);
+      border-color: var(--red-main);
+    }
+    .tag-kpi-btn[data-tag="reminder"].is-active {
+      background: var(--amber-soft);
+      border-color: var(--amber-main);
+    }
+    .tag-kpi-btn[data-tag="done"].is-active {
+      background: var(--green-soft);
+      border-color: var(--green-main);
+    }
+
+    .tag-kpi-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+    }
+
+    .tag-kpi-count {
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .cnt-red { color: var(--red-main); }
+    .cnt-amber { color: var(--amber-main); }
+    .cnt-green { color: var(--green-main); }
+
+    /* ==================== 3. TÍNH NĂNG THƯỜNG DÙNG (4 Ô ICON NGANG CHUẨN MISA) ==================== */
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .card-sub-btn {
+      border: none;
+      background: transparent;
+      color: var(--red-main);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 2px 4px;
+      text-decoration: none;
+    }
+
+    .quick-features-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .qf-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 4px;
+      border-radius: 14px;
+      border: none;
+      background: transparent;
+      text-decoration: none;
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 0.16s ease;
+    }
+
+    .qf-item:active {
+      background: #F3F4F6;
+    }
+
+    .qf-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .qi-red { background: var(--red-soft); color: var(--red-main); }
+    .qi-amber { background: var(--amber-soft); color: var(--amber-main); }
+    .qi-green { background: var(--green-soft); color: var(--green-main); }
+    .qi-slate { background: #F1F5F9; color: #334155; }
+
+    .qf-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      text-align: center;
+      line-height: 1.28;
+      color: #334155;
+    }
+
+    /* ==================== 4. DANH SÁCH GHI CHÚ & LỊCH SỬ ==================== */
+    .filter-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-bottom: 10px;
+      padding-bottom: 2px;
+    }
+
+    .filter-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .f-chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .f-chip.is-active {
+      background: var(--red-main);
+      border-color: var(--red-main);
+      color: #FFFFFF;
+    }
+
+    .notes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .note-row {
+      display: grid;
+      grid-template-columns: 28px 1fr auto;
+      gap: 10px;
+      align-items: start;
+      padding: 12px;
+      border-radius: 15px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .note-row:active {
+      border-color: var(--red-border);
+      background: #FFFCFC;
+    }
+
+    .note-row.is-done {
+      opacity: 0.68;
+      background: #F9FAFB;
+    }
+
+    .note-check-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 2px;
+    }
+
+    .note-row.is-done .note-check-btn {
+      background: var(--green-main);
+      border-color: var(--green-main);
+    }
+
+    .note-main-btn {
+      border: none;
+      background: transparent;
+      padding: 0;
+      text-align: left;
+      cursor: pointer;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .note-text {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.4;
+      margin-bottom: 5px;
+      word-break: break-word;
+    }
+
+    .note-row.is-done .note-text {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .note-meta-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .note-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .nb-priority { background: var(--red-soft); color: var(--red-main); }
+    .nb-reminder { background: var(--amber-soft); color: var(--amber-main); }
+    .nb-done { background: var(--green-soft); color: var(--green-main); }
+
+    .note-chevron {
+      color: #94A3B8;
+      font-size: 16px;
+      padding-top: 2px;
+    }
+
+    .empty-notes {
+      text-align: center;
+      padding: 16px 8px 6px;
+    }
+
+    .empty-notes p {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 12px;
+    }
+
+    .starter-chips {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .starter-btn {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px dashed var(--red-border);
+      background: var(--red-soft);
+      color: var(--red-deep);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    /* ==================== 5. DASHBOARD TIẾN ĐỘ (MISA-STYLE PROGRESS CARD) ==================== */
+    .progress-grid {
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .donut-wrap {
+      position: relative;
+      width: 108px;
+      height: 108px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .donut-center {
+      position: absolute;
+      text-align: center;
+    }
+
+    .donut-pct {
+      display: block;
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--red-main);
+      line-height: 1.05;
+    }
+
+    .donut-lbl {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .progress-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .p-stat-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 11px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #FAFAFA;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .p-stat-box strong {
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    /* ==================== 6. FLOATING RED BOTTOM PILL + CENTER '+' FAB (MISA SIGNATURE) ==================== */
+    .bottom-pill-nav {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      width: min(calc(100% - 24px), 488px);
+      height: 62px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--red-main) 0%, var(--red-deep) 100%);
+      box-shadow: var(--shadow-red);
+      display: grid;
+      grid-template-columns: 1fr 1fr 70px 1fr 1fr;
+      align-items: center;
+      padding: 0 8px;
+      z-index: 90;
+    }
+
+    .bnav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.78);
+      text-decoration: none;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+
+    .bnav-btn.is-active {
+      color: #FFFFFF;
+      font-weight: 800;
+    }
+
+    .bnav-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .bnav-fab-slot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bnav-fab-plus {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.92);
+      background: #FFFFFF;
+      color: var(--red-main);
+      font-size: 30px;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(136, 19, 55, 0.34);
+      transition: transform 0.16s ease;
+    }
+
+    .bnav-fab-plus:active {
+      transform: scale(0.93);
+    }
+
+    /* ==================== 7. BOTTOM SHEETS (MỨC A: 4S CAPTURE & MỨC B: DETAIL + GỢI Ý KLI) ==================== */
+    .sheet-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .sheet-modal[hidden] {
+      display: none;
+    }
+
+    .sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(4px);
+    }
+
+    .sheet-panel {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #FFFFFF;
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      padding: 10px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+      box-shadow: 0 -14px 40px rgba(15, 23, 42, 0.22);
+    }
+
+    .sheet-handle {
+      width: 42px;
+      height: 4px;
+      border-radius: 999px;
+      background: #CBD5E1;
+      margin: 0 auto 12px;
+    }
+
+    .sheet-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .sheet-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .sheet-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      color: var(--ink);
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .capture-textarea {
+      width: 100%;
+      min-height: 86px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1.5px solid var(--red-border);
+      background: #FFFCFC;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 16px;
+      line-height: 1.45;
+      outline: none;
+      resize: none;
+      margin-bottom: 10px;
+    }
+
+    .capture-textarea:focus {
+      border-color: var(--red-main);
+      background: #FFFFFF;
+    }
+
+    .field-lbl {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 8px 0 6px;
+    }
+
+    .choice-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 8px;
+    }
+
+    .choice-pill {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: #FFFFFF;
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .choice-pill.is-selected {
+      background: var(--red-main);
+      border-color: var(--red-main);
+      color: #FFFFFF;
+    }
+
+    .choice-pill[data-pick-tag="reminder"].is-selected {
+      background: var(--amber-main);
+      border-color: var(--amber-main);
+    }
+
+    .choice-pill[data-pick-tag="done"].is-selected {
+      background: var(--green-main);
+      border-color: var(--green-main);
+    }
+
+    .datetime-inline {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 6px 0 10px;
+    }
+
+    .dt-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--ink);
+    }
+
+    .parsed-preview {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: #334155;
+      margin-bottom: 12px;
+    }
+
+    .parsed-tag {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      font-weight: 600;
+    }
+
+    .primary-cta {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, var(--red-main), var(--red-deep));
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 22px rgba(225, 29, 72, 0.25);
+    }
+
+    /* MỨC B: SMART SUGGESTIONS & CALENDAR SYNC */
+    .detail-box {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .detail-text {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 6px;
+    }
+
+    .detail-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .detail-actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .act-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 10px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: #FFFFFF;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .act-btn-red {
+      background: var(--red-main);
+      border-color: var(--red-main);
+      color: #FFFFFF;
+    }
+
+    .act-btn-soft {
+      background: var(--red-soft);
+      border-color: var(--red-border);
+      color: var(--red-deep);
+    }
+
+    .venue-suggest-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+
+    .venue-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 12px;
+      background: #FFFFFF;
+    }
+
+    .venue-card.is-pinned {
+      border-color: var(--green-main);
+      background: var(--green-soft);
+    }
+
+    .venue-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .venue-name {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .venue-rating {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--amber-main);
+      white-space: nowrap;
+    }
+
+    .venue-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+
+    .venue-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .v-mini-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      color: var(--ink);
+      font-size: 11.5px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .v-mini-btn.v-primary {
+      background: var(--red-soft);
+      border-color: var(--red-border);
+      color: var(--red-deep);
+    }
+
+    .danger-delete-btn {
+      width: 100%;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid #FECACA;
+      background: #FEF2F2;
+      color: #B91C1C;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .guide-step {
+      display: flex;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      font-size: 13px;
+      line-height: 1.48;
+    }
+
+    .guide-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--red-main);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .ml-toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%) translateY(10px);
+      z-index: 260;
+      background: rgba(17, 24, 39, 0.94);
+      color: #FFFFFF;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: calc(100% - 32px);
+      text-align: center;
+    }
+
+    .ml-toast.is-shown {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .view-section[hidden] {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 1. HEADER ĐỎ CHÀO THÂN THIỆN (KHÔNG CẦN ĐĂNG NHẬP — GỢI Ý TẠO TÊN) -->
+    <header class="red-hero-header">
+      <div class="hero-top-row">
+        <button type="button" class="profile-trigger" id="btnOpenNameModal" aria-label="Đặt hoặc đổi tên hiển thị">
+          <span class="profile-avatar" id="userAvatarInitial">K</span>
+          <span class="profile-text">
+            <span class="profile-hello">Xin chào!</span>
+            <span class="profile-name">
+              <span id="userDisplayName">Đặt tên của bạn</span>
+              <span class="profile-edit-tag">✎</span>
+            </span>
+          </span>
+        </button>
+
+        <div class="hero-icon-actions">
+          <button type="button" class="hero-circle-btn" id="btnOpenPinGuideTop" title="Ghim Mọi lúc Mọi nơi ra màn hình chính iPhone">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+              <polyline points="16 6 12 2 8 6" />
+              <line x1="12" x2="12" y1="2" y2="15" />
+            </svg>
+          </button>
+          <a href="/tim-kiem-chuyen-nhuong" class="hero-circle-btn" title="Về mục Ghép thẻ - Chuyển nhượng">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 10.5L12 3l9 7.5" />
+              <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+            </svg>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-stack">
+      <!-- 2. THẺ TỔNG QUAN NỔI BẬT (3 TAG: VIỆC ƯU TIÊN - LƯU Ý LÀM - ĐÃ HOÀN THÀNH) -->
+      <section class="card summary-card" aria-label="Tổng quan 3 tag kế hoạch">
+        <div class="summary-head">
+          <span class="app-name-pill">⚡ Mọi lúc Mọi nơi</span>
+          <a href="/tim-kiem-chuyen-nhuong" class="back-exchange-link">← Ghép thẻ - Chuyển nhượng</a>
+        </div>
+
+        <div class="summary-headline">
+          <div class="summary-big-num">
+            <span id="openPlanCount" style="font-size:26px;font-weight:800;color:#111827;margin:0;">0</span>
+            <span>kế hoạch 7 ngày tới</span>
+          </div>
+          <span class="summary-range-note" id="todayLabelText">Hôm nay</span>
+        </div>
+
+        <div class="tag-filter-grid" id="heroTagFilterGrid">
+          <button type="button" class="tag-kpi-btn" data-tag="priority">
+            <span class="tag-kpi-label">🔴 Việc ưu tiên</span>
+            <span class="tag-kpi-count cnt-red" id="countPriority">0</span>
+          </button>
+          <button type="button" class="tag-kpi-btn" data-tag="reminder">
+            <span class="tag-kpi-label">🟡 Lưu ý làm</span>
+            <span class="tag-kpi-count cnt-amber" id="countReminder">0</span>
+          </button>
+          <button type="button" class="tag-kpi-btn" data-tag="done">
+            <span class="tag-kpi-label">🟢 Hoàn thành</span>
+            <span class="tag-kpi-count cnt-green" id="countDone">0</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. TÍNH NĂNG THƯỜNG DÙNG (4 Ô ICON NGANG CHUẨN MISA) -->
+      <section class="card view-section" id="secQuickFeatures" aria-label="Tính năng thường dùng">
+        <div class="card-title-row">
+          <h2 class="card-title">Tính năng thường dùng</h2>
+          <button type="button" class="card-sub-btn" id="btnOpenCaptureInline">+ Ghi nhanh 4s</button>
+        </div>
+
+        <div class="quick-features-grid">
+          <button type="button" class="qf-item" data-switch-view="history">
+            <span class="qf-icon qi-red">🕒</span>
+            <span class="qf-label">Lịch sử ghi chép</span>
+          </button>
+
+          <a href="/bai-viet" class="qf-item">
+            <span class="qf-icon qi-amber">📰</span>
+            <span class="qf-label">Tin tập luyện</span>
+          </a>
+
+          <button type="button" class="qf-item" id="btnOpenKliSchedules">
+            <span class="qf-icon qi-green">🏋️</span>
+            <span class="qf-label">Kho lịch tập Kli</span>
+          </button>
+
+          <button type="button" class="qf-item" id="btnOpenPinGuideCard">
+            <span class="qf-icon qi-slate">📲</span>
+            <span class="qf-label">Ghim iPhone</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 4. DANH SÁCH GHI CHÚ & LỊCH SỬ GHI CHÉP -->
+      <section class="card view-section" id="secNotesList" aria-label="Danh sách kế hoạch và lịch sử ghi chép">
+        <div class="card-title-row">
+          <h2 class="card-title" id="notesSectionHeading">Kế hoạch 1–7 ngày tới</h2>
+          <button type="button" class="card-sub-btn" id="btnResetFilters" hidden>Xem tất cả</button>
+        </div>
+
+        <div class="filter-strip" id="notesFilterStrip">
+          <button type="button" class="f-chip is-active" data-chip-filter="all">Tất cả</button>
+          <button type="button" class="f-chip" data-chip-filter="priority">🔴 Việc ưu tiên</button>
+          <button type="button" class="f-chip" data-chip-filter="reminder">🟡 Lưu ý làm</button>
+          <button type="button" class="f-chip" data-chip-filter="done">🟢 Đã hoàn thành</button>
+        </div>
+
+        <div class="notes-list" id="notesListContainer"></div>
+
+        <div class="empty-notes" id="emptyNotesState" hidden>
+          <p>Chưa có ghi chú nào. Bấm nút <strong>+</strong> đỏ ở dưới để ghi trong 4 giây — hoặc chạm thử 1 mẫu lịch tập bên dưới:</p>
+          <div class="starter-chips">
+            <button type="button" class="starter-btn" data-starter-text="Tối mai 19h tập Body Combat tại GX Studio Nguyễn Thị Định" data-starter-tag="priority">
+              + Tối mai 19h tập Body Combat tại Nguyễn Thị Định
+            </button>
+            <button type="button" class="starter-btn" data-starter-text="Sáng thứ 7 9h đặt lớp Body Pump 8Fit Quận 7" data-starter-tag="reminder">
+              + Sáng thứ 7 9h đặt lớp Body Pump 8Fit Quận 7
+            </button>
+            <button type="button" class="starter-btn" data-starter-text="Sáng Chủ nhật 10h cho bé học Kid Class MIPEC Long Biên" data-starter-tag="priority">
+              + Sáng CN 10h cho bé học Kid Class MIPEC Long Biên
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. DASHBOARD TIẾN ĐỘ (MISA-STYLE PROGRESS CARD) -->
+      <section class="card view-section" id="secProgressDashboard" aria-label="Dashboard tiến độ kế hoạch">
+        <div class="card-title-row">
+          <h2 class="card-title">Dashboard tiến độ</h2>
+          <span class="card-sub-btn" style="cursor:default;">Khung 7 ngày</span>
+        </div>
+
+        <div class="progress-grid">
+          <div class="donut-wrap">
+            <svg width="108" height="108" viewBox="0 0 108 108" aria-hidden="true">
+              <circle cx="54" cy="54" r="42" fill="none" stroke="#F1F5F9" stroke-width="11" />
+              <circle
+                id="donutProgressCircle"
+                cx="54"
+                cy="54"
+                r="42"
+                fill="none"
+                stroke="#E11D48"
+                stroke-width="11"
+                stroke-linecap="round"
+                stroke-dasharray="263.89"
+                stroke-dashoffset="263.89"
+                transform="rotate(-90 54 54)"
+                style="transition: stroke-dashoffset 0.4s ease;"
+              />
+            </svg>
+            <div class="donut-center">
+              <span class="donut-pct" id="donutPctText">0%</span>
+              <span class="donut-lbl">Hoàn thành</span>
+            </div>
+          </div>
+
+          <div class="progress-bars">
+            <div class="p-stat-box">
+              <span>🔴 Việc ưu tiên</span>
+              <strong class="cnt-red" id="dashPriority">0</strong>
+            </div>
+            <div class="p-stat-box">
+              <span>🟡 Lưu ý làm</span>
+              <strong class="cnt-amber" id="dashReminder">0</strong>
+            </div>
+            <div class="p-stat-box">
+              <span>🟢 Đã hoàn thành</span>
+              <strong class="cnt-green" id="dashDone">0</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 6. THANH ĐIỀU HƯỚNG NỔI ĐÁY MÀN HÌNH ĐỎ + NÚT '+' TRÒN TRẮNG CHÍNH GIỮA -->
+    <nav class="bottom-pill-nav" aria-label="Điều hướng Mọi lúc Mọi nơi">
+      <button type="button" class="bnav-btn is-active" data-switch-view="overview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 10.5L12 3l9 7.5" />
+          <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+        </svg>
+        <span>Tổng quan</span>
+      </button>
+
+      <button type="button" class="bnav-btn" data-switch-view="history">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <polyline points="12 7 12 12 15 15" />
+        </svg>
+        <span>Lịch sử</span>
+      </button>
+
+      <div class="bnav-fab-slot">
+        <button type="button" class="bnav-fab-plus" id="btnFabCapture" aria-label="Ghi chú nhanh trong 4 giây">
+          +
+        </button>
+      </div>
+
+      <button type="button" class="bnav-btn" data-switch-view="progress">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+          <path d="M22 12A10 10 0 0 0 12 2v10z" />
+        </svg>
+        <span>Tiến độ</span>
+      </button>
+
+      <a href="/bai-viet" class="bnav-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+        </svg>
+        <span>Tin tập</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- ==================== SHEET MỨC A: GHI CHÚ SIÊU TỐC 4 GIÂY (TYPING -> SAVE -> TẮT MÁY) ==================== -->
+  <div class="sheet-modal" id="captureSheet" role="dialog" aria-modal="true" aria-labelledby="captureTitle" hidden>
+    <div class="sheet-backdrop" data-close-sheet="captureSheet"></div>
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-top">
+        <h3 class="sheet-title" id="captureTitle">⚡ Ghi chú nhanh (4 giây)</h3>
+        <button type="button" class="sheet-close" data-close-sheet="captureSheet" aria-label="Đóng">✕</button>
+      </div>
+
+      <form id="captureForm">
+        <textarea
+          id="captureText"
+          class="capture-textarea"
+          placeholder="Gõ nhanh (hoặc bấm 🎙️ trên bàn phím iPhone)... VD: Tối mai 19h tập Body Combat Cầu Giấy"
+          required
+        ></textarea>
+
+        <div class="field-lbl">Chọn Tag nổi bật</div>
+        <div class="choice-row" id="captureTagChoices">
+          <button type="button" class="choice-pill is-selected" data-pick-tag="priority">🔴 Việc ưu tiên</button>
+          <button type="button" class="choice-pill" data-pick-tag="reminder">🟡 Lưu ý làm</button>
+          <button type="button" class="choice-pill" data-pick-tag="done">🟢 Đã hoàn thành</button>
+        </div>
+
+        <div class="field-lbl">Chọn nhanh thời gian (1–7 ngày tới)</div>
+        <div class="choice-row" id="captureQuickDayChoices">
+          <button type="button" class="choice-pill" data-day-offset="0">Hôm nay</button>
+          <button type="button" class="choice-pill" data-day-offset="1">Ngày mai</button>
+          <button type="button" class="choice-pill" data-day-offset="2">Ngày kia</button>
+          <button type="button" class="choice-pill" data-quick-time="07:00">Sáng 07:00</button>
+          <button type="button" class="choice-pill" data-quick-time="12:00">Trưa 12:00</button>
+          <button type="button" class="choice-pill" data-quick-time="19:00">Tối 19:00</button>
+        </div>
+
+        <div class="datetime-inline">
+          <input type="date" id="captureDate" class="dt-input" aria-label="Ngày kế hoạch" />
+          <input type="time" id="captureTime" class="dt-input" value="19:00" aria-label="Giờ kế hoạch" />
+        </div>
+
+        <div class="parsed-preview" id="liveParsedPreview">
+          <span class="parsed-tag" id="parsedDateTag">📅 Hôm nay · 19:00</span>
+          <span class="parsed-tag" id="parsedHintTag">💡 Tự gợi ý lịch tập Kli khi mở xem</span>
+        </div>
+
+        <button type="submit" class="primary-cta">⚡ Lưu ngay (Xong)</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== SHEET MỨC B: XEM CHI TIẾT NOTE + GỢI Ý KHO LỊCH TẬP KLI + ĐẨY LỊCH ==================== -->
+  <div class="sheet-modal" id="detailSheet" role="dialog" aria-modal="true" aria-labelledby="detailSheetTitle" hidden>
+    <div class="sheet-backdrop" data-close-sheet="detailSheet"></div>
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-top">
+        <h3 class="sheet-title" id="detailSheetTitle">Chi tiết kế hoạch</h3>
+        <button type="button" class="sheet-close" data-close-sheet="detailSheet" aria-label="Đóng">✕</button>
+      </div>
+
+      <div class="detail-box">
+        <p class="detail-text" id="detailNoteText"></p>
+        <div class="detail-sub" id="detailNoteMeta"></div>
+      </div>
+
+      <div class="field-lbl">Đổi trạng thái nhanh</div>
+      <div class="choice-row" id="detailTagSwitcher">
+        <button type="button" class="choice-pill" data-detail-tag="priority">🔴 Việc ưu tiên</button>
+        <button type="button" class="choice-pill" data-detail-tag="reminder">🟡 Lưu ý làm</button>
+        <button type="button" class="choice-pill" data-detail-tag="done">🟢 Đã hoàn thành</button>
+      </div>
+
+      <div class="field-lbl">Đồng bộ Lịch nhắc nhở &amp; Chia sẻ</div>
+      <div class="detail-actions-row">
+        <button type="button" class="act-btn act-btn-red" id="btnSyncCalendar">📅 Thêm vào Lịch</button>
+        <button type="button" class="act-btn act-btn-soft" id="btnShareNote">📤 Rủ bạn (Zalo)</button>
+      </div>
+
+      <div class="field-lbl">🏋️ Gợi ý địa điểm &amp; lịch tập từ kho dữ liệu Kli</div>
+      <div class="venue-suggest-list" id="detailVenueSuggestions"></div>
+
+      <button type="button" class="danger-delete-btn" id="btnDeleteNote">🗑️ Xóa ghi chú này</button>
+    </div>
+  </div>
+
+  <!-- ==================== SHEET ĐẶT TÊN HIỂN THỊ (KHÔNG CẦN ĐĂNG NHẬP) ==================== -->
+  <div class="sheet-modal" id="nameSheet" role="dialog" aria-modal="true" aria-labelledby="nameSheetTitle" hidden>
+    <div class="sheet-backdrop" data-close-sheet="nameSheet"></div>
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-top">
+        <h3 class="sheet-title" id="nameSheetTitle">Đặt tên của bạn (Không cần đăng nhập)</h3>
+        <button type="button" class="sheet-close" data-close-sheet="nameSheet" aria-label="Đóng">✕</button>
+      </div>
+      <form id="nameForm">
+        <p style="font-size:13px;color:#64748B;margin:0 0 10px;">
+          Tên hiển thị được lưu trực tiếp trên điện thoại của bạn — không cần tạo tài khoản hay mật khẩu.
+        </p>
+        <input
+          type="text"
+          id="inputUserName"
+          class="dt-input"
+          style="font-size:16px;padding:12px;margin-bottom:12px;"
+          placeholder="VD: Minh Anh, Hoàng Tuấn..."
+          maxlength="40"
+        />
+        <button type="submit" class="primary-cta">Lưu tên hiển thị</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== SHEET HƯỚNG DẪN GHIM RA MÀN HÌNH CHÍNH IPHONE / ANDROID ==================== -->
+  <div class="sheet-modal" id="pinGuideSheet" role="dialog" aria-modal="true" aria-labelledby="pinGuideTitle" hidden>
+    <div class="sheet-backdrop" data-close-sheet="pinGuideSheet"></div>
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-top">
+        <h3 class="sheet-title" id="pinGuideTitle">📲 Ghim “Mọi lúc Mọi nơi” ra Màn hình chính</h3>
+        <button type="button" class="sheet-close" data-close-sheet="pinGuideSheet" aria-label="Đóng">✕</button>
+      </div>
+
+      <p style="font-size:13px;color:#475569;margin:0 0 12px;">
+        Ghim trực tiếp đường dẫn này ra ngoài màn hình điện thoại để mở <strong>Mọi lúc Mọi nơi</strong> chỉ bằng <strong>1 chạm</strong> (hiện đúng Logo Kli &amp; tên <strong>“Mọi lúc Mọi nơi”</strong>):
+      </p>
+
+      <div class="field-lbl">Trên iPhone (Trình duyệt Safari)</div>
+      <div class="guide-step">
+        <span class="guide-num">1</span>
+        <span>Mở trang này trên <strong>Safari</strong> ➔ bấm nút <strong>Chia sẻ (⬆)</strong> ở thanh dưới màn hình.</span>
+      </div>
+      <div class="guide-step">
+        <span class="guide-num">2</span>
+        <span>Cuộn xuống chọn <strong>“Thêm vào Màn hình chính”</strong> ➔ bấm <strong>Thêm</strong> (iPhone tự điền sẵn tên <em>“Mọi lúc Mọi nơi”</em> + Logo Kli).</span>
+      </div>
+
+      <div class="field-lbl">Trên Android (Trình duyệt Chrome)</div>
+      <div class="guide-step">
+        <span class="guide-num">1</span>
+        <span>Bấm dấu <strong>⋮ (3 chấm)</strong> góc trên phải ➔ chọn <strong>“Thêm vào Màn hình chính”</strong> / <strong>“Cài đặt ứng dụng”</strong>.</span>
+      </div>
+
+      <button type="button" class="primary-cta" id="btnCopyAppLink" style="margin-top:8px;">
+        🔗 Sao chép link mở bằng Safari / Chrome
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== SHEET KHO LỊCH TẬP & CƠ SỞ KLI (5+ CƠ SỞ TIÊU BIỂU) ==================== -->
+  <div class="sheet-modal" id="kliSchedulesSheet" role="dialog" aria-modal="true" aria-labelledby="kliSchedTitle" hidden>
+    <div class="sheet-backdrop" data-close-sheet="kliSchedulesSheet"></div>
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-top">
+        <h3 class="sheet-title" id="kliSchedTitle">🏋️ Kho Lịch Tập &amp; Cơ Sở Kli</h3>
+        <button type="button" class="sheet-close" data-close-sheet="kliSchedulesSheet" aria-label="Đóng">✕</button>
+      </div>
+      <div class="venue-suggest-list">
+        {featuredScheduleVenues.map((v) => (
+          <div class="venue-card">
+            <div class="venue-top">
+              <span class="venue-name">{v.name}</span>
+              <span class="venue-rating">★ {v.rating}</span>
+            </div>
+            <div class="venue-meta">📍 {v.areaName}, {v.regionName} · {v.sportLabel}</div>
+            <div class="venue-btns">
+              {v.schedulePostUrl && (
+                <a href={v.schedulePostUrl} class="v-mini-btn v-primary">📅 Xem bài lịch tập</a>
+              )}
+              <a href={v.url} class="v-mini-btn">🏢 Chi tiết cơ sở</a>
+            </div>
+          </div>
+        ))}
+      </div>
+      <a href="/tim-phong-tap" class="act-btn act-btn-soft" style="width:100%;">
+        Xem toàn bộ danh bạ phòng tập Kli →
+      </a>
+    </div>
+  </div>
+
+  <div class="ml-toast" id="mlToast" role="status" aria-live="polite"></div>
+
+  <!-- Nhúng kho dữ liệu địa điểm & lịch tập Kli (0đ API, đọc cục bộ tức thì) -->
+  <script id="kliVenuesData" type="application/json" set:html={JSON.stringify(kliVenues)}></script>
+
+  <script>
+    import {
+      parseQuickNoteText,
+      matchKliVenues,
+      formatYMD,
+      addDays,
+      type KliSuggestionVenue,
+      type QuickNoteTag,
+    } from '../utils/moiLucMoiNoiParser';
+
+    interface QuickNoteItem {
+      id: string;
+      text: string;
+      tag: QuickNoteTag;
+      dateYMD: string;
+      timeHHmm: string;
+      detectedSport: string;
+      detectedArea: string;
+      pinnedVenueName?: string;
+      pinnedVenueAddress?: string;
+      createdAt: number;
+    }
+
+    const STORAGE_NOTES_KEY = 'kli_moi_luc_moi_noi_notes_v1';
+    const STORAGE_NAME_KEY = 'kli_moi_luc_moi_noi_username_v1';
+
+    const venuesEl = document.getElementById('kliVenuesData');
+    const KLI_VENUES: KliSuggestionVenue[] = venuesEl ? JSON.parse(venuesEl.textContent || '[]') : [];
+
+    let notes: QuickNoteItem[] = [];
+    let activeTagFilter: 'all' | QuickNoteTag = 'all';
+    let activeView: 'overview' | 'history' | 'progress' = 'overview';
+    let selectedDetailNoteId: string | null = null;
+    let captureTag: QuickNoteTag = 'priority';
+    let manualDateTouched = false;
+    let manualTimeTouched = false;
+    let toastTimer: number | null = null;
+
+    function loadNotes(): QuickNoteItem[] {
+      try {
+        const raw = localStorage.getItem(STORAGE_NOTES_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveNotes() {
+      try {
+        localStorage.setItem(STORAGE_NOTES_KEY, JSON.stringify(notes));
+      } catch {
+        // ignore quota errors
+      }
+    }
+
+    function showToast(msg: string) {
+      const el = document.getElementById('mlToast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('is-shown');
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => el.classList.remove('is-shown'), 2400);
+    }
+
+    function formatDisplayDate(ymd: string): string {
+      const today = formatYMD(new Date());
+      const tomorrow = formatYMD(addDays(new Date(), 1));
+      if (ymd === today) return 'Hôm nay';
+      if (ymd === tomorrow) return 'Ngày mai';
+      const m = ymd.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      return m ? `${m[3]}/${m[2]}` : ymd;
+    }
+
+    function tagLabel(tag: QuickNoteTag): string {
+      if (tag === 'priority') return '🔴 Việc ưu tiên';
+      if (tag === 'reminder') return '🟡 Lưu ý làm';
+      return '🟢 Đã hoàn thành';
+    }
+
+    function openSheet(id: string) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.hidden = false;
+      document.body.classList.add('ml-sheet-open');
+    }
+
+    function closeSheet(id: string) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.hidden = true;
+      const anyOpen = Array.from(document.querySelectorAll<HTMLElement>('.sheet-modal')).some((m) => !m.hidden);
+      if (!anyOpen) document.body.classList.remove('ml-sheet-open');
+    }
+
+    // 1. User Display Name (Không cần đăng nhập)
+    function renderUserName() {
+      const saved = (localStorage.getItem(STORAGE_NAME_KEY) || '').trim();
+      const nameEl = document.getElementById('userDisplayName');
+      const avatarEl = document.getElementById('userAvatarInitial');
+      const inputEl = document.getElementById('inputUserName') as HTMLInputElement | null;
+      if (nameEl) nameEl.textContent = saved || 'Đặt tên của bạn';
+      if (avatarEl) avatarEl.textContent = saved ? saved.charAt(0).toUpperCase() : 'K';
+      if (inputEl && saved) inputEl.value = saved;
+    }
+
+    // 2. Render Dashboard + Notes List + Hero Counters
+    function renderAll() {
+      const priorityCount = notes.filter((n) => n.tag === 'priority').length;
+      const reminderCount = notes.filter((n) => n.tag === 'reminder').length;
+      const doneCount = notes.filter((n) => n.tag === 'done').length;
+      const openCount = priorityCount + reminderCount;
+      const totalCount = notes.length;
+      const donePct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+
+      const setTxt = (id: string, val: string | number) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = String(val);
+      };
+
+      setTxt('openPlanCount', openCount);
+      setTxt('countPriority', priorityCount);
+      setTxt('countReminder', reminderCount);
+      setTxt('countDone', doneCount);
+      setTxt('dashPriority', priorityCount);
+      setTxt('dashReminder', reminderCount);
+      setTxt('dashDone', doneCount);
+      setTxt('donutPctText', `${donePct}%`);
+
+      const donut = document.getElementById('donutProgressCircle');
+      if (donut) {
+        const circumference = 263.89;
+        const offset = circumference - (circumference * donePct) / 100;
+        donut.setAttribute('stroke-dashoffset', offset.toFixed(2));
+      }
+
+      // Update active tag buttons
+      document.querySelectorAll<HTMLButtonElement>('#heroTagFilterGrid .tag-kpi-btn').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.tag === activeTagFilter);
+      });
+      document.querySelectorAll<HTMLButtonElement>('#notesFilterStrip .f-chip').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.chipFilter === activeTagFilter);
+      });
+
+      const resetBtn = document.getElementById('btnResetFilters');
+      if (resetBtn) resetBtn.hidden = activeTagFilter === 'all';
+
+      // Filter & sort notes (ưu tiên chưa xong + ngày gần nhất)
+      const filtered = notes
+        .filter((n) => activeTagFilter === 'all' || n.tag === activeTagFilter)
+        .sort((a, b) => {
+          const rank = (t: QuickNoteTag) => (t === 'priority' ? 0 : t === 'reminder' ? 1 : 2);
+          if (rank(a.tag) !== rank(b.tag)) return rank(a.tag) - rank(b.tag);
+          return `${a.dateYMD} ${a.timeHHmm}`.localeCompare(`${b.dateYMD} ${b.timeHHmm}`);
+        });
+
+      const listEl = document.getElementById('notesListContainer');
+      const emptyEl = document.getElementById('emptyNotesState');
+      if (!listEl || !emptyEl) return;
+
+      listEl.innerHTML = '';
+      if (filtered.length === 0) {
+        emptyEl.hidden = false;
+      } else {
+        emptyEl.hidden = true;
+        filtered.forEach((item) => {
+          const row = document.createElement('div');
+          row.className = `note-row ${item.tag === 'done' ? 'is-done' : ''}`;
+
+          const chk = document.createElement('button');
+          chk.type = 'button';
+          chk.className = 'note-check-btn';
+          chk.setAttribute('aria-label', 'Đánh dấu hoàn thành');
+          chk.textContent = item.tag === 'done' ? '✓' : '';
+          chk.addEventListener('click', (e) => {
+            e.stopPropagation();
+            item.tag = item.tag === 'done' ? 'priority' : 'done';
+            saveNotes();
+            renderAll();
+            showToast(item.tag === 'done' ? '🟢 Đã hoàn thành kế hoạch!' : '🔴 Đã mở lại kế hoạch');
+          });
+
+          const mainBtn = document.createElement('button');
+          mainBtn.type = 'button';
+          mainBtn.className = 'note-main-btn';
+          mainBtn.addEventListener('click', () => openDetailSheet(item.id));
+
+          const txtDiv = document.createElement('div');
+          txtDiv.className = 'note-text';
+          txtDiv.textContent = item.text;
+
+          const metaDiv = document.createElement('div');
+          metaDiv.className = 'note-meta-line';
+
+          const badge = document.createElement('span');
+          badge.className = `note-badge nb-${item.tag}`;
+          badge.textContent = tagLabel(item.tag);
+
+          const dtSpan = document.createElement('span');
+          dtSpan.textContent = `⏰ ${formatDisplayDate(item.dateYMD)} · ${item.timeHHmm}`;
+
+          metaDiv.appendChild(badge);
+          metaDiv.appendChild(dtSpan);
+
+          if (item.pinnedVenueName) {
+            const vSpan = document.createElement('span');
+            vSpan.textContent = `📍 ${item.pinnedVenueName}`;
+            metaDiv.appendChild(vSpan);
+          }
+
+          mainBtn.appendChild(txtDiv);
+          mainBtn.appendChild(metaDiv);
+
+          const chev = document.createElement('span');
+          chev.className = 'note-chevron';
+          chev.textContent = '›';
+
+          row.appendChild(chk);
+          row.appendChild(mainBtn);
+          row.appendChild(chev);
+          listEl.appendChild(row);
+        });
+      }
+
+      // View mode visibility (Tổng quan / Lịch sử / Tiến độ)
+      const secQF = document.getElementById('secQuickFeatures');
+      const secNotes = document.getElementById('secNotesList');
+      const secDash = document.getElementById('secProgressDashboard');
+      const notesHeading = document.getElementById('notesSectionHeading');
+
+      if (secQF) secQF.hidden = activeView !== 'overview';
+      if (secNotes) secNotes.hidden = activeView === 'progress';
+      if (secDash) secDash.hidden = activeView === 'history';
+      if (notesHeading) {
+        notesHeading.textContent = activeView === 'history' ? '🕒 Lịch sử ghi chép' : 'Kế hoạch 1–7 ngày tới';
+      }
+
+      document.querySelectorAll<HTMLButtonElement>('.bottom-pill-nav .bnav-btn[data-switch-view]').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.switchView === activeView);
+      });
+    }
+
+    // 3. MỨC A: QUICK CAPTURE 4 GIÂY
+    const captureText = document.getElementById('captureText') as HTMLTextAreaElement | null;
+    const captureDate = document.getElementById('captureDate') as HTMLInputElement | null;
+    const captureTime = document.getElementById('captureTime') as HTMLInputElement | null;
+
+    function updateCaptureLivePreview() {
+      const txt = captureText?.value || '';
+      const parsed = parseQuickNoteText(txt);
+      if (!manualDateTouched && captureDate) captureDate.value = parsed.dateYMD;
+      if (!manualTimeTouched && captureTime) captureTime.value = parsed.timeHHmm;
+
+      const curDate = captureDate?.value || parsed.dateYMD;
+      const curTime = captureTime?.value || parsed.timeHHmm;
+
+      const dateTag = document.getElementById('parsedDateTag');
+      const hintTag = document.getElementById('parsedHintTag');
+      if (dateTag) dateTag.textContent = `📅 ${formatDisplayDate(curDate)} · ${curTime}`;
+      if (hintTag) {
+        const parts = [parsed.detectedSport, parsed.detectedArea].filter(Boolean);
+        hintTag.textContent =
+          parts.length > 0 ? `🎯 Nhận diện: ${parts.join(' · ')}` : '💡 Tự gợi ý lịch tập Kli khi mở xem';
+      }
+    }
+
+    function openCaptureSheet(prefillText = '', prefillTag: QuickNoteTag = 'priority') {
+      manualDateTouched = false;
+      manualTimeTouched = false;
+      captureTag = prefillTag;
+
+      const todayStr = formatYMD(new Date());
+      const maxStr = formatYMD(addDays(new Date(), 7));
+      if (captureDate) {
+        captureDate.min = todayStr;
+        captureDate.max = maxStr;
+        captureDate.value = todayStr;
+      }
+      if (captureTime) captureTime.value = '19:00';
+      if (captureText) captureText.value = prefillText;
+
+      document.querySelectorAll<HTMLButtonElement>('#captureTagChoices [data-pick-tag]').forEach((b) => {
+        b.classList.toggle('is-selected', b.dataset.pickTag === captureTag);
+      });
+
+      updateCaptureLivePreview();
+      openSheet('captureSheet');
+      setTimeout(() => captureText?.focus(), 80);
+    }
+
+    // 4. MỨC B: MỞ CHI TIẾT NOTE + GỢI Ý KHO LỊCH TẬP KLI + ĐỒNG BỘ LỊCH iOS/ANDROID
+    function isAppleDevice(): boolean {
+      return /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent);
+    }
+
+    function buildGoogleCalendarUrl(note: QuickNoteItem): string {
+      const mDate = note.dateYMD.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const mTime = note.timeHHmm.match(/^(\d{2}):(\d{2})$/);
+      const now = new Date();
+      const y = mDate ? Number(mDate[1]) : now.getFullYear();
+      const mo = mDate ? Number(mDate[2]) - 1 : now.getMonth();
+      const d = mDate ? Number(mDate[3]) : now.getDate();
+      const hh = mTime ? Number(mTime[1]) : 19;
+      const mm = mTime ? Number(mTime[2]) : 0;
+
+      const fmt = (dt: Date) =>
+        `${dt.getUTCFullYear()}${String(dt.getUTCMonth() + 1).padStart(2, '0')}${String(dt.getUTCDate()).padStart(2, '0')}T${String(dt.getUTCHours()).padStart(2, '0')}${String(dt.getUTCMinutes()).padStart(2, '0')}00`;
+
+      const startDt = new Date(Date.UTC(y, mo, d, hh, mm));
+      const endDt = new Date(Date.UTC(y, mo, d, hh, mm + 60));
+      const loc = note.pinnedVenueName
+        ? `${note.pinnedVenueName}${note.pinnedVenueAddress ? ' — ' + note.pinnedVenueAddress : ''}`
+        : note.detectedArea || 'Cộng Đồng Thể Thao Kli';
+
+      const params = new URLSearchParams({
+        action: 'TEMPLATE',
+        text: note.text,
+        dates: `${fmt(startDt)}/${fmt(endDt)}`,
+        ctz: 'Asia/Ho_Chi_Minh',
+        location: loc,
+        details: 'Lập kế hoạch qua Mọi lúc Mọi nơi — Cộng Đồng Thể Thao Kli (https://congdongthethaokli.vercel.app/moi-luc-moi-noi)',
+      });
+      return `https://calendar.google.com/calendar/render?${params.toString()}`;
+    }
+
+    function openDetailSheet(noteId: string) {
+      const note = notes.find((n) => n.id === noteId);
+      if (!note) return;
+      selectedDetailNoteId = note.id;
+
+      const txtEl = document.getElementById('detailNoteText');
+      const metaEl = document.getElementById('detailNoteMeta');
+      if (txtEl) txtEl.textContent = note.text;
+      if (metaEl) {
+        const locPart = note.pinnedVenueName ? ` · 📍 ${note.pinnedVenueName}` : '';
+        metaEl.textContent = `⏰ ${formatDisplayDate(note.dateYMD)} lúc ${note.timeHHmm}${locPart}`;
+      }
+
+      document.querySelectorAll<HTMLButtonElement>('#detailTagSwitcher [data-detail-tag]').forEach((btn) => {
+        btn.classList.toggle('is-selected', btn.dataset.detailTag === note.tag);
+      });
+
+      // Mức B: Khớp Top 3 gợi ý từ kho dữ liệu lịch tập Kli
+      const matches = matchKliVenues(
+        `${note.text} ${note.detectedSport} ${note.detectedArea}`,
+        KLI_VENUES,
+        3
+      );
+      const sugContainer = document.getElementById('detailVenueSuggestions');
+      if (sugContainer) {
+        sugContainer.innerHTML = '';
+        matches.forEach((v) => {
+          const isPinned = note.pinnedVenueName === v.name;
+          const card = document.createElement('div');
+          card.className = `venue-card ${isPinned ? 'is-pinned' : ''}`;
+
+          card.innerHTML = `
+            <div class="venue-top">
+              <span class="venue-name">${v.name}</span>
+              <span class="venue-rating">★ ${v.rating}</span>
+            </div>
+            <div class="venue-meta">📍 ${v.areaName}, ${v.regionName} · ${v.sportLabel}</div>
+          `;
+
+          const btnRow = document.createElement('div');
+          btnRow.className = 'venue-btns';
+
+          const pinBtn = document.createElement('button');
+          pinBtn.type = 'button';
+          pinBtn.className = 'v-mini-btn v-primary';
+          pinBtn.textContent = isPinned ? '✓ Đã chọn địa điểm này' : '📌 Gắn vào lịch hẹn';
+          pinBtn.addEventListener('click', () => {
+            note.pinnedVenueName = v.name;
+            note.pinnedVenueAddress = v.address;
+            saveNotes();
+            renderAll();
+            openDetailSheet(note.id);
+            showToast(`📍 Đã gắn ${v.name} vào kế hoạch`);
+          });
+          btnRow.appendChild(pinBtn);
+
+          if (v.schedulePostUrl) {
+            const schedLink = document.createElement('a');
+            schedLink.href = v.schedulePostUrl;
+            schedLink.className = 'v-mini-btn';
+            schedLink.textContent = '📅 Xem lịch tập';
+            btnRow.appendChild(schedLink);
+          }
+
+          const detailLink = document.createElement('a');
+          detailLink.href = v.url;
+          detailLink.className = 'v-mini-btn';
+          detailLink.textContent = '🏢 Xem CLB';
+          btnRow.appendChild(detailLink);
+
+          card.appendChild(btnRow);
+          sugContainer.appendChild(card);
+        });
+      }
+
+      openSheet('detailSheet');
+    }
+
+    // 5. Wire Event Listeners
+    notes = loadNotes();
+    renderUserName();
+    renderAll();
+
+    const todayLbl = document.getElementById('todayLabelText');
+    if (todayLbl) {
+      todayLbl.textContent = new Date().toLocaleDateString('vi-VN', {
+        weekday: 'short',
+        day: '2-digit',
+        month: '2-digit',
+      });
+    }
+
+    document.getElementById('btnFabCapture')?.addEventListener('click', () => openCaptureSheet());
+    document.getElementById('btnOpenCaptureInline')?.addEventListener('click', () => openCaptureSheet());
+    document.getElementById('btnOpenNameModal')?.addEventListener('click', () => openSheet('nameSheet'));
+    document.getElementById('btnOpenPinGuideTop')?.addEventListener('click', () => openSheet('pinGuideSheet'));
+    document.getElementById('btnOpenPinGuideCard')?.addEventListener('click', () => openSheet('pinGuideSheet'));
+    document.getElementById('btnOpenKliSchedules')?.addEventListener('click', () => openSheet('kliSchedulesSheet'));
+
+    document.querySelectorAll<HTMLElement>('[data-close-sheet]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const target = el.dataset.closeSheet;
+        if (target) closeSheet(target);
+      });
+    });
+
+    // Switch views
+    document.querySelectorAll<HTMLButtonElement>('[data-switch-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextView = btn.dataset.switchView as 'overview' | 'history' | 'progress';
+        if (!nextView) return;
+        activeView = nextView;
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    // Hero 3 Tag Filter + Strip Filter
+    document.querySelectorAll<HTMLButtonElement>('#heroTagFilterGrid .tag-kpi-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tag = btn.dataset.tag as QuickNoteTag;
+        activeTagFilter = activeTagFilter === tag ? 'all' : tag;
+        if (activeView === 'progress') activeView = 'overview';
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('#notesFilterStrip .f-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTagFilter = (btn.dataset.chipFilter || 'all') as 'all' | QuickNoteTag;
+        renderAll();
+      });
+    });
+
+    document.getElementById('btnResetFilters')?.addEventListener('click', () => {
+      activeTagFilter = 'all';
+      renderAll();
+    });
+
+    // Starter 1-tap demo chips
+    document.querySelectorAll<HTMLButtonElement>('[data-starter-text]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openCaptureSheet(
+          btn.dataset.starterText || '',
+          (btn.dataset.starterTag as QuickNoteTag) || 'priority'
+        );
+      });
+    });
+
+    // Capture Sheet Interactions
+    captureText?.addEventListener('input', updateCaptureLivePreview);
+    captureDate?.addEventListener('change', () => {
+      manualDateTouched = true;
+      updateCaptureLivePreview();
+    });
+    captureTime?.addEventListener('change', () => {
+      manualTimeTouched = true;
+      updateCaptureLivePreview();
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('#captureTagChoices [data-pick-tag]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        captureTag = (btn.dataset.pickTag as QuickNoteTag) || 'priority';
+        document.querySelectorAll<HTMLButtonElement>('#captureTagChoices [data-pick-tag]').forEach((b) => {
+          b.classList.toggle('is-selected', b === btn);
+        });
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('#captureQuickDayChoices [data-day-offset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const offset = Number(btn.dataset.dayOffset || '0');
+        manualDateTouched = true;
+        if (captureDate) captureDate.value = formatYMD(addDays(new Date(), offset));
+        updateCaptureLivePreview();
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('#captureQuickDayChoices [data-quick-time]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        manualTimeTouched = true;
+        if (captureTime) captureTime.value = btn.dataset.quickTime || '19:00';
+        updateCaptureLivePreview();
+      });
+    });
+
+    document.getElementById('captureForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const rawText = (captureText?.value || '').trim();
+      if (!rawText) return;
+
+      const parsed = parseQuickNoteText(rawText);
+      const item: QuickNoteItem = {
+        id: `n-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        text: rawText,
+        tag: captureTag,
+        dateYMD: captureDate?.value || parsed.dateYMD,
+        timeHHmm: captureTime?.value || parsed.timeHHmm,
+        detectedSport: parsed.detectedSport,
+        detectedArea: parsed.detectedArea,
+        createdAt: Date.now(),
+      };
+
+      notes.unshift(item);
+      saveNotes();
+      closeSheet('captureSheet');
+      renderAll();
+      showToast('⚡ Đã lưu tức thì! Chạm ghi chú để xem gợi ý lịch tập & thêm vào Lịch.');
+    });
+
+    // Detail Sheet Actions (Mức B)
+    document.querySelectorAll<HTMLButtonElement>('#detailTagSwitcher [data-detail-tag]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const note = notes.find((n) => n.id === selectedDetailNoteId);
+        if (!note) return;
+        note.tag = (btn.dataset.detailTag as QuickNoteTag) || 'priority';
+        saveNotes();
+        renderAll();
+        openDetailSheet(note.id);
+        showToast(`Đã chuyển sang ${tagLabel(note.tag)}`);
+      });
+    });
+
+    document.getElementById('btnSyncCalendar')?.addEventListener('click', () => {
+      const note = notes.find((n) => n.id === selectedDetailNoteId);
+      if (!note) return;
+
+      if (isAppleDevice()) {
+        const loc = note.pinnedVenueName
+          ? `${note.pinnedVenueName}${note.pinnedVenueAddress ? ' — ' + note.pinnedVenueAddress : ''}`
+          : note.detectedArea || 'Cộng Đồng Thể Thao Kli';
+        const params = new URLSearchParams({
+          title: note.text,
+          date: note.dateYMD,
+          time: note.timeHHmm,
+          location: loc,
+          desc: 'Tạo từ Mọi lúc Mọi nơi — Cộng Đồng Thể Thao Kli',
+        });
+        window.location.href = `/api/calendar.ics?${params.toString()}`;
+        showToast('📅 Đang mở Apple Calendar (nhắc trước 30 phút & 15 phút)...');
+      } else {
+        window.open(buildGoogleCalendarUrl(note), '_blank', 'noopener,noreferrer');
+        showToast('📅 Đã mở Google Calendar!');
+      }
+    });
+
+    document.getElementById('btnShareNote')?.addEventListener('click', async () => {
+      const note = notes.find((n) => n.id === selectedDetailNoteId);
+      if (!note) return;
+      const locLine = note.pinnedVenueName ? `\n📍 Địa điểm: ${note.pinnedVenueName}` : '';
+      const shareText = `⚡ Kế hoạch tập luyện (${formatDisplayDate(note.dateYMD)} · ${note.timeHHmm}):\n${note.text}${locLine}\n🔗 Lập lịch nhanh tại: ${window.location.origin}/moi-luc-moi-noi`;
+
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'Mọi lúc Mọi nơi — Kli Sports', text: shareText });
+          return;
+        } catch {
+          // user cancelled share
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(shareText);
+        showToast('✓ Đã sao chép lịch hẹn — dán gửi bạn tập qua Zalo ngay!');
+      } catch {
+        showToast('Không thể sao chép tự động');
+      }
+    });
+
+    document.getElementById('btnDeleteNote')?.addEventListener('click', () => {
+      if (!selectedDetailNoteId) return;
+      notes = notes.filter((n) => n.id !== selectedDetailNoteId);
+      selectedDetailNoteId = null;
+      saveNotes();
+      closeSheet('detailSheet');
+      renderAll();
+      showToast('🗑️ Đã xóa ghi chú');
+    });
+
+    // Name form
+    document.getElementById('nameForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inputEl = document.getElementById('inputUserName') as HTMLInputElement | null;
+      const val = (inputEl?.value || '').trim();
+      if (val) localStorage.setItem(STORAGE_NAME_KEY, val);
+      else localStorage.removeItem(STORAGE_NAME_KEY);
+      renderUserName();
+      closeSheet('nameSheet');
+      showToast(val ? `Xin chào ${val}!` : 'Đã đặt lại tên mặc định');
+    });
+
+    // Copy link for Safari / Chrome pin guide
+    document.getElementById('btnCopyAppLink')?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(`${window.location.origin}/moi-luc-moi-noi`);
+        showToast('✓ Đã sao chép link Mọi lúc Mọi nơi — mở bằng Safari để ghim!');
+      } catch {
+        showToast('Link: congdongthethaokli.vercel.app/moi-luc-moi-noi');
+      }
+    });
+  </script>
+</body>
+</html>
