@@ -177,7 +177,7 @@ export const EVENT_PHOTOS: EventPhoto[] = [
   {
     id: 'bp-01',
     category: 'body-pump',
-    imageUrl: '/images/posts/body-pump-but-pha-tai-gx-nguyen-thi-dinh-vi-sao-3-lop-kin-cho-25-25/coverImage.png',
+    imageUrl: '/images/posts/body-pump-but-pha-tai-gx-nguyen-thi-dinh-vi-sao-3-lop-kin-cho-25-25/coverImage.jpg',
     caption: 'Full 25/25 bục tập trong ca Body Pump chủ đề Noel — không khí rộn ràng ngay từ phút khởi động.',
     author: 'Hội viên ca 18h30',
     status: 'approved',
@@ -333,7 +333,7 @@ export const EVENT_PHOTOS: EventPhoto[] = [
   {
     id: 'bj-02',
     category: 'body-jam',
-    imageUrl: '/images/posts/bo-mon-les-mills-tai-bluegym-ha-noi-bodycombat-bodypump-bodyjam-mien-phi-theo-the/coverImage.png',
+    imageUrl: '/images/posts/bo-mon-les-mills-tai-bluegym-ha-noi-bodycombat-bodypump-bodyjam-mien-phi-theo-the/coverImage.jpg',
     caption: 'Không khí sự kiện BodyJam & BodyCombat đặc biệt cuối năm — khán phòng chật kín nhiệt huyết.',
     author: 'Cộng đồng Les Mills Việt Nam',
     status: 'approved',
@@ -360,7 +360,7 @@ export const EVENT_PHOTOS: EventPhoto[] = [
   {
     id: 'bj-05',
     category: 'body-jam',
-    imageUrl: '/images/posts/toan-canh-30-hlv-gx-viet-tphcm-don-ngay-mo-lai-studio-moi-21-12/coverImage.png',
+    imageUrl: '/images/posts/toan-canh-30-hlv-gx-viet-tphcm-don-ngay-mo-lai-studio-moi-21-12/coverImage.jpg',
     caption: 'Khép lại tuần lễ Giáng sinh bằng bức ảnh tập thể rực rỡ — hẹn gặp nhau bùng nổ hơn nữa trong năm 2027!',
     author: 'Ban Quản Trị Kli Sports',
     status: 'approved',
