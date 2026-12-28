@@ -603,6 +603,343 @@ const featuredScheduleVenues = [
       padding-top: 2px;
     }
 
+    /* SEARCH BAR, TIME-ZONE SECTIONS & QUICK ACTIONS (4-PERSONA UX UPGRADE) */
+    .note-search-wrap {
+      position: relative;
+      margin-bottom: 10px;
+    }
+
+    .note-search-input {
+      width: 100%;
+      padding: 9px 34px 9px 34px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      font-family: inherit;
+      font-size: 13.5px;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .note-search-input:focus {
+      border-color: var(--red-main);
+      background: #FFFFFF;
+    }
+
+    .note-search-ico {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 13px;
+      pointer-events: none;
+      opacity: 0.7;
+    }
+
+    .note-search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: #E2E8F0;
+      color: #475569;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .history-subtabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+
+    .history-subtabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .h-subtab {
+      flex-shrink: 0;
+      padding: 6px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .h-subtab.is-active {
+      background: #111827;
+      border-color: #111827;
+      color: #FFFFFF;
+    }
+
+    .tz-group {
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      overflow: hidden;
+      background: #FFFFFF;
+    }
+
+    .tz-group.tz-overdue {
+      border-color: #FDA4AF;
+      background: #FFFDFD;
+    }
+
+    .tz-group.tz-stale {
+      border-color: #FDE68A;
+      background: #FFFDF7;
+    }
+
+    .tz-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border: none;
+      background: #F8FAFC;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .tz-overdue .tz-header {
+      background: #FFF1F2;
+      color: #BE123C;
+    }
+
+    .tz-today .tz-header {
+      background: #FEF2F2;
+      color: #9F1239;
+    }
+
+    .tz-done .tz-header {
+      background: #ECFDF5;
+      color: #047857;
+    }
+
+    .tz-stale .tz-header {
+      background: #FFFBEB;
+      color: #B45309;
+    }
+
+    .tz-head-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .tz-count {
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.08);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .tz-bulk-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 7px 10px;
+      background: #FFF8F8;
+      border-top: 1px solid #FFE4E6;
+      border-bottom: 1px solid #FFE4E6;
+    }
+
+    .tz-bulk-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid #FECDD3;
+      background: #FFFFFF;
+      color: #BE123C;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tz-bulk-btn.is-green {
+      border-color: #A7F3D0;
+      color: #047857;
+      background: #ECFDF5;
+    }
+
+    .tz-body {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .tz-body[hidden] {
+      display: none;
+    }
+
+    .time-slot-divider {
+      font-size: 11px;
+      font-weight: 800;
+      color: #64748B;
+      padding: 3px 4px 1px;
+      letter-spacing: 0.02em;
+    }
+
+    .note-row.is-overdue {
+      border-color: #FECDD3;
+      border-left: 3.5px solid var(--red-main);
+      background: #FFFCFC;
+    }
+
+    .note-badge.nb-late {
+      background: #FFE4E6;
+      color: #BE123C;
+    }
+
+    .note-badge.nb-actual {
+      background: #DCFCE7;
+      color: #166534;
+    }
+
+    .note-row-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .note-mini-ico {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      color: #334155;
+      font-size: 12.5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .note-mini-ico.is-resched {
+      border-color: #FECDD3;
+      background: #FFF1F2;
+      color: #BE123C;
+    }
+
+    .archive-hint-banner {
+      margin-top: 10px;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px dashed #CBD5E1;
+      background: #F8FAFC;
+      color: #334155;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+
+    .storage-guard-card {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid #E2E8F0;
+      background: #F8FAFC;
+    }
+
+    .sg-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 800;
+      color: #1E293B;
+      margin-bottom: 6px;
+    }
+
+    .sg-bar-track {
+      height: 7px;
+      border-radius: 999px;
+      background: #E2E8F0;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .sg-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #059669, #E11D48);
+      transition: width 0.3s ease;
+    }
+
+    .sg-note {
+      font-size: 11.5px;
+      color: #64748B;
+      line-height: 1.4;
+      margin-bottom: 9px;
+    }
+
+    .sg-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .sg-btn {
+      padding: 7px 11px;
+      border-radius: 10px;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #0F172A;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .sg-btn.is-warn {
+      border-color: #FECDD3;
+      background: #FFF1F2;
+      color: #BE123C;
+    }
+
+    .detail-box-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .detail-edit-btn {
+      flex-shrink: 0;
+      padding: 5px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--red-border);
+      background: var(--red-soft);
+      color: var(--red-main);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
     .empty-notes {
       text-align: center;
       padding: 16px 8px 6px;
@@ -1237,11 +1574,29 @@ const featuredScheduleVenues = [
         </div>
       </section>
 
-      <!-- 4. DANH SÁCH GHI CHÚ & LỊCH SỬ GHI CHÉP -->
+      <!-- 4. DANH SÁCH GHI CHÚ PHÂN VÙNG THỜI GIAN & LỊCH SỬ SAU 7 NGÀY -->
       <section class="card view-section" id="secNotesList" aria-label="Danh sách kế hoạch và lịch sử ghi chép">
         <div class="card-title-row">
           <h2 class="card-title" id="notesSectionHeading">Kế hoạch 1–7 ngày tới</h2>
           <button type="button" class="card-sub-btn" id="btnResetFilters" hidden>Xem tất cả</button>
+        </div>
+
+        <div class="note-search-wrap">
+          <span class="note-search-ico">🔍</span>
+          <input
+            type="search"
+            id="noteSearchInput"
+            class="note-search-input"
+            placeholder="Tìm nhanh ghi chú, bộ môn, phòng tập..."
+            aria-label="Tìm kiếm ghi chú"
+          />
+          <button type="button" class="note-search-clear" id="btnClearSearch" hidden aria-label="Xóa tìm kiếm">✕</button>
+        </div>
+
+        <div class="history-subtabs" id="historySubtabs" hidden>
+          <button type="button" class="h-subtab is-active" data-history-tab="all">🕒 Tất cả lịch sử</button>
+          <button type="button" class="h-subtab" data-history-tab="stale">📦 Quá 7 ngày chưa chốt (<span id="staleCountBadge">0</span>)</button>
+          <button type="button" class="h-subtab" data-history-tab="completed">✅ Nhật ký đã xong</button>
         </div>
 
         <div class="filter-strip" id="notesFilterStrip">
@@ -1252,6 +1607,28 @@ const featuredScheduleVenues = [
         </div>
 
         <div class="notes-list" id="notesListContainer"></div>
+
+        <button type="button" class="archive-hint-banner" id="btnGoToArchiveHint" hidden>
+          <span id="archiveHintText">📦 Có ghi chú cũ hơn 7 ngày đã chuyển sang Lịch sử</span>
+          <span>Mở Lịch sử ›</span>
+        </button>
+
+        <div class="storage-guard-card" id="storageGuardCard" hidden>
+          <div class="sg-head">
+            <span>💾 Bộ nhớ ghi chú trên máy (Giữ chuẩn 90 ngày)</span>
+            <span id="sgUsageText">0 ghi chú · 0 KB</span>
+          </div>
+          <div class="sg-bar-track">
+            <div class="sg-bar-fill" id="sgBarFill" style="width: 2%;"></div>
+          </div>
+          <div class="sg-note" id="sgNoteText">
+            Sau 7 ngày, ghi chú cũ tự chuyển gọn sang mục Lịch sử để màn hình chính luôn thoáng (chịu tải tốt tới 30 ghi chú/ngày).
+          </div>
+          <div class="sg-actions">
+            <button type="button" class="sg-btn" id="btnExportBackup">💾 Tải file Sao lưu (.json)</button>
+            <button type="button" class="sg-btn is-warn" id="btnPruneOver90" hidden>🧹 Dọn ghi chú quá 90 ngày</button>
+          </div>
+        </div>
 
         <div class="empty-notes" id="emptyNotesState" hidden>
           <p>Chưa có ghi chú nào. Bấm nút <strong>+</strong> đỏ ở dưới để ghi trong 4 giây — hoặc chạm thử 1 mẫu lịch tập bên dưới:</p>
@@ -1406,12 +1783,12 @@ const featuredScheduleVenues = [
           <span class="parsed-tag" id="parsedHintTag">💡 Tự gợi ý lịch tập Kli khi mở xem</span>
         </div>
 
-        <button type="submit" class="primary-cta">⚡ Lưu ngay (Xong)</button>
+        <button type="submit" class="primary-cta" id="captureSubmitBtn">⚡ Lưu ngay (Xong)</button>
       </form>
     </div>
   </div>
 
-  <!-- ==================== SHEET MỨC B: XEM CHI TIẾT NOTE + GỢI Ý KHO LỊCH TẬP KLI + ĐẨY LỊCH ==================== -->
+  <!-- ==================== SHEET MỨC B: XEM CHI TIẾT NOTE + SỬA NHANH + GỢI Ý KHO LỊCH TẬP KLI + ĐẨY LỊCH ==================== -->
   <div class="sheet-modal" id="detailSheet" role="dialog" aria-modal="true" aria-labelledby="detailSheetTitle" hidden>
     <div class="sheet-backdrop" data-close-sheet="detailSheet"></div>
     <div class="sheet-panel">
@@ -1422,7 +1799,10 @@ const featuredScheduleVenues = [
       </div>
 
       <div class="detail-box">
-        <p class="detail-text" id="detailNoteText"></p>
+        <div class="detail-box-head">
+          <p class="detail-text" id="detailNoteText"></p>
+          <button type="button" class="detail-edit-btn" id="btnEditSavedNote">✎ Sửa</button>
+        </div>
         <div class="detail-sub" id="detailNoteMeta"></div>
       </div>
 
@@ -1567,10 +1947,16 @@ const featuredScheduleVenues = [
       pinnedVenueName?: string;
       pinnedVenueAddress?: string;
       createdAt: number;
+      updatedAt?: number;
+      completedAt?: number;
+      postponedCount?: number;
     }
 
     const STORAGE_NOTES_KEY = 'kli_moi_luc_moi_noi_notes_v1';
     const STORAGE_NAME_KEY = 'kli_moi_luc_moi_noi_username_v1';
+    const ACTIVE_WINDOW_DAYS = 7;
+    const SAFE_RETENTION_DAYS = 90;
+    const SAFE_STORAGE_KB = 4500;
 
     const venuesEl = document.getElementById('kliVenuesData');
     const KLI_VENUES: KliSuggestionVenue[] = venuesEl ? JSON.parse(venuesEl.textContent || '[]') : [];
@@ -1578,11 +1964,15 @@ const featuredScheduleVenues = [
     let notes: QuickNoteItem[] = [];
     let activeTagFilter: 'all' | QuickNoteTag = 'all';
     let activeView: 'overview' | 'history' | 'progress' = 'overview';
+    let activeHistoryTab: 'all' | 'stale' | 'completed' = 'all';
+    let searchQuery = '';
     let selectedDetailNoteId: string | null = null;
+    let editingNoteId: string | null = null;
     let captureTag: QuickNoteTag = 'priority';
     let manualDateTouched = false;
     let manualTimeTouched = false;
     let toastTimer: number | null = null;
+    const collapsedGroups = new Set<string>(['done']);
 
     function loadNotes(): QuickNoteItem[] {
       try {
@@ -1599,7 +1989,20 @@ const featuredScheduleVenues = [
       try {
         localStorage.setItem(STORAGE_NOTES_KEY, JSON.stringify(notes));
       } catch {
-        // ignore quota errors
+        // Nếu người dùng tải nặng (VD: 30 note/ngày > 1 năm) chạm trần localStorage 5MB, tự tỉa bớt bản quá 90 ngày đã lưu trữ
+        const cutoff = Date.now() - SAFE_RETENTION_DAYS * 86400000;
+        const trimmed = notes.filter((n) => n.createdAt >= cutoff || n.tag !== 'done');
+        if (trimmed.length < notes.length) {
+          notes = trimmed;
+          try {
+            localStorage.setItem(STORAGE_NOTES_KEY, JSON.stringify(notes));
+            showToast('⚠️ Bộ nhớ máy sắp đầy — đã tự rút gọn bớt lịch sử cũ hơn 90 ngày.');
+            return;
+          } catch {
+            // fallback below
+          }
+        }
+        showToast('⚠️ Bộ nhớ trình duyệt đã đầy! Hãy tải file Sao lưu (.json) ở mục Lịch sử.');
       }
     }
 
@@ -1609,16 +2012,364 @@ const featuredScheduleVenues = [
       el.textContent = msg;
       el.classList.add('is-shown');
       if (toastTimer) window.clearTimeout(toastTimer);
-      toastTimer = window.setTimeout(() => el.classList.remove('is-shown'), 2400);
+      toastTimer = window.setTimeout(() => el.classList.remove('is-shown'), 2600);
     }
 
     function formatDisplayDate(ymd: string): string {
       const today = formatYMD(new Date());
       const tomorrow = formatYMD(addDays(new Date(), 1));
+      const yesterday = formatYMD(addDays(new Date(), -1));
       if (ymd === today) return 'Hôm nay';
       if (ymd === tomorrow) return 'Ngày mai';
+      if (ymd === yesterday) return 'Hôm qua';
       const m = ymd.match(/^(\d{4})-(\d{2})-(\d{2})$/);
       return m ? `${m[3]}/${m[2]}` : ymd;
+    }
+
+    function formatTimestampShort(ts: number): string {
+      const dt = new Date(ts);
+      const hh = String(dt.getHours()).padStart(2, '0');
+      const mm = String(dt.getMinutes()).padStart(2, '0');
+      const dStr = formatDisplayDate(formatYMD(dt));
+      return `${hh}:${mm} ${dStr}`;
+    }
+
+    function getDaysDiffFromToday(ymd: string): number {
+      const m = (ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return 0;
+      const now = new Date();
+      const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+      const targetUtc = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      return Math.round((targetUtc - todayUtc) / 86400000);
+    }
+
+    function getCurrentHHmm(): string {
+      const now = new Date();
+      return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function isNoteOverdue(item: QuickNoteItem, todayYMD: string, nowHHmm: string): boolean {
+      if (item.tag === 'done') return false;
+      if (item.dateYMD < todayYMD) return true;
+      if (item.dateYMD === todayYMD && item.timeHHmm < nowHHmm) return true;
+      return false;
+    }
+
+    function isNoteOlderThan7Days(item: QuickNoteItem, sevenDaysAgoYMD: string): boolean {
+      if (item.tag === 'done') {
+        const doneDateYMD = item.completedAt ? formatYMD(new Date(item.completedAt)) : item.dateYMD;
+        return doneDateYMD < sevenDaysAgoYMD;
+      }
+      // Quá 7 ngày kể từ ngày dự kiến hoặc quá 7 ngày tạo mà vẫn trễ
+      return item.dateYMD < sevenDaysAgoYMD;
+    }
+
+    function getTimeSlotLabel(hhmm: string): 'morning' | 'afternoon' | 'evening' {
+      const h = Number((hhmm || '19:00').split(':')[0]) || 0;
+      if (h < 12) return 'morning';
+      if (h < 18) return 'afternoon';
+      return 'evening';
+    }
+
+    function toggleNoteDone(item: QuickNoteItem) {
+      if (item.tag === 'done') {
+        item.tag = 'priority';
+        delete item.completedAt;
+        item.updatedAt = Date.now();
+        saveNotes();
+        renderAll();
+        showToast('🔴 Đã mở lại kế hoạch');
+      } else {
+        item.tag = 'done';
+        item.completedAt = Date.now();
+        item.updatedAt = Date.now();
+        saveNotes();
+        renderAll();
+        showToast(`🟢 Đã chốt hoàn thành lúc ${formatTimestampShort(item.completedAt)}!`);
+      }
+    }
+
+    function rescheduleNoteToToday(item: QuickNoteItem) {
+      const now = new Date();
+      item.dateYMD = formatYMD(now);
+      const nextHour = Math.min(22, now.getHours() + 1);
+      if (item.timeHHmm < getCurrentHHmm()) {
+        item.timeHHmm = `${String(nextHour).padStart(2, '0')}:00`;
+      }
+      item.postponedCount = (item.postponedCount || 0) + 1;
+      item.updatedAt = Date.now();
+      saveNotes();
+      renderAll();
+      showToast(`⏩ Đã dời sang Hôm nay (${item.timeHHmm})!`);
+    }
+
+    function createNoteRowElement(
+      item: QuickNoteItem,
+      todayYMD: string,
+      nowHHmm: string,
+      showQuickResched = false
+    ): HTMLElement {
+      const overdue = isNoteOverdue(item, todayYMD, nowHHmm);
+      const dayDiff = getDaysDiffFromToday(item.dateYMD);
+
+      const row = document.createElement('div');
+      row.className = `note-row ${item.tag === 'done' ? 'is-done' : ''} ${overdue ? 'is-overdue' : ''}`;
+
+      const chk = document.createElement('button');
+      chk.type = 'button';
+      chk.className = 'note-check-btn';
+      chk.setAttribute('aria-label', item.tag === 'done' ? 'Mở lại kế hoạch' : 'Đánh dấu hoàn thành');
+      chk.textContent = item.tag === 'done' ? '✓' : '';
+      chk.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleNoteDone(item);
+      });
+
+      const mainBtn = document.createElement('button');
+      mainBtn.type = 'button';
+      mainBtn.className = 'note-main-btn';
+      mainBtn.addEventListener('click', () => openDetailSheet(item.id));
+
+      const txtDiv = document.createElement('div');
+      txtDiv.className = 'note-text';
+      txtDiv.textContent = item.text;
+
+      const metaDiv = document.createElement('div');
+      metaDiv.className = 'note-meta-line';
+
+      const badge = document.createElement('span');
+      badge.className = `note-badge nb-${item.tag}`;
+      badge.textContent = tagLabel(item.tag);
+      metaDiv.appendChild(badge);
+
+      if (overdue) {
+        const lateBadge = document.createElement('span');
+        lateBadge.className = 'note-badge nb-late';
+        lateBadge.textContent = dayDiff < 0 ? `Trễ ${Math.abs(dayDiff)} ngày` : `Quá giờ ${item.timeHHmm}`;
+        metaDiv.appendChild(lateBadge);
+      }
+
+      const dtSpan = document.createElement('span');
+      dtSpan.textContent = `⏰ Dự kiến: ${formatDisplayDate(item.dateYMD)} · ${item.timeHHmm}`;
+      metaDiv.appendChild(dtSpan);
+
+      if (item.tag === 'done' && item.completedAt) {
+        const actualBadge = document.createElement('span');
+        actualBadge.className = 'note-badge nb-actual';
+        actualBadge.textContent = `✓ Xong thực tế: ${formatTimestampShort(item.completedAt)}`;
+        metaDiv.appendChild(actualBadge);
+      }
+
+      if (item.updatedAt && item.updatedAt !== item.completedAt) {
+        const editSpan = document.createElement('span');
+        editSpan.textContent = `✎ Sửa ${formatTimestampShort(item.updatedAt)}`;
+        metaDiv.appendChild(editSpan);
+      }
+
+      if (item.pinnedVenueName) {
+        const vSpan = document.createElement('span');
+        vSpan.textContent = `📍 ${item.pinnedVenueName}`;
+        metaDiv.appendChild(vSpan);
+      }
+
+      mainBtn.appendChild(txtDiv);
+      mainBtn.appendChild(metaDiv);
+
+      const actWrap = document.createElement('div');
+      actWrap.className = 'note-row-actions';
+
+      if (showQuickResched && item.tag !== 'done') {
+        const reschedBtn = document.createElement('button');
+        reschedBtn.type = 'button';
+        reschedBtn.className = 'note-mini-ico is-resched';
+        reschedBtn.title = 'Dời nhanh sang Hôm nay';
+        reschedBtn.textContent = '⏩';
+        reschedBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          rescheduleNoteToToday(item);
+        });
+        actWrap.appendChild(reschedBtn);
+      }
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'note-mini-ico';
+      editBtn.title = 'Sửa nội dung ghi chú';
+      editBtn.textContent = '✎';
+      editBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openEditCaptureSheet(item.id);
+      });
+      actWrap.appendChild(editBtn);
+
+      row.appendChild(chk);
+      row.appendChild(mainBtn);
+      row.appendChild(actWrap);
+      return row;
+    }
+
+    function renderCollapsibleGroup(
+      container: HTMLElement,
+      groupKey: string,
+      title: string,
+      items: QuickNoteItem[],
+      styleClass: string,
+      todayYMD: string,
+      nowHHmm: string,
+      options?: {
+        splitTimeSlots?: boolean;
+        showQuickResched?: boolean;
+        bulkReschedule?: boolean;
+        bulkMarkDone?: boolean;
+        bulkDelete?: boolean;
+      }
+    ) {
+      if (items.length === 0) return;
+      const forceOpen = activeTagFilter !== 'all' || searchQuery.trim().length > 0;
+      const isCollapsed = !forceOpen && collapsedGroups.has(groupKey);
+
+      const groupEl = document.createElement('div');
+      groupEl.className = `tz-group ${styleClass}`;
+
+      const headBtn = document.createElement('button');
+      headBtn.type = 'button';
+      headBtn.className = 'tz-header';
+      headBtn.innerHTML = `<span class="tz-head-left"><span>${title}</span><span class="tz-count">${items.length}</span></span><span>${isCollapsed ? '▸' : '▾'}</span>`;
+      headBtn.addEventListener('click', () => {
+        if (collapsedGroups.has(groupKey)) collapsedGroups.delete(groupKey);
+        else collapsedGroups.add(groupKey);
+        renderAll();
+      });
+      groupEl.appendChild(headBtn);
+
+      if (!isCollapsed && (options?.bulkReschedule || options?.bulkMarkDone || options?.bulkDelete)) {
+        const bulkBar = document.createElement('div');
+        bulkBar.className = 'tz-bulk-bar';
+
+        if (options.bulkMarkDone) {
+          const btnDoneAll = document.createElement('button');
+          btnDoneAll.type = 'button';
+          btnDoneAll.className = 'tz-bulk-btn is-green';
+          btnDoneAll.textContent = `✓ Chốt xong hết (${items.length})`;
+          btnDoneAll.addEventListener('click', () => {
+            const nowTs = Date.now();
+            items.forEach((it) => {
+              it.tag = 'done';
+              it.completedAt = nowTs;
+              it.updatedAt = nowTs;
+            });
+            saveNotes();
+            renderAll();
+            showToast(`🟢 Đã chốt hoàn thành ${items.length} việc trong 1 chạm!`);
+          });
+          bulkBar.appendChild(btnDoneAll);
+        }
+
+        if (options.bulkReschedule) {
+          const btnMoveAll = document.createElement('button');
+          btnMoveAll.type = 'button';
+          btnMoveAll.className = 'tz-bulk-btn';
+          btnMoveAll.textContent = `⏩ Dời hết sang Hôm nay`;
+          btnMoveAll.addEventListener('click', () => {
+            const now = new Date();
+            const curHHmm = getCurrentHHmm();
+            const nextTime = `${String(Math.min(22, now.getHours() + 1)).padStart(2, '0')}:00`;
+            items.forEach((it) => {
+              it.dateYMD = todayYMD;
+              if (it.timeHHmm < curHHmm) it.timeHHmm = nextTime;
+              it.postponedCount = (it.postponedCount || 0) + 1;
+              it.updatedAt = Date.now();
+            });
+            saveNotes();
+            renderAll();
+            showToast(`⏩ Đã dời ${items.length} việc sang Hôm nay!`);
+          });
+          bulkBar.appendChild(btnMoveAll);
+        }
+
+        if (options.bulkDelete) {
+          const btnDelAll = document.createElement('button');
+          btnDelAll.type = 'button';
+          btnDelAll.className = 'tz-bulk-btn';
+          btnDelAll.textContent = `🗑️ Dọn nhóm này`;
+          btnDelAll.addEventListener('click', () => {
+            const ids = new Set(items.map((x) => x.id));
+            notes = notes.filter((n) => !ids.has(n.id));
+            saveNotes();
+            renderAll();
+            showToast(`🗑️ Đã dọn ${ids.size} ghi chú cũ quá 7 ngày.`);
+          });
+          bulkBar.appendChild(btnDelAll);
+        }
+
+        groupEl.appendChild(bulkBar);
+      }
+
+      const body = document.createElement('div');
+      body.className = 'tz-body';
+      body.hidden = isCollapsed;
+
+      if (!isCollapsed) {
+        if (options?.splitTimeSlots && items.length >= 3) {
+          const slots: Array<{ key: 'morning' | 'afternoon' | 'evening'; label: string }> = [
+            { key: 'morning', label: '🌅 Khung Sáng (trước 12:00)' },
+            { key: 'afternoon', label: '☀️ Khung Trưa & Chiều (12:00 – 17:59)' },
+            { key: 'evening', label: '🌙 Khung Tối (từ 18:00)' },
+          ];
+          slots.forEach((slot) => {
+            const slotItems = items.filter((it) => getTimeSlotLabel(it.timeHHmm) === slot.key);
+            if (slotItems.length === 0) return;
+            const div = document.createElement('div');
+            div.className = 'time-slot-divider';
+            div.textContent = `${slot.label} (${slotItems.length})`;
+            body.appendChild(div);
+            slotItems.forEach((it) =>
+              body.appendChild(createNoteRowElement(it, todayYMD, nowHHmm, Boolean(options?.showQuickResched)))
+            );
+          });
+        } else {
+          items.forEach((it) =>
+            body.appendChild(createNoteRowElement(it, todayYMD, nowHHmm, Boolean(options?.showQuickResched)))
+          );
+        }
+      }
+
+      groupEl.appendChild(body);
+      container.appendChild(groupEl);
+    }
+
+    function updateStorageGuardUI() {
+      const card = document.getElementById('storageGuardCard');
+      if (!card) return;
+      card.hidden = activeView !== 'history';
+      if (activeView !== 'history') return;
+
+      const raw = localStorage.getItem(STORAGE_NOTES_KEY) || '[]';
+      const usedKB = Math.max(1, Math.round((raw.length * 2) / 1024));
+      const pct = Math.min(100, Math.max(2, Math.round((usedKB / SAFE_STORAGE_KB) * 100)));
+      const cutoff90 = Date.now() - SAFE_RETENTION_DAYS * 86400000;
+      const oldOver90Count = notes.filter((n) => n.createdAt < cutoff90).length;
+
+      const txtEl = document.getElementById('sgUsageText');
+      const barEl = document.getElementById('sgBarFill');
+      const noteEl = document.getElementById('sgNoteText');
+      const pruneBtn = document.getElementById('btnPruneOver90');
+
+      if (txtEl) txtEl.textContent = `${notes.length} ghi chú · ${usedKB} KB / ${SAFE_STORAGE_KB} KB`;
+      if (barEl) barEl.style.width = `${pct}%`;
+      if (pruneBtn) {
+        pruneBtn.hidden = oldOver90Count === 0;
+        pruneBtn.textContent = `🧹 Dọn ${oldOver90Count} ghi chú quá 90 ngày`;
+      }
+      if (noteEl) {
+        if (notes.length >= 2000 || pct >= 70) {
+          noteEl.textContent =
+            '⚠️ Bạn đang lưu rất nhiều ghi chú (Power User)! Hãy bấm tải file Sao lưu (.json) rồi dọn bớt ghi chú cũ quá 90 ngày để máy luôn mượt.';
+        } else {
+          noteEl.textContent =
+            'Sau 7 ngày, ghi chú cũ tự chuyển gọn sang mục Lịch sử để màn hình chính luôn thoáng (chịu tải an toàn tới 30 ghi chú/ngày suốt 90 ngày).';
+        }
+      }
     }
 
     function tagLabel(tag: QuickNoteTag): string {
@@ -1653,13 +2404,23 @@ const featuredScheduleVenues = [
       if (inputEl && saved) inputEl.value = saved;
     }
 
-    // 2. Render Dashboard + Notes List + Hero Counters
+    // 2. Render Dashboard + Notes List (Phân vùng Thời gian dự kiến / Thực tế hoàn thành + Vòng đời 7 ngày)
     function renderAll() {
-      const priorityCount = notes.filter((n) => n.tag === 'priority').length;
-      const reminderCount = notes.filter((n) => n.tag === 'reminder').length;
-      const doneCount = notes.filter((n) => n.tag === 'done').length;
+      const todayYMD = formatYMD(new Date());
+      const tomorrowYMD = formatYMD(addDays(new Date(), 1));
+      const sevenDaysAgoYMD = formatYMD(addDays(new Date(), -ACTIVE_WINDOW_DAYS));
+      const nowHHmm = getCurrentHHmm();
+
+      // Thống kê khung hoạt động 7 ngày (để KPI không bị nhiễu bởi ghi chú cũ quá 7 ngày của Chị D)
+      const activeWindowNotes = notes.filter((n) => !isNoteOlderThan7Days(n, sevenDaysAgoYMD));
+      const archivedNotes = notes.filter((n) => isNoteOlderThan7Days(n, sevenDaysAgoYMD));
+      const staleUndoneNotes = archivedNotes.filter((n) => n.tag !== 'done');
+
+      const priorityCount = activeWindowNotes.filter((n) => n.tag === 'priority').length;
+      const reminderCount = activeWindowNotes.filter((n) => n.tag === 'reminder').length;
+      const doneCount = activeWindowNotes.filter((n) => n.tag === 'done').length;
       const openCount = priorityCount + reminderCount;
-      const totalCount = notes.length;
+      const totalCount = activeWindowNotes.length;
       const donePct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
 
       const setTxt = (id: string, val: string | number) => {
@@ -1675,6 +2436,7 @@ const featuredScheduleVenues = [
       setTxt('dashReminder', reminderCount);
       setTxt('dashDone', doneCount);
       setTxt('donutPctText', `${donePct}%`);
+      setTxt('staleCountBadge', staleUndoneNotes.length);
 
       const donut = document.getElementById('donutProgressCircle');
       if (donut) {
@@ -1683,92 +2445,219 @@ const featuredScheduleVenues = [
         donut.setAttribute('stroke-dashoffset', offset.toFixed(2));
       }
 
-      // Update active tag buttons
+      // Update active tag buttons & history subtabs
       document.querySelectorAll<HTMLButtonElement>('#heroTagFilterGrid .tag-kpi-btn').forEach((btn) => {
         btn.classList.toggle('is-active', btn.dataset.tag === activeTagFilter);
       });
       document.querySelectorAll<HTMLButtonElement>('#notesFilterStrip .f-chip').forEach((btn) => {
         btn.classList.toggle('is-active', btn.dataset.chipFilter === activeTagFilter);
       });
+      document.querySelectorAll<HTMLButtonElement>('#historySubtabs .h-subtab').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.historyTab === activeHistoryTab);
+      });
 
       const resetBtn = document.getElementById('btnResetFilters');
-      if (resetBtn) resetBtn.hidden = activeTagFilter === 'all';
+      if (resetBtn) resetBtn.hidden = activeTagFilter === 'all' && !searchQuery;
 
-      // Filter & sort notes (ưu tiên chưa xong + ngày gần nhất)
-      const filtered = notes
-        .filter((n) => activeTagFilter === 'all' || n.tag === activeTagFilter)
-        .sort((a, b) => {
-          const rank = (t: QuickNoteTag) => (t === 'priority' ? 0 : t === 'reminder' ? 1 : 2);
-          if (rank(a.tag) !== rank(b.tag)) return rank(a.tag) - rank(b.tag);
-          return `${a.dateYMD} ${a.timeHHmm}`.localeCompare(`${b.dateYMD} ${b.timeHHmm}`);
-        });
+      const historyTabsEl = document.getElementById('historySubtabs');
+      if (historyTabsEl) historyTabsEl.hidden = activeView !== 'history';
+
+      const clearSearchBtn = document.getElementById('btnClearSearch');
+      if (clearSearchBtn) clearSearchBtn.hidden = !searchQuery;
+
+      const q = searchQuery.trim().toLowerCase();
+      const matchesQuery = (n: QuickNoteItem) => {
+        if (!q) return true;
+        return `${n.text} ${n.detectedSport} ${n.detectedArea} ${n.pinnedVenueName || ''} ${n.dateYMD}`
+          .toLowerCase()
+          .includes(q);
+      };
 
       const listEl = document.getElementById('notesListContainer');
       const emptyEl = document.getElementById('emptyNotesState');
+      const archiveBanner = document.getElementById('btnGoToArchiveHint');
+      const archiveBannerTxt = document.getElementById('archiveHintText');
       if (!listEl || !emptyEl) return;
 
       listEl.innerHTML = '';
-      if (filtered.length === 0) {
-        emptyEl.hidden = false;
-      } else {
-        emptyEl.hidden = true;
-        filtered.forEach((item) => {
-          const row = document.createElement('div');
-          row.className = `note-row ${item.tag === 'done' ? 'is-done' : ''}`;
 
-          const chk = document.createElement('button');
-          chk.type = 'button';
-          chk.className = 'note-check-btn';
-          chk.setAttribute('aria-label', 'Đánh dấu hoàn thành');
-          chk.textContent = item.tag === 'done' ? '✓' : '';
-          chk.addEventListener('click', (e) => {
-            e.stopPropagation();
-            item.tag = item.tag === 'done' ? 'priority' : 'done';
-            saveNotes();
-            renderAll();
-            showToast(item.tag === 'done' ? '🟢 Đã hoàn thành kế hoạch!' : '🔴 Đã mở lại kế hoạch');
-          });
+      if (activeView === 'history') {
+        if (archiveBanner) archiveBanner.hidden = true;
 
-          const mainBtn = document.createElement('button');
-          mainBtn.type = 'button';
-          mainBtn.className = 'note-main-btn';
-          mainBtn.addEventListener('click', () => openDetailSheet(item.id));
+        let historyPool = notes.filter((n) => (activeTagFilter === 'all' || n.tag === activeTagFilter) && matchesQuery(n));
+        if (activeHistoryTab === 'stale') {
+          historyPool = historyPool.filter((n) => n.tag !== 'done' && isNoteOlderThan7Days(n, sevenDaysAgoYMD));
+        } else if (activeHistoryTab === 'completed') {
+          historyPool = historyPool.filter((n) => n.tag === 'done');
+        }
 
-          const txtDiv = document.createElement('div');
-          txtDiv.className = 'note-text';
-          txtDiv.textContent = item.text;
+        if (historyPool.length === 0) {
+          emptyEl.hidden = false;
+        } else {
+          emptyEl.hidden = true;
+          if (activeHistoryTab === 'stale') {
+            const sortedStale = [...historyPool].sort((a, b) => `${b.dateYMD} ${b.timeHHmm}`.localeCompare(`${a.dateYMD} ${a.timeHHmm}`));
+            renderCollapsibleGroup(
+              listEl,
+              'hist-stale',
+              '📦 Quá 7 ngày chưa bấm hoàn thành (Tự tách khỏi màn hình chính)',
+              sortedStale,
+              'tz-stale',
+              todayYMD,
+              nowHHmm,
+              { showQuickResched: true, bulkMarkDone: true, bulkReschedule: true, bulkDelete: true }
+            );
+          } else if (activeHistoryTab === 'completed') {
+            const byActualDay = new Map<string, QuickNoteItem[]>();
+            [...historyPool]
+              .sort((a, b) => (b.completedAt || b.createdAt) - (a.completedAt || a.createdAt))
+              .forEach((it) => {
+                const dayKey = it.completedAt ? formatYMD(new Date(it.completedAt)) : it.dateYMD;
+                if (!byActualDay.has(dayKey)) byActualDay.set(dayKey, []);
+                byActualDay.get(dayKey)!.push(it);
+              });
+            byActualDay.forEach((dayItems, dayKey) => {
+              renderCollapsibleGroup(
+                listEl,
+                `hist-done-${dayKey}`,
+                `✅ Hoàn thành thực tế: ${formatDisplayDate(dayKey)} (${dayKey})`,
+                dayItems,
+                'tz-done',
+                todayYMD,
+                nowHHmm
+              );
+            });
+          } else {
+            const staleInAll = historyPool
+              .filter((n) => n.tag !== 'done' && isNoteOlderThan7Days(n, sevenDaysAgoYMD))
+              .sort((a, b) => `${b.dateYMD} ${b.timeHHmm}`.localeCompare(`${a.dateYMD} ${a.timeHHmm}`));
+            const recentDone = historyPool
+              .filter((n) => n.tag === 'done')
+              .sort((a, b) => (b.completedAt || b.createdAt) - (a.completedAt || a.createdAt));
+            const recentOpen = historyPool
+              .filter((n) => n.tag !== 'done' && !isNoteOlderThan7Days(n, sevenDaysAgoYMD))
+              .sort((a, b) => `${a.dateYMD} ${a.timeHHmm}`.localeCompare(`${b.dateYMD} ${b.timeHHmm}`));
 
-          const metaDiv = document.createElement('div');
-          metaDiv.className = 'note-meta-line';
-
-          const badge = document.createElement('span');
-          badge.className = `note-badge nb-${item.tag}`;
-          badge.textContent = tagLabel(item.tag);
-
-          const dtSpan = document.createElement('span');
-          dtSpan.textContent = `⏰ ${formatDisplayDate(item.dateYMD)} · ${item.timeHHmm}`;
-
-          metaDiv.appendChild(badge);
-          metaDiv.appendChild(dtSpan);
-
-          if (item.pinnedVenueName) {
-            const vSpan = document.createElement('span');
-            vSpan.textContent = `📍 ${item.pinnedVenueName}`;
-            metaDiv.appendChild(vSpan);
+            renderCollapsibleGroup(
+              listEl,
+              'hist-all-stale',
+              '📦 Quá 7 ngày chưa chốt (Gom riêng tránh ngập màn hình)',
+              staleInAll,
+              'tz-stale',
+              todayYMD,
+              nowHHmm,
+              { showQuickResched: true, bulkMarkDone: true, bulkReschedule: true, bulkDelete: true }
+            );
+            renderCollapsibleGroup(
+              listEl,
+              'hist-all-open',
+              '⚡ Đang mở trong khung 7 ngày',
+              recentOpen,
+              'tz-today',
+              todayYMD,
+              nowHHmm,
+              { showQuickResched: true }
+            );
+            renderCollapsibleGroup(
+              listEl,
+              'hist-all-done',
+              '✅ Nhật ký đã hoàn thành (Xếp theo giờ xong thực tế)',
+              recentDone,
+              'tz-done',
+              todayYMD,
+              nowHHmm
+            );
           }
+        }
+      } else {
+        // CHẾ ĐỘ TỔNG QUAN: Phân vùng rõ ràng theo Thời gian dự kiến & Thời gian thực tế hoàn thành
+        const visibleActive = activeWindowNotes.filter(
+          (n) => (activeTagFilter === 'all' || n.tag === activeTagFilter) && matchesQuery(n)
+        );
 
-          mainBtn.appendChild(txtDiv);
-          mainBtn.appendChild(metaDiv);
+        const overdueItems = visibleActive
+          .filter((n) => isNoteOverdue(n, todayYMD, nowHHmm))
+          .sort((a, b) => `${b.dateYMD} ${b.timeHHmm}`.localeCompare(`${a.dateYMD} ${a.timeHHmm}`));
 
-          const chev = document.createElement('span');
-          chev.className = 'note-chevron';
-          chev.textContent = '›';
+        const todayItems = visibleActive
+          .filter((n) => n.tag !== 'done' && n.dateYMD === todayYMD && !isNoteOverdue(n, todayYMD, nowHHmm))
+          .sort((a, b) => a.timeHHmm.localeCompare(b.timeHHmm));
 
-          row.appendChild(chk);
-          row.appendChild(mainBtn);
-          row.appendChild(chev);
-          listEl.appendChild(row);
-        });
+        const tomorrowItems = visibleActive
+          .filter((n) => n.tag !== 'done' && n.dateYMD === tomorrowYMD)
+          .sort((a, b) => a.timeHHmm.localeCompare(b.timeHHmm));
+
+        const upcomingItems = visibleActive
+          .filter((n) => n.tag !== 'done' && n.dateYMD > tomorrowYMD)
+          .sort((a, b) => `${a.dateYMD} ${a.timeHHmm}`.localeCompare(`${b.dateYMD} ${b.timeHHmm}`));
+
+        const doneRecentItems = visibleActive
+          .filter((n) => n.tag === 'done')
+          .sort((a, b) => (b.completedAt || b.createdAt) - (a.completedAt || a.createdAt));
+
+        if (visibleActive.length === 0) {
+          emptyEl.hidden = false;
+        } else {
+          emptyEl.hidden = true;
+          renderCollapsibleGroup(
+            listEl,
+            'overdue',
+            '⚠️ Trễ hẹn / Quá giờ (1–7 ngày)',
+            overdueItems,
+            'tz-overdue',
+            todayYMD,
+            nowHHmm,
+            { showQuickResched: true, bulkReschedule: true, bulkMarkDone: true }
+          );
+          renderCollapsibleGroup(
+            listEl,
+            'today',
+            '🔥 Hôm nay (theo khung giờ dự kiến)',
+            todayItems,
+            'tz-today',
+            todayYMD,
+            nowHHmm,
+            { splitTimeSlots: true }
+          );
+          renderCollapsibleGroup(
+            listEl,
+            'tomorrow',
+            '📅 Ngày mai',
+            tomorrowItems,
+            '',
+            todayYMD,
+            nowHHmm,
+            { splitTimeSlots: true }
+          );
+          renderCollapsibleGroup(
+            listEl,
+            'upcoming',
+            '🗓️ 2–7 ngày tới',
+            upcomingItems,
+            '',
+            todayYMD,
+            nowHHmm
+          );
+          renderCollapsibleGroup(
+            listEl,
+            'done',
+            '✅ Đã hoàn thành (7 ngày gần đây — có giờ xong thực tế)',
+            doneRecentItems,
+            'tz-done',
+            todayYMD,
+            nowHHmm
+          );
+        }
+
+        if (archiveBanner && archiveBannerTxt) {
+          if (archivedNotes.length > 0) {
+            archiveBanner.hidden = false;
+            const stalePart = staleUndoneNotes.length > 0 ? ` (${staleUndoneNotes.length} chưa chốt)` : '';
+            archiveBannerTxt.textContent = `📦 Có ${archivedNotes.length} ghi chú quá 7 ngày${stalePart} đã gọn trong Lịch sử`;
+          } else {
+            archiveBanner.hidden = true;
+          }
+        }
       }
 
       // View mode visibility (Tổng quan / Lịch sử / Tiến độ)
@@ -1781,31 +2670,38 @@ const featuredScheduleVenues = [
       if (secNotes) secNotes.hidden = activeView === 'progress';
       if (secDash) secDash.hidden = activeView === 'history';
       if (notesHeading) {
-        notesHeading.textContent = activeView === 'history' ? '🕒 Lịch sử ghi chép' : 'Kế hoạch 1–7 ngày tới';
+        notesHeading.textContent =
+          activeView === 'history' ? '🕒 Lịch sử & Lưu trữ sau 7 ngày' : 'Kế hoạch phân vùng thời gian';
       }
 
       document.querySelectorAll<HTMLButtonElement>('.bottom-pill-nav .bnav-btn[data-switch-view]').forEach((b) => {
         b.classList.toggle('is-active', b.dataset.switchView === activeView);
       });
+
+      updateStorageGuardUI();
     }
 
-    // 3. MỨC A: QUICK CAPTURE 4 GIÂY
+    // 3. MỨC A: QUICK CAPTURE 4 GIÂY & CHỈNH SỬA GHI CHÚ ĐÃ LƯU
     const captureText = document.getElementById('captureText') as HTMLTextAreaElement | null;
     const captureDate = document.getElementById('captureDate') as HTMLInputElement | null;
     const captureTime = document.getElementById('captureTime') as HTMLInputElement | null;
+    const captureTitleEl = document.getElementById('captureTitle');
+    const captureSubmitBtn = document.getElementById('captureSubmitBtn');
 
     function updateCaptureLivePreview() {
       const txt = captureText?.value || '';
       const parsed = parseQuickNoteText(txt);
-      if (!manualDateTouched && captureDate) captureDate.value = parsed.dateYMD;
-      if (!manualTimeTouched && captureTime) captureTime.value = parsed.timeHHmm;
+      if (!editingNoteId) {
+        if (!manualDateTouched && captureDate) captureDate.value = parsed.dateYMD;
+        if (!manualTimeTouched && captureTime) captureTime.value = parsed.timeHHmm;
+      }
 
       const curDate = captureDate?.value || parsed.dateYMD;
       const curTime = captureTime?.value || parsed.timeHHmm;
 
       const dateTag = document.getElementById('parsedDateTag');
       const hintTag = document.getElementById('parsedHintTag');
-      if (dateTag) dateTag.textContent = `📅 ${formatDisplayDate(curDate)} · ${curTime}`;
+      if (dateTag) dateTag.textContent = `📅 Dự kiến: ${formatDisplayDate(curDate)} · ${curTime}`;
       if (hintTag) {
         const parts = [parsed.detectedSport, parsed.detectedArea].filter(Boolean);
         hintTag.textContent =
@@ -1814,9 +2710,13 @@ const featuredScheduleVenues = [
     }
 
     function openCaptureSheet(prefillText = '', prefillTag: QuickNoteTag = 'priority') {
+      editingNoteId = null;
       manualDateTouched = false;
       manualTimeTouched = false;
       captureTag = prefillTag;
+
+      if (captureTitleEl) captureTitleEl.textContent = '⚡ Ghi chú nhanh (4 giây)';
+      if (captureSubmitBtn) captureSubmitBtn.textContent = '⚡ Lưu ngay (Xong)';
 
       const todayStr = formatYMD(new Date());
       const maxStr = formatYMD(addDays(new Date(), 7));
@@ -1832,6 +2732,36 @@ const featuredScheduleVenues = [
         b.classList.toggle('is-selected', b.dataset.pickTag === captureTag);
       });
 
+      updateCaptureLivePreview();
+      openSheet('captureSheet');
+      setTimeout(() => captureText?.focus(), 80);
+    }
+
+    function openEditCaptureSheet(noteId: string) {
+      const target = notes.find((n) => n.id === noteId);
+      if (!target) return;
+
+      editingNoteId = target.id;
+      manualDateTouched = true;
+      manualTimeTouched = true;
+      captureTag = target.tag;
+
+      if (captureTitleEl) captureTitleEl.textContent = '✎ Sửa ghi chú đã lưu';
+      if (captureSubmitBtn) captureSubmitBtn.textContent = '💾 Lưu thay đổi';
+
+      if (captureDate) {
+        captureDate.removeAttribute('min');
+        captureDate.max = formatYMD(addDays(new Date(), 30));
+        captureDate.value = target.dateYMD;
+      }
+      if (captureTime) captureTime.value = target.timeHHmm;
+      if (captureText) captureText.value = target.text;
+
+      document.querySelectorAll<HTMLButtonElement>('#captureTagChoices [data-pick-tag]').forEach((b) => {
+        b.classList.toggle('is-selected', b.dataset.pickTag === captureTag);
+      });
+
+      closeSheet('detailSheet');
       updateCaptureLivePreview();
       openSheet('captureSheet');
       setTimeout(() => captureText?.focus(), 80);
@@ -1911,8 +2841,11 @@ const featuredScheduleVenues = [
       const metaEl = document.getElementById('detailNoteMeta');
       if (txtEl) txtEl.textContent = note.text;
       if (metaEl) {
-        const locPart = note.pinnedVenueName ? ` · 📍 ${note.pinnedVenueName}` : '';
-        metaEl.textContent = `⏰ ${formatDisplayDate(note.dateYMD)} lúc ${note.timeHHmm}${locPart}`;
+        const parts = [`⏰ Dự kiến: ${formatDisplayDate(note.dateYMD)} lúc ${note.timeHHmm}`];
+        if (note.completedAt) parts.push(`✓ Xong thực tế: ${formatTimestampShort(note.completedAt)}`);
+        if (note.updatedAt && note.updatedAt !== note.completedAt) parts.push(`✎ Đã sửa: ${formatTimestampShort(note.updatedAt)}`);
+        if (note.pinnedVenueName) parts.push(`📍 ${note.pinnedVenueName}`);
+        metaEl.textContent = parts.join(' · ');
       }
 
       document.querySelectorAll<HTMLButtonElement>('#detailTagSwitcher [data-detail-tag]').forEach((btn) => {
@@ -2038,7 +2971,69 @@ const featuredScheduleVenues = [
 
     document.getElementById('btnResetFilters')?.addEventListener('click', () => {
       activeTagFilter = 'all';
+      searchQuery = '';
+      const searchEl = document.getElementById('noteSearchInput') as HTMLInputElement | null;
+      if (searchEl) searchEl.value = '';
       renderAll();
+    });
+
+    // Tìm kiếm tức thì (phục vụ 16–30 note/ngày)
+    const noteSearchInput = document.getElementById('noteSearchInput') as HTMLInputElement | null;
+    noteSearchInput?.addEventListener('input', () => {
+      searchQuery = noteSearchInput.value || '';
+      renderAll();
+    });
+    document.getElementById('btnClearSearch')?.addEventListener('click', () => {
+      searchQuery = '';
+      if (noteSearchInput) noteSearchInput.value = '';
+      renderAll();
+    });
+
+    // Subtab trong mục Lịch sử (Tất cả / Quá 7 ngày chưa chốt / Nhật ký đã xong)
+    document.querySelectorAll<HTMLButtonElement>('#historySubtabs .h-subtab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeHistoryTab = (btn.dataset.historyTab || 'all') as 'all' | 'stale' | 'completed';
+        renderAll();
+      });
+    });
+
+    document.getElementById('btnGoToArchiveHint')?.addEventListener('click', () => {
+      const sevenDaysAgoYMD = formatYMD(addDays(new Date(), -ACTIVE_WINDOW_DAYS));
+      const hasStaleUndone = notes.some((n) => n.tag !== 'done' && isNoteOlderThan7Days(n, sevenDaysAgoYMD));
+      activeView = 'history';
+      activeHistoryTab = hasStaleUndone ? 'stale' : 'all';
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // Tải file Sao lưu (.json) & Dọn ghi chú cũ > 90 ngày (An toàn cho Power User 30 note/ngày)
+    document.getElementById('btnExportBackup')?.addEventListener('click', () => {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        app: 'Mọi lúc Mọi nơi — Cộng Đồng Thể Thao Kli',
+        totalNotes: notes.length,
+        notes,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `kli-moi-luc-moi-noi-backup-${formatYMD(new Date())}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast(`💾 Đã tải file sao lưu ${notes.length} ghi chú!`);
+    });
+
+    document.getElementById('btnPruneOver90')?.addEventListener('click', () => {
+      const cutoff = Date.now() - SAFE_RETENTION_DAYS * 86400000;
+      const before = notes.length;
+      notes = notes.filter((n) => n.createdAt >= cutoff);
+      const removed = before - notes.length;
+      saveNotes();
+      renderAll();
+      showToast(`🧹 Đã dọn ${removed} ghi chú cũ quá 90 ngày — bộ nhớ lại siêu nhẹ!`);
     });
 
     // Starter 1-tap demo chips
@@ -2094,34 +3089,76 @@ const featuredScheduleVenues = [
       if (!rawText) return;
 
       const parsed = parseQuickNoteText(rawText);
+
+      if (editingNoteId) {
+        const existing = notes.find((n) => n.id === editingNoteId);
+        if (existing) {
+          existing.text = rawText;
+          existing.tag = captureTag;
+          existing.dateYMD = captureDate?.value || existing.dateYMD;
+          existing.timeHHmm = captureTime?.value || existing.timeHHmm;
+          existing.detectedSport = parsed.detectedSport;
+          existing.detectedArea = parsed.detectedArea;
+          existing.updatedAt = Date.now();
+          if (captureTag === 'done' && !existing.completedAt) {
+            existing.completedAt = Date.now();
+          } else if (captureTag !== 'done') {
+            delete existing.completedAt;
+          }
+        }
+        editingNoteId = null;
+        saveNotes();
+        closeSheet('captureSheet');
+        renderAll();
+        showToast('✓ Đã lưu thay đổi nội dung ghi chú!');
+        return;
+      }
+
+      const nowTs = Date.now();
       const item: QuickNoteItem = {
-        id: `n-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        id: `n-${nowTs}-${Math.random().toString(36).slice(2, 6)}`,
         text: rawText,
         tag: captureTag,
         dateYMD: captureDate?.value || parsed.dateYMD,
         timeHHmm: captureTime?.value || parsed.timeHHmm,
         detectedSport: parsed.detectedSport,
         detectedArea: parsed.detectedArea,
-        createdAt: Date.now(),
+        createdAt: nowTs,
+        completedAt: captureTag === 'done' ? nowTs : undefined,
       };
 
       notes.unshift(item);
       saveNotes();
       closeSheet('captureSheet');
       renderAll();
-      showToast('⚡ Đã lưu tức thì! Chạm ghi chú để xem gợi ý lịch tập & thêm vào Lịch.');
+      showToast('⚡ Đã lưu tức thì! Chạm ghi chú để sửa, xem gợi ý lịch tập hoặc thêm vào Lịch.');
     });
 
     // Detail Sheet Actions (Mức B)
+    document.getElementById('btnEditSavedNote')?.addEventListener('click', () => {
+      if (selectedDetailNoteId) openEditCaptureSheet(selectedDetailNoteId);
+    });
+
     document.querySelectorAll<HTMLButtonElement>('#detailTagSwitcher [data-detail-tag]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const note = notes.find((n) => n.id === selectedDetailNoteId);
         if (!note) return;
-        note.tag = (btn.dataset.detailTag as QuickNoteTag) || 'priority';
+        const nextTag = (btn.dataset.detailTag as QuickNoteTag) || 'priority';
+        note.tag = nextTag;
+        note.updatedAt = Date.now();
+        if (nextTag === 'done') {
+          note.completedAt = Date.now();
+        } else {
+          delete note.completedAt;
+        }
         saveNotes();
         renderAll();
         openDetailSheet(note.id);
-        showToast(`Đã chuyển sang ${tagLabel(note.tag)}`);
+        showToast(
+          nextTag === 'done'
+            ? `🟢 Đã chốt hoàn thành lúc ${formatTimestampShort(note.completedAt!)}`
+            : `Đã chuyển sang ${tagLabel(note.tag)}`
+        );
       });
     });
 
