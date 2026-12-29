@@ -1,6 +1,8 @@
 ---
 import { getCollection } from 'astro:content';
 import brand from '../content/settings/brand.json';
+import pmOpsSeed from '../content/ops/pm-tech-debt.json';
+import { scanRepoHealth } from '../utils/repoHealthScanner';
 import {
   isPostLive,
   getScheduledDateICT,
@@ -181,10 +183,14 @@ const buildTimeLabel = nowAtBuild.toLocaleString('vi-VN', {
   year: 'numeric',
 });
 
+const repoHealth = scanRepoHealth();
+
 const safePayloadJson = JSON.stringify({
   posts: postItems,
   locations: locationItems,
   exchange: exchangeItems,
+  repoHealth,
+  pmOpsSeed,
   buildTimeLabel,
 }).replace(/</g, '\\u003c');
 ---
@@ -266,6 +272,14 @@ const safePayloadJson = JSON.stringify({
         <div class="nav-privacy-note">Chỉ hiện tóm tắt trạng thái &amp; hạn 20 ngày (ẩn hoàn toàn SĐT).</div>
       </div>
 
+      <div class="nav-group">
+        <div class="nav-label">Quản Trị PM/PO</div>
+        <button type="button" class="nav-item" data-section="pmops">
+          <span class="nav-item-left"><span class="nav-ico">🛠️</span><span>PM/PO &amp; Nợ Tech</span></span>
+          <span class="nav-badge amber" id="sbPmOpenBadge">0 mở</span>
+        </button>
+      </div>
+
       <!-- PINNED TOP 3 MONITOR WIDGET -->
       <button type="button" class="pin-widget" id="sidebarPinWidget">
         <div class="pin-widget-top">
@@ -303,6 +317,9 @@ const safePayloadJson = JSON.stringify({
       </header>
 
       <main class="os-body" id="osBody">
+        <!-- SYSTEM HEALTH & STORAGE STRIP (PA-A: 2 ĐỒNG HỒ TÁCH BẠCH + 3 QUICK LINKS) -->
+        <section class="health-strip" id="systemHealthStrip" aria-label="Dung lượng và sức khỏe hệ thống"></section>
+
         <!-- PAGE TITLE -->
         <div class="page-head">
           <div>
@@ -357,8 +374,12 @@ const safePayloadJson = JSON.stringify({
       const POSTS = Array.isArray(DATA.posts) ? DATA.posts : [];
       const LOCATIONS = Array.isArray(DATA.locations) ? DATA.locations : [];
       const EXCHANGE = Array.isArray(DATA.exchange) ? DATA.exchange : [];
+      const REPO_HEALTH = DATA.repoHealth || null;
+      const PM_SEED = DATA.pmOpsSeed || { items: [], quickLinks: {} };
 
       const STORAGE_COL_KEY = 'kli_editorial_os_col_widths_v1';
+      const STORAGE_PM_TASKS_KEY = 'kli_editorial_os_pm_tasks_v1';
+      const STORAGE_PM_WEBHOOK_KEY = 'kli_editorial_os_pm_webhook_v1';
       const DAY_MS = 24 * 60 * 60 * 1000;
       const HOUR_MS = 60 * 60 * 1000;
       const VN_TZ = 'Asia/Ho_Chi_Minh';
@@ -502,8 +523,8 @@ const safePayloadJson = JSON.stringify({
       // --- State ---
       const vnNow = getNowVNParts();
       const state = {
-        section: 'calendar', // 'calendar' | 'posts' | 'locations' | 'exchange'
-        postView: 'calendar', // 'calendar' | 'table' | 'kanban' | 'top3'
+        section: 'calendar', // 'calendar' | 'posts' | 'locations' | 'exchange' | 'pmops'
+        postView: 'calendar', // 'calendar' | 'table' | 'kanban' | 'top3' | 'pmops'
         calMode: 'week', // 'week' | 'month'
         calAnchorYmd: vnNow.ymd,
         miniYear: vnNow.year,
@@ -511,11 +532,116 @@ const safePayloadJson = JSON.stringify({
         showExchangeOnCal: true,
         search: '',
         filter: 'all',
+        pmGroupFilter: 'all', // 'all' | 'pm_checklist' | 'tech_debt'
+        showPmAddForm: false,
+        pmSyncLabel: '💾 Đã lưu trên máy (0 Build Vercel)',
+        pmWebhookUrl: loadPmWebhookUrl(),
         sortCol: 'date',
         sortDir: 'desc',
         selectedPeek: null, // { type, id }
         colWidths: loadColWidths(),
       };
+
+      function loadPmWebhookUrl() {
+        try {
+          return (localStorage.getItem(STORAGE_PM_WEBHOOK_KEY) || '').trim();
+        } catch {
+          return '';
+        }
+      }
+
+      function savePmWebhookUrl(url) {
+        state.pmWebhookUrl = (url || '').trim();
+        try {
+          if (state.pmWebhookUrl) localStorage.setItem(STORAGE_PM_WEBHOOK_KEY, state.pmWebhookUrl);
+          else localStorage.removeItem(STORAGE_PM_WEBHOOK_KEY);
+        } catch {}
+      }
+
+      function loadPmTasks() {
+        const seedItems = Array.isArray(PM_SEED.items) ? PM_SEED.items : [];
+        try {
+          const raw = localStorage.getItem(STORAGE_PM_TASKS_KEY);
+          if (!raw) return seedItems.map((x) => ({ ...x }));
+          const saved = JSON.parse(raw);
+          if (!Array.isArray(saved)) return seedItems.map((x) => ({ ...x }));
+          // Gộp thông minh: giữ trạng thái PM đã tick trên máy + tự nạp thêm mục mới từ seed repo nếu có
+          const byId = new Map(saved.map((it) => [it.id, it]));
+          const merged = saved.map((x) => ({ ...x }));
+          seedItems.forEach((s) => {
+            if (!byId.has(s.id)) merged.push({ ...s });
+          });
+          return merged;
+        } catch {
+          return seedItems.map((x) => ({ ...x }));
+        }
+      }
+
+      let PM_TASKS = loadPmTasks();
+
+      function savePmTasks(syncRemote = true) {
+        try {
+          localStorage.setItem(STORAGE_PM_TASKS_KEY, JSON.stringify(PM_TASKS));
+        } catch {}
+        if (state.pmWebhookUrl && syncRemote) {
+          state.pmSyncLabel = '⏳ Đang đồng bộ Google Sheet...';
+          pushPmTasksToSheet();
+        } else {
+          state.pmSyncLabel = state.pmWebhookUrl
+            ? '✅ Đã đồng bộ Google Sheet (0 Build Vercel)'
+            : '💾 Đã lưu trên máy (0 Build Vercel)';
+        }
+      }
+
+      async function pushPmTasksToSheet() {
+        if (!state.pmWebhookUrl) return;
+        try {
+          await fetch(state.pmWebhookUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ items: PM_TASKS }),
+          });
+          state.pmSyncLabel = '✅ Đã đẩy đồng bộ Google Sheet (0 Build Vercel)';
+          const lbl = document.getElementById('pmSyncStatusText');
+          if (lbl) lbl.textContent = state.pmSyncLabel;
+        } catch {
+          state.pmSyncLabel = '⚠️ Lưu máy OK · Lỗi kết nối Google Sheet';
+          const lbl = document.getElementById('pmSyncStatusText');
+          if (lbl) lbl.textContent = state.pmSyncLabel;
+        }
+      }
+
+      async function pullPmTasksFromSheet() {
+        if (!state.pmWebhookUrl) return;
+        state.pmSyncLabel = '⏳ Đang tải danh sách từ Google Sheet...';
+        renderAll();
+        try {
+          const res = await fetch(state.pmWebhookUrl, { method: 'GET' });
+          const json = await res.json();
+          if (json && json.ok && Array.isArray(json.items) && json.items.length > 0) {
+            PM_TASKS = json.items;
+            savePmTasks(false);
+            state.pmSyncLabel = `✅ Đã đồng bộ ${PM_TASKS.length} mục từ Google Sheet`;
+          } else {
+            // Sheet mới tạo chưa có dòng nào -> đẩy danh sách gốc hiện tại lên Sheet
+            await pushPmTasksToSheet();
+          }
+        } catch {
+          state.pmSyncLabel = '⚠️ Không đọc được Google Sheet (kiểm tra quyền Anyone trên Web App)';
+        }
+        renderAll();
+      }
+
+      function pmStatusMeta(status) {
+        if (status === 'done') return { label: 'Đã xong', cls: 'green', dot: '🟢', next: 'todo' };
+        if (status === 'in_progress') return { label: 'Đang làm', cls: 'amber', dot: '🟡', next: 'done' };
+        return { label: 'Chờ xử lý', cls: 'red', dot: '🔴', next: 'in_progress' };
+      }
+
+      function pmGroupLabel(group) {
+        return group === 'tech_debt' ? '🔧 Nợ Tech' : '✅ Checklist PM/PO';
+      }
 
       function loadColWidths() {
         try {
@@ -537,6 +663,8 @@ const safePayloadJson = JSON.stringify({
         backdrop: document.getElementById('mobileBackdrop'),
         searchInput: document.getElementById('globalSearchInput'),
         sbPendingBadge: document.getElementById('sbPendingBadge'),
+        sbPmOpenBadge: document.getElementById('sbPmOpenBadge'),
+        systemHealthStrip: document.getElementById('systemHealthStrip'),
         sbPinRatio: document.getElementById('sbPinRatio'),
         sbPinDesc: document.getElementById('sbPinDesc'),
         sidebarPinWidget: document.getElementById('sidebarPinWidget'),
@@ -594,6 +722,59 @@ const safePayloadJson = JSON.stringify({
         return (state.colWidths[tableKey] && state.colWidths[tableKey][col.key]) || col.width;
       }
 
+      // --- System Health & Storage Strip (PA-A: 2 đồng hồ tách bạch + 3 Quick Links) ---
+      function renderHealthStrip() {
+        if (!els.systemHealthStrip || !REPO_HEALTH) return;
+        const pub = REPO_HEALTH.publicImages || { count: 0, totalMB: 0, over500KB: 0, jfifCount: 0 };
+        const docs = REPO_HEALTH.docsImages || { count: 0, totalMB: 0 };
+        const comb = REPO_HEALTH.combinedMedia || { count: 0, totalMB: 0, limitMB: 500, pct: 1, level: 'ok' };
+        const webH = REPO_HEALTH.webMediaHealth || { limitMB: 30, pct: 0, level: 'ok' };
+        const cron = REPO_HEALTH.actionsCron || { rawCron: '', runsPerMonth: 0, level: 'ok' };
+        const links = PM_SEED.quickLinks || {};
+
+        const vercelStorageUrl = links.vercelStorageUrl || 'https://vercel.com/congdongthethaokli/~/usage';
+        const vercelAnalyticsUrl =
+          links.vercelAnalyticsUrl || 'https://vercel.com/congdongthethaokli/congdongthethaokli/analytics?environment=all';
+        const githubBillingUrl = links.githubBillingUrl || 'https://github.com/settings/billing/summary';
+
+        const webAlerts = [];
+        if (pub.over500KB > 0) webAlerts.push(`⚠️ ${pub.over500KB} ảnh > 500KB`);
+        if (pub.jfifCount > 0) webAlerts.push(`⚠️ ${pub.jfifCount} file .jfif`);
+        const webMetaText =
+          webAlerts.length > 0 ? `${pub.count} ảnh · ${webAlerts.join(' · ')}` : `${pub.count} ảnh · ✅ 0 ảnh > 500KB`;
+
+        const docsNote = docs.totalMB > 0 ? `gồm ${docs.totalMB} MB docs/images` : 'docs/images đã sạch';
+
+        els.systemHealthStrip.innerHTML = `
+          <div class="health-meters">
+            <button type="button" class="h-meter lvl-${webH.level}" id="btnOpenHealthPeek1" title="Bấm để xem Top 5 ảnh nặng nhất & chi tiết sức khỏe hệ thống">
+              <div class="h-meter-top">
+                <span class="h-meter-lbl">🖼️ Ảnh Web (Vercel Deploy)</span>
+                <strong class="h-meter-val">${pub.totalMB} / ${webH.limitMB} MB</strong>
+              </div>
+              <div class="h-bar-track"><div class="h-bar-fill" style="width:${webH.pct}%"></div></div>
+              <div class="h-meter-sub">${esc(webMetaText)}</div>
+            </button>
+
+            <button type="button" class="h-meter lvl-${comb.level}" id="btnOpenHealthPeek2" title="Bấm để xem Top 5 ảnh nặng nhất & tần suất GitHub Actions">
+              <div class="h-meter-top">
+                <span class="h-meter-lbl">📦 Tổng Ảnh Repo</span>
+                <strong class="h-meter-val">${comb.totalMB} / ${comb.limitMB} MB</strong>
+              </div>
+              <div class="h-bar-track"><div class="h-bar-fill" style="width:${comb.pct}%"></div></div>
+              <div class="h-meter-sub">${comb.count} file (${esc(docsNote)}) · ${cron.level === 'warn' ? `⚡ Actions ~${cron.runsPerMonth}p/th` : '⚡ Actions tối ưu'}</div>
+            </button>
+          </div>
+
+          <div class="health-links">
+            <button type="button" class="h-qlink is-inspect" id="btnInspectTopImages">🔍 Top 5 ảnh nặng</button>
+            <a href="${esc(vercelStorageUrl)}" target="_blank" rel="noopener noreferrer" class="h-qlink">📦 Vercel Storage (10 GB) ↗</a>
+            <a href="${esc(vercelAnalyticsUrl)}" target="_blank" rel="noopener noreferrer" class="h-qlink">📈 Vercel Analytics ↗</a>
+            <a href="${esc(githubBillingUrl)}" target="_blank" rel="noopener noreferrer" class="h-qlink">⚙️ GitHub Billing ↗</a>
+          </div>
+        `;
+      }
+
       // --- Sidebar & Mini Calendar Render ---
       function renderSidebarSummary() {
         const { nowMs } = getNowVNParts();
@@ -603,6 +784,11 @@ const safePayloadJson = JSON.stringify({
           if (st.key === 'upcoming' || st.key === 'future') pendingCount++;
         });
         els.sbPendingBadge.textContent = `${pendingCount} chờ`;
+
+        if (els.sbPmOpenBadge) {
+          const pmOpen = PM_TASKS.filter((t) => t.status !== 'done').length;
+          els.sbPmOpenBadge.textContent = `${pmOpen} mở`;
+        }
 
         const { featured, top3, overflow } = computeTop3Partition(nowMs);
         els.sbPinRatio.textContent = `${top3.length} / 3`;
@@ -669,8 +855,39 @@ const safePayloadJson = JSON.stringify({
       }
 
       // --- KPI Cards ---
+      function isPmOpsActive() {
+        return state.section === 'pmops' || ((state.section === 'calendar' || state.section === 'posts') && state.postView === 'pmops');
+      }
+
       function renderKPIs() {
         const { nowMs, ymd: todayYmd } = getNowVNParts();
+        if (isPmOpsActive()) {
+          const total = PM_TASKS.length;
+          const todo = PM_TASKS.filter((t) => t.status === 'todo');
+          const p0Todo = todo.filter((t) => t.priority === 'P0').length;
+          const doing = PM_TASKS.filter((t) => t.status === 'in_progress').length;
+          const done = PM_TASKS.filter((t) => t.status === 'done').length;
+          const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+          els.kpiGrid.innerHTML = `
+            <button type="button" class="kpi-card ${state.filter === 'all' ? 'is-active' : ''}" data-kpi-filter="all">
+              <div class="kpi-top"><span>Tổng Checklist &amp; Nợ Tech</span><span class="dot dot-blue"></span></div>
+              <div class="kpi-val">${total} <span>mục · ${pct}% xong</span></div>
+            </button>
+            <button type="button" class="kpi-card ${state.filter === 'todo' ? 'is-active' : ''} ${p0Todo > 0 ? 'is-warn' : ''}" data-kpi-filter="todo">
+              <div class="kpi-top"><span>Chờ xử lý (To-do)</span><span class="dot dot-red"></span></div>
+              <div class="kpi-val">${todo.length} <span class="${p0Todo > 0 ? 'txt-warn' : ''}">${p0Todo > 0 ? `🔥 ${p0Todo} việc P0 gấp` : 'bình thường'}</span></div>
+            </button>
+            <button type="button" class="kpi-card ${state.filter === 'in_progress' ? 'is-active' : ''}" data-kpi-filter="in_progress">
+              <div class="kpi-top"><span>Đang triển khai</span><span class="dot dot-amber"></span></div>
+              <div class="kpi-val">${doing} <span>mục</span></div>
+            </button>
+            <button type="button" class="kpi-card ${state.filter === 'done' ? 'is-active' : ''}" data-kpi-filter="done">
+              <div class="kpi-top"><span>Đã hoàn thành</span><span class="dot dot-green"></span></div>
+              <div class="kpi-val">${done} <span>mục</span></div>
+            </button>
+          `;
+          return;
+        }
         if (state.section === 'calendar' || state.section === 'posts') {
           let live = 0;
           let autoPending = 0;
@@ -760,6 +977,48 @@ const safePayloadJson = JSON.stringify({
 
       // --- View Bar & Filter Chips ---
       function renderHeaderAndViewBar() {
+        const pmOpenCnt = PM_TASKS.filter((t) => t.status !== 'done').length;
+
+        if (isPmOpsActive()) {
+          els.topbarBreadcrumb.textContent = '🛠️ Quản Trị PM/PO & Nợ Tech';
+          els.pageHeading.textContent = '🛠️ Checklist PM/PO & Danh Sách Nợ Tech (Chống Quên Kế Hoạch)';
+          els.pageSubheading.textContent =
+            'Kiến trúc Lai (PA-A): bấm tick đổi trạng thái tức thì (0,1s · 0 lần Build Vercel) · Sẵn sàng đồng bộ 2 chiều qua Google Sheet.';
+          els.btnCreateKeystatic.href = '/keystatic/branch/main';
+          els.btnCreateKeystatic.textContent = '✏️ Mở Keystatic CMS';
+
+          els.viewTabs.innerHTML = `
+            <button type="button" class="vtab" data-pview="calendar">📅 Lịch</button>
+            <button type="button" class="vtab" data-pview="table">📊 Bảng Excel</button>
+            <button type="button" class="vtab" data-pview="kanban">🗂️ Kanban</button>
+            <button type="button" class="vtab" data-pview="top3">⭐ Top 3 Ghim</button>
+            <button type="button" class="vtab active" data-pview="pmops">🛠️ PM/PO &amp; Nợ Tech (${pmOpenCnt})</button>
+          `;
+
+          els.viewControls.innerHTML = `
+            <button type="button" class="ctrl-btn is-primary-mini" id="btnTogglePmAddForm">${state.showPmAddForm ? '✕ Đóng biểu mẫu' : '+ Thêm việc / Nợ Tech'}</button>
+            <button type="button" class="ctrl-btn ${state.pmWebhookUrl ? 'is-on' : ''}" id="btnConfigPmSheet">${state.pmWebhookUrl ? '🔗 Google Sheet: ĐÃ GẮN' : '⚙️ Gắn Google Sheet Sync'}</button>
+            ${state.pmWebhookUrl ? '<button type="button" class="ctrl-btn" id="btnPullPmSheet">🔄 Đồng bộ ngay</button>' : ''}
+            <button type="button" class="ctrl-btn" id="btnCopyPmJson" title="Sao chép JSON để lưu chốt cuối tháng vào repo">📋 Copy JSON</button>
+          `;
+
+          const cntAll = PM_TASKS.length;
+          const cntPm = PM_TASKS.filter((t) => t.group === 'pm_checklist').length;
+          const cntTd = PM_TASKS.filter((t) => t.group === 'tech_debt').length;
+          els.filterRow.style.display = 'flex';
+          els.filterRow.innerHTML = `
+            <button type="button" class="fpill ${state.pmGroupFilter === 'all' ? 'active' : ''}" data-pm-group="all">Tất cả nhóm (${cntAll})</button>
+            <button type="button" class="fpill ${state.pmGroupFilter === 'pm_checklist' ? 'active' : ''}" data-pm-group="pm_checklist">✅ Checklist PM/PO (${cntPm})</button>
+            <button type="button" class="fpill ${state.pmGroupFilter === 'tech_debt' ? 'active' : ''}" data-pm-group="tech_debt">🔧 Nợ Tech (${cntTd})</button>
+            <span class="filter-sep">|</span>
+            <button type="button" class="fpill ${state.filter === 'all' ? 'active' : ''}" data-filter="all">Mọi trạng thái</button>
+            <button type="button" class="fpill ${state.filter === 'todo' ? 'active' : ''}" data-filter="todo">🔴 Chờ xử lý</button>
+            <button type="button" class="fpill ${state.filter === 'in_progress' ? 'active' : ''}" data-filter="in_progress">🟡 Đang làm</button>
+            <button type="button" class="fpill ${state.filter === 'done' ? 'active' : ''}" data-filter="done">🟢 Đã xong</button>
+          `;
+          return;
+        }
+
         if (state.section === 'calendar' || state.section === 'posts') {
           const isCalSection = state.section === 'calendar';
           els.topbarBreadcrumb.textContent = isCalSection ? '📅 Lịch Xuất Bản Nội Dung' : '📰 Bài Viết & Tin Tức';
@@ -776,6 +1035,7 @@ const safePayloadJson = JSON.stringify({
             <button type="button" class="vtab ${state.postView === 'table' ? 'active' : ''}" data-pview="table">📊 Bảng Excel</button>
             <button type="button" class="vtab ${state.postView === 'kanban' ? 'active' : ''}" data-pview="kanban">🗂️ Kanban</button>
             <button type="button" class="vtab ${state.postView === 'top3' ? 'active' : ''}" data-pview="top3">⭐ Top 3 Ghim</button>
+            <button type="button" class="vtab ${state.postView === 'pmops' ? 'active' : ''}" data-pview="pmops">🛠️ PM/PO &amp; Nợ Tech (${pmOpenCnt})</button>
           `;
 
           if (state.postView === 'calendar') {
@@ -1402,6 +1662,105 @@ const safePayloadJson = JSON.stringify({
         `;
       }
 
+      // --- STAGE 5: PM/PO CHECKLIST & TECH DEBT (KIẾN TRÚC LAI PA-A) ---
+      function renderPmOpsView() {
+        const q = state.search.trim().toLowerCase();
+        const prioRank = { P0: 0, P1: 1, P2: 2 };
+        const statusRank = { in_progress: 0, todo: 1, done: 2 };
+
+        const filtered = PM_TASKS.filter((t) => {
+          if (state.pmGroupFilter !== 'all' && t.group !== state.pmGroupFilter) return false;
+          if (state.filter !== 'all' && t.status !== state.filter) return false;
+          if (q) {
+            const hay = `${t.title} ${t.planRef || ''} ${t.owner || ''} ${t.note || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        }).sort((a, b) => {
+          const sr = (statusRank[a.status] ?? 1) - (statusRank[b.status] ?? 1);
+          if (sr !== 0) return sr;
+          const pr = (prioRank[a.priority] ?? 2) - (prioRank[b.priority] ?? 2);
+          if (pr !== 0) return pr;
+          return String(a.dueDate || '9999').localeCompare(String(b.dueDate || '9999'));
+        });
+
+        const addFormHtml = state.showPmAddForm
+          ? `
+          <form class="pm-add-form" id="pmAddTaskForm">
+            <div class="pm-form-grid">
+              <input type="text" id="pmNewTitle" class="pm-input pm-span-2" placeholder="Nhập đầu việc PM/PO hoặc Nợ Tech cần theo dõi..." required />
+              <select id="pmNewGroup" class="pm-input">
+                <option value="pm_checklist">✅ Checklist PM/PO</option>
+                <option value="tech_debt">🔧 Nợ Tech</option>
+              </select>
+              <select id="pmNewPriority" class="pm-input">
+                <option value="P0">🔥 P0 — Khẩn / Bảo mật</option>
+                <option value="P1" selected>⚡ P1 — Ưu tiên cao</option>
+                <option value="P2">📌 P2 — Lộ trình sau</option>
+              </select>
+              <input type="text" id="pmNewOwner" class="pm-input" placeholder="Phụ trách (VD: Em Phong DEV, PO/PM...)" value="Em Phong DEV" />
+              <input type="text" id="pmNewPlanRef" class="pm-input" placeholder="Tài liệu liên kết (VD: Kế hoạch Bảo mật T01)" />
+              <input type="date" id="pmNewDueDate" class="pm-input" />
+              <input type="text" id="pmNewNote" class="pm-input pm-span-2" placeholder="Ghi chú ngắn (tuyệt đối không ghi mật khẩu / API Key / SĐT cá nhân)..." />
+            </div>
+            <div class="pm-form-foot">
+              <span class="pm-safe-hint">🔒 Lưu tức thì không tốn lượt Build Vercel · Không ghi thông tin nhạy cảm</span>
+              <button type="submit" class="btn-blue">+ Lưu đầu việc ngay</button>
+            </div>
+          </form>
+        `
+          : '';
+
+        const rowsHtml =
+          filtered.length === 0
+            ? '<div class="pm-empty">Không có đầu việc nào khớp bộ lọc hiện tại.</div>'
+            : filtered
+                .map((t) => {
+                  const sm = pmStatusMeta(t.status);
+                  const prioCls = t.priority === 'P0' ? 'p0' : t.priority === 'P1' ? 'p1' : 'p2';
+                  return `
+                    <div class="pm-row ${t.status === 'done' ? 'is-done' : ''}" data-peek-type="pmtask" data-peek-id="${esc(t.id)}">
+                      <button
+                        type="button"
+                        class="pm-tick-btn st-${sm.cls}"
+                        data-pm-tick="${esc(t.id)}"
+                        title="Bấm để xoay trạng thái: Chờ xử lý ➔ Đang làm ➔ Đã xong"
+                      >
+                        ${sm.dot} ${esc(sm.label)}
+                      </button>
+
+                      <div class="pm-row-body">
+                        <div class="pm-row-title">${esc(t.title)}</div>
+                        <div class="pm-row-meta">
+                          <span class="pm-prio ${prioCls}">${esc(t.priority || 'P1')}</span>
+                          <span class="pm-grp">${esc(pmGroupLabel(t.group))}</span>
+                          ${t.planRef ? `<span class="pm-plan-ref">📄 ${esc(t.planRef)}</span>` : ''}
+                          <span class="pm-owner">👤 ${esc(t.owner || 'PO/PM')}</span>
+                          ${t.dueDate ? `<span class="pm-due">🗓️ Hạn: ${esc(formatFullVN(t.dueDate))}</span>` : ''}
+                        </div>
+                      </div>
+
+                      <span class="pm-row-chev">›</span>
+                    </div>
+                  `;
+                })
+                .join('');
+
+        els.mainStage.innerHTML = `
+          <div class="pmops-wrap">
+            <div class="pm-sync-bar">
+              <span id="pmSyncStatusText">${esc(state.pmSyncLabel)}</span>
+              <div class="pm-sync-actions">
+                <span class="pm-tip-inline">👆 Bấm thẳng vào nút trạng thái để tick 1 chạm (🔴 Chờ ➔ 🟡 Đang làm ➔ 🟢 Xong)</span>
+                <button type="button" class="pm-link-btn" id="btnResetPmSeed" title="Khôi phục lại danh sách gốc từ pm-tech-debt.json">↺ Khôi phục gốc</button>
+              </div>
+            </div>
+            ${addFormHtml}
+            <div class="pm-list">${rowsHtml}</div>
+          </div>
+        `;
+      }
+
       // --- Bottom Summary Strip ---
       function renderBottomStrip() {
         const { ymd: todayYmd } = getNowVNParts();
@@ -1501,6 +1860,78 @@ const safePayloadJson = JSON.stringify({
             <a href="${esc(e.keystaticUrl)}" class="act-btn primary">✏️ Cập nhật trạng thái trên Keystatic</a>
             <a href="${esc(e.liveUrl)}" target="_blank" class="act-btn secondary">👁️ Xem trang Ghép thẻ trên Web</a>
           `;
+        } else if (type === 'pmtask') {
+          const t = PM_TASKS.find((x) => x.id === id);
+          if (!t) return;
+          const sm = pmStatusMeta(t.status);
+          els.peekTypeLabel.textContent = '🛠️ Chi tiết Đầu việc / Nợ Tech';
+          els.peekContent.innerHTML = `
+            <h2 class="peek-title">${esc(t.title)}</h2>
+            <div class="prop-table">
+              <div class="prop-row"><span>Trạng thái</span><strong><span class="pill p-${sm.cls}">${sm.dot} ${esc(sm.label)}</span></strong></div>
+              <div class="prop-row"><span>Phân nhóm</span><strong>${esc(pmGroupLabel(t.group))}</strong></div>
+              <div class="prop-row"><span>Độ ưu tiên</span><strong>${esc(t.priority || 'P1')}</strong></div>
+              <div class="prop-row"><span>Phụ trách</span><strong>${esc(t.owner || 'PO/PM')}</strong></div>
+              <div class="prop-row"><span>Tài liệu gốc</span><strong>${esc(t.planRef || 'Chưa gắn')}</strong></div>
+              <div class="prop-row"><span>Hạn dự kiến</span><strong>${t.dueDate ? esc(formatFullVN(t.dueDate)) : 'Chưa đặt'}</strong></div>
+            </div>
+            ${t.note ? `<div class="peek-note"><div class="peek-note-head">📝 Ghi chú triển khai</div><p>${esc(t.note)}</p></div>` : ''}
+            <div class="peek-note">
+              <div class="peek-note-head">⚡ Đổi nhanh trạng thái (0 Build Vercel)</div>
+              <div class="pm-peek-status-row">
+                <button type="button" class="pm-peek-st-btn ${t.status === 'todo' ? 'active' : ''}" data-pm-set-status="${esc(t.id)}" data-status-val="todo">🔴 Chờ xử lý</button>
+                <button type="button" class="pm-peek-st-btn ${t.status === 'in_progress' ? 'active' : ''}" data-pm-set-status="${esc(t.id)}" data-status-val="in_progress">🟡 Đang làm</button>
+                <button type="button" class="pm-peek-st-btn ${t.status === 'done' ? 'active' : ''}" data-pm-set-status="${esc(t.id)}" data-status-val="done">🟢 Đã xong</button>
+              </div>
+            </div>
+          `;
+          els.peekActions.innerHTML = `
+            <button type="button" class="act-btn danger" data-pm-delete="${esc(t.id)}">🗑️ Xóa đầu việc này khỏi danh sách</button>
+          `;
+        } else if (type === 'health' && REPO_HEALTH) {
+          const pub = REPO_HEALTH.publicImages;
+          const docs = REPO_HEALTH.docsImages;
+          const comb = REPO_HEALTH.combinedMedia;
+          const cron = REPO_HEALTH.actionsCron;
+          const topList = Array.isArray(REPO_HEALTH.topLargestImages) ? REPO_HEALTH.topLargestImages : [];
+          const links = PM_SEED.quickLinks || {};
+          els.peekTypeLabel.textContent = '🩺 Sức Khỏe & Dung Lượng Hệ Thống';
+          els.peekContent.innerHTML = `
+            <h2 class="peek-title">Kiểm toán tự động lúc Vercel Build</h2>
+            <div class="prop-table">
+              <div class="prop-row"><span>Ảnh Web (Vercel)</span><strong>${pub.totalMB} MB / ${REPO_HEALTH.webMediaHealth.limitMB} MB (${pub.count} ảnh)</strong></div>
+              <div class="prop-row"><span>Ảnh &gt; 500 KB</span><strong>${pub.over500KB === 0 ? '<span class="pill p-green">✅ 0 ảnh quá khổ</span>' : `<span class="pill p-amber">⚠️ ${pub.over500KB} ảnh cần nén</span>`}</strong></div>
+              <div class="prop-row"><span>File .jfif lỗi</span><strong>${pub.jfifCount === 0 ? '<span class="pill p-green">✅ 0 file</span>' : `<span class="pill p-amber">⚠️ ${pub.jfifCount} file .jfif</span>`}</strong></div>
+              <div class="prop-row"><span>Ảnh docs/images</span><strong>${docs.totalMB} MB (${docs.count} file nội bộ)</strong></div>
+              <div class="prop-row"><span>Tổng Ảnh Repo</span><strong>${comb.totalMB} MB / ${comb.limitMB} MB (${comb.pct}%)</strong></div>
+              <div class="prop-row"><span>Actions Cron</span><strong>${esc(cron.rawCron)} (~${cron.runsPerMonth} phút/tháng)</strong></div>
+            </div>
+            <div class="peek-note">
+              <div class="peek-note-head">🔍 Top 5 file ảnh nặng nhất hiện tại</div>
+              <div class="health-top-list">
+                ${
+                  topList.length === 0
+                    ? '<p>Chưa ghi nhận file ảnh nào.</p>'
+                    : topList
+                        .map(
+                          (img, i) => `
+                      <div class="ht-item">
+                        <span class="ht-rank">#${i + 1}</span>
+                        <span class="ht-path" title="${esc(img.relPath)}">${esc(img.relPath)}</span>
+                        <strong class="ht-size ${img.area === 'docs' ? 'is-docs' : ''}">${img.sizeKB} KB</strong>
+                      </div>
+                    `
+                        )
+                        .join('')
+                }
+              </div>
+            </div>
+          `;
+          els.peekActions.innerHTML = `
+            <a href="${esc(links.vercelStorageUrl || 'https://vercel.com/congdongthethaokli/~/usage')}" target="_blank" rel="noopener noreferrer" class="act-btn primary">📦 Mở Vercel Deployment Storage (10 GB) ↗</a>
+            <a href="${esc(links.vercelAnalyticsUrl || 'https://vercel.com/congdongthethaokli/congdongthethaokli/analytics?environment=all')}" target="_blank" rel="noopener noreferrer" class="act-btn secondary">📈 Mở Vercel Analytics ↗</a>
+            <a href="${esc(links.githubBillingUrl || 'https://github.com/settings/billing/summary')}" target="_blank" rel="noopener noreferrer" class="act-btn secondary">⚙️ Mở GitHub Billing ↗</a>
+          `;
         }
 
         els.sidePeek.classList.add('is-open');
@@ -1516,12 +1947,15 @@ const safePayloadJson = JSON.stringify({
 
       // --- Master Render ---
       function renderAll() {
+        renderHealthStrip();
         renderSidebarSummary();
         renderMiniCalendar();
         renderKPIs();
         renderHeaderAndViewBar();
 
-        if (state.section === 'calendar' || state.section === 'posts') {
+        if (isPmOpsActive()) {
+          renderPmOpsView();
+        } else if (state.section === 'calendar' || state.section === 'posts') {
           if (state.postView === 'calendar') renderCalendarView();
           else if (state.postView === 'table') renderTableView('posts');
           else if (state.postView === 'kanban') renderKanbanView();
@@ -1543,7 +1977,8 @@ const safePayloadJson = JSON.stringify({
           state.section = sec;
           state.filter = 'all';
           if (sec === 'calendar') state.postView = 'calendar';
-          if (sec === 'posts' && state.postView === 'calendar') state.postView = 'table';
+          if (sec === 'posts' && (state.postView === 'calendar' || state.postView === 'pmops')) state.postView = 'table';
+          if (sec === 'pmops') state.postView = 'pmops';
           closeMobileSidebar();
           renderAll();
           return;
@@ -1571,9 +2006,134 @@ const safePayloadJson = JSON.stringify({
 
         const pviewBtn = e.target.closest('.vtab[data-pview]');
         if (pviewBtn) {
-          state.postView = pviewBtn.dataset.pview;
-          if (state.postView === 'calendar') state.section = 'calendar';
+          const nextV = pviewBtn.dataset.pview;
+          state.postView = nextV;
+          state.filter = 'all';
+          if (nextV === 'calendar') state.section = 'calendar';
+          else if (nextV === 'pmops') state.section = 'pmops';
+          else state.section = 'posts';
           renderAll();
+          return;
+        }
+
+        // --- Health Peek Triggers ---
+        if (e.target.closest('#btnOpenHealthPeek1') || e.target.closest('#btnOpenHealthPeek2') || e.target.closest('#btnInspectTopImages')) {
+          openPeek('health', 'repo-health');
+          return;
+        }
+
+        // --- PM/PO & Tech Debt Interactions (Kiến trúc Lai PA-A) ---
+        const pmTickBtn = e.target.closest('[data-pm-tick]');
+        if (pmTickBtn) {
+          e.stopPropagation();
+          const tid = pmTickBtn.dataset.pmTick;
+          const target = PM_TASKS.find((x) => x.id === tid);
+          if (target) {
+            target.status = pmStatusMeta(target.status).next;
+            target.updatedAt = new Date().toISOString();
+            savePmTasks(true);
+            renderAll();
+            if (state.selectedPeek && state.selectedPeek.type === 'pmtask' && state.selectedPeek.id === tid) {
+              openPeek('pmtask', tid);
+            }
+          }
+          return;
+        }
+
+        const pmSetBtn = e.target.closest('[data-pm-set-status]');
+        if (pmSetBtn) {
+          const tid = pmSetBtn.dataset.pmSetStatus;
+          const nextSt = pmSetBtn.dataset.statusVal;
+          const target = PM_TASKS.find((x) => x.id === tid);
+          if (target && nextSt) {
+            target.status = nextSt;
+            target.updatedAt = new Date().toISOString();
+            savePmTasks(true);
+            renderAll();
+            openPeek('pmtask', tid);
+          }
+          return;
+        }
+
+        const pmDelBtn = e.target.closest('[data-pm-delete]');
+        if (pmDelBtn) {
+          const tid = pmDelBtn.dataset.pmDelete;
+          if (window.confirm('Xóa đầu việc này khỏi danh sách PM/PO & Nợ Tech?')) {
+            PM_TASKS = PM_TASKS.filter((x) => x.id !== tid);
+            savePmTasks(true);
+            closePeek();
+            renderAll();
+          }
+          return;
+        }
+
+        const pmGrpBtn = e.target.closest('[data-pm-group]');
+        if (pmGrpBtn) {
+          state.pmGroupFilter = pmGrpBtn.dataset.pmGroup || 'all';
+          renderAll();
+          return;
+        }
+
+        if (e.target.closest('#btnTogglePmAddForm')) {
+          state.showPmAddForm = !state.showPmAddForm;
+          renderAll();
+          if (state.showPmAddForm) {
+            setTimeout(() => document.getElementById('pmNewTitle')?.focus(), 40);
+          }
+          return;
+        }
+
+        if (e.target.closest('#btnConfigPmSheet')) {
+          const entered = window.prompt(
+            'Dán URL Web App Google Apps Script (scripts/google-apps-script-pm-ops.gs) để đồng bộ 2 chiều PC ⇄ iPhone.\nĐể trống và bấm OK nếu muốn tắt đồng bộ Sheet:',
+            state.pmWebhookUrl || ''
+          );
+          if (entered !== null) {
+            savePmWebhookUrl(entered);
+            if (state.pmWebhookUrl) {
+              pullPmTasksFromSheet();
+            } else {
+              state.pmSyncLabel = '💾 Đã tắt Google Sheet · Đang lưu trên máy (0 Build Vercel)';
+              renderAll();
+            }
+          }
+          return;
+        }
+
+        if (e.target.closest('#btnPullPmSheet')) {
+          pullPmTasksFromSheet();
+          return;
+        }
+
+        if (e.target.closest('#btnCopyPmJson')) {
+          const snapshot = JSON.stringify(
+            {
+              version: getNowVNParts().ymd,
+              note: PM_SEED.note || '',
+              quickLinks: PM_SEED.quickLinks || {},
+              items: PM_TASKS,
+            },
+            null,
+            2
+          );
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(snapshot).then(() => {
+              state.pmSyncLabel = '📋 Đã sao chép JSON mới nhất — sẵn sàng dán cập nhật vào pm-tech-debt.json!';
+              const lbl = document.getElementById('pmSyncStatusText');
+              if (lbl) lbl.textContent = state.pmSyncLabel;
+            });
+          } else {
+            window.prompt('Sao chép JSON bên dưới:', snapshot);
+          }
+          return;
+        }
+
+        if (e.target.closest('#btnResetPmSeed')) {
+          if (window.confirm('Khôi phục danh sách về bản gốc pm-tech-debt.json trên repo? (Các thay đổi cục bộ chưa đồng bộ sẽ đặt lại)')) {
+            PM_TASKS = (Array.isArray(PM_SEED.items) ? PM_SEED.items : []).map((x) => ({ ...x }));
+            savePmTasks(true);
+            renderAll();
+          }
           return;
         }
 
@@ -1697,6 +2257,36 @@ const safePayloadJson = JSON.stringify({
         }
       });
 
+      document.addEventListener('submit', (e) => {
+        if (e.target && e.target.id === 'pmAddTaskForm') {
+          e.preventDefault();
+          const title = (document.getElementById('pmNewTitle')?.value || '').trim();
+          if (!title) return;
+          const group = document.getElementById('pmNewGroup')?.value || 'pm_checklist';
+          const priority = document.getElementById('pmNewPriority')?.value || 'P1';
+          const owner = (document.getElementById('pmNewOwner')?.value || 'PO/PM').trim();
+          const planRef = (document.getElementById('pmNewPlanRef')?.value || '').trim();
+          const dueDate = (document.getElementById('pmNewDueDate')?.value || '').trim();
+          const note = (document.getElementById('pmNewNote')?.value || '').trim();
+
+          PM_TASKS.unshift({
+            id: `pm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            group,
+            title,
+            planRef,
+            owner,
+            priority,
+            status: 'todo',
+            dueDate,
+            note,
+            updatedAt: new Date().toISOString(),
+          });
+          state.showPmAddForm = false;
+          savePmTasks(true);
+          renderAll();
+        }
+      });
+
       els.searchInput.addEventListener('input', (e) => {
         state.search = e.target.value || '';
         renderAll();
@@ -1733,6 +2323,9 @@ const safePayloadJson = JSON.stringify({
       }, 60000);
 
       renderAll();
+      if (state.pmWebhookUrl) {
+        pullPmTasksFromSheet();
+      }
     })();
   </script>
 
@@ -2511,6 +3104,198 @@ const safePayloadJson = JSON.stringify({
     .act-btn.primary:hover { background: #1a73cc; }
     .act-btn.secondary { background: #fff; color: var(--text); border: 1px solid var(--border-strong); }
     .act-btn.secondary:hover { background: var(--bg-sidebar); }
+    .act-btn.danger { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .act-btn.danger:hover { background: #fee2e2; }
+
+    /* SYSTEM HEALTH & STORAGE STRIP (PA-A) */
+    .health-strip {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: #fafaf9;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .health-meters {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(220px, 1fr));
+      gap: 10px;
+      flex: 1 1 460px;
+    }
+    .h-meter {
+      text-align: left;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .h-meter:hover { border-color: var(--accent); box-shadow: 0 2px 8px rgba(35, 131, 226, 0.08); }
+    .h-meter.lvl-warn { border-color: #f3dfb1; background: #fffdf5; }
+    .h-meter.lvl-danger { border-color: #fca5a5; background: #fef2f2; }
+    .h-meter-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; }
+    .h-meter-lbl { color: var(--text-muted); font-weight: 600; }
+    .h-meter-val { font-weight: 800; color: var(--text); font-size: 12px; }
+    .h-bar-track { height: 6px; border-radius: 99px; background: #ecebe8; overflow: hidden; }
+    .h-bar-fill { height: 100%; border-radius: 99px; background: #16a34a; transition: width 0.25s ease; }
+    .h-meter.lvl-warn .h-bar-fill { background: #d97706; }
+    .h-meter.lvl-danger .h-bar-fill { background: #dc2626; }
+    .h-meter-sub { font-size: 11px; color: var(--text-muted); }
+
+    .health-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .h-qlink {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .h-qlink:hover { background: var(--bg-hover); border-color: #c5c4c0; }
+    .h-qlink.is-inspect { background: var(--accent-soft); border-color: #bfdbfe; color: #1d4ed8; }
+
+    .health-top-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .ht-item { display: flex; align-items: center; gap: 7px; font-size: 11.3px; }
+    .ht-rank { font-weight: 800; color: var(--text-soft); width: 20px; flex-shrink: 0; }
+    .ht-path { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: Consolas, monospace; font-size: 10.8px; color: var(--text); }
+    .ht-size { flex-shrink: 0; font-size: 11px; color: #b91c1c; }
+    .ht-size.is-docs { color: #b45309; }
+
+    /* PM/PO CHECKLIST & TECH DEBT WORKSPACE */
+    .dot-red { background: #e11d48; }
+    .p-red { background: #fee2e2; color: #b91c1c; }
+    .nav-badge.amber { background: var(--amber-bg); color: var(--amber-fg); }
+    .filter-sep { color: var(--border-strong); padding: 0 2px; align-self: center; }
+    .ctrl-btn.is-primary-mini { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .ctrl-btn.is-primary-mini:hover { background: #1a73cc; }
+
+    .pmops-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .pm-sync-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--bg-sidebar);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 11.8px;
+      font-weight: 600;
+    }
+    .pm-sync-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .pm-tip-inline { color: var(--text-muted); font-weight: 500; font-size: 11.5px; }
+    .pm-link-btn { font-size: 11.5px; font-weight: 600; color: var(--text-muted); text-decoration: underline; }
+    .pm-link-btn:hover { color: var(--text); }
+
+    .pm-add-form {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .pm-form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .pm-span-2 { grid-column: span 2; }
+    .pm-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      font-family: inherit;
+      font-size: 12.5px;
+      color: var(--text);
+      outline: none;
+    }
+    .pm-input:focus { border-color: var(--accent); }
+    .pm-form-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .pm-safe-hint { font-size: 11.3px; color: var(--text-muted); }
+
+    .pm-list { display: flex; flex-direction: column; gap: 7px; }
+    .pm-empty { padding: 24px; text-align: center; color: var(--text-muted); border: 1px dashed var(--border-strong); border-radius: 8px; }
+    .pm-row {
+      display: grid;
+      grid-template-columns: 122px 1fr 16px;
+      gap: 12px;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .pm-row:hover { border-color: var(--border-strong); background: #fcfcfb; }
+    .pm-row.is-done { background: #fafaf9; opacity: 0.72; }
+    .pm-row.is-done .pm-row-title { text-decoration: line-through; color: var(--text-muted); }
+
+    .pm-tick-btn {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+      border: 1px solid transparent;
+      transition: transform 0.1s ease;
+    }
+    .pm-tick-btn:active { transform: scale(0.96); }
+    .pm-tick-btn.st-red { background: #fff1f2; color: #be123c; border-color: #fda4af; }
+    .pm-tick-btn.st-amber { background: #fffbeb; color: #b45309; border-color: #fcd34d; }
+    .pm-tick-btn.st-green { background: #ecfdf5; color: #047857; border-color: #6ee7b7; }
+
+    .pm-row-body { min-width: 0; }
+    .pm-row-title { font-size: 13px; font-weight: 700; color: var(--text); line-height: 1.38; }
+    .pm-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font-size: 11.3px; color: var(--text-muted); }
+    .pm-prio { padding: 1px 6px; border-radius: 5px; font-size: 10.5px; font-weight: 800; }
+    .pm-prio.p0 { background: #fee2e2; color: #b91c1c; }
+    .pm-prio.p1 { background: #fef3c7; color: #92400e; }
+    .pm-prio.p2 { background: #e0f2fe; color: #0369a1; }
+    .pm-grp { background: var(--gray-bg); color: var(--gray-fg); padding: 1px 7px; border-radius: 5px; font-weight: 600; }
+    .pm-plan-ref { background: var(--accent-soft); color: #1d4ed8; padding: 1px 7px; border-radius: 5px; font-weight: 600; }
+    .pm-row-chev { color: var(--text-soft); font-size: 16px; text-align: right; }
+
+    .pm-peek-status-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+    .pm-peek-st-btn {
+      padding: 6px 6px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .pm-peek-st-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+
+    @media (max-width: 780px) {
+      .health-meters { grid-template-columns: 1fr; }
+      .pm-form-grid { grid-template-columns: 1fr; }
+      .pm-span-2 { grid-column: span 1; }
+      .pm-row { grid-template-columns: 105px 1fr 12px; gap: 8px; }
+    }
 
     .icon-btn {
       width: 28px;
