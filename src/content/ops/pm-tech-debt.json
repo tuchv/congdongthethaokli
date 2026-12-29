@@ -1,0 +1,132 @@
+{
+  "version": "2026-12-29",
+  "note": "Danh sách gốc (Seed Data) Checklist PM/PO & Nợ Tech — chỉ lưu tên đầu việc và trạng thái, tuyệt đối không ghi mật khẩu/API Key/SĐT cá nhân.",
+  "quickLinks": {
+    "vercelStorageUrl": "https://vercel.com/congdongthethaokli/~/usage",
+    "vercelAnalyticsUrl": "https://vercel.com/congdongthethaokli/congdongthethaokli/analytics?environment=all",
+    "githubBillingUrl": "https://github.com/settings/billing/summary"
+  },
+  "items": [
+    {
+      "id": "td-01-security-auth-private",
+      "group": "tech_debt",
+      "title": "Khóa mật khẩu nội bộ /quan-tri-bai-viet & khóa Repo GitHub chế độ Private",
+      "planRef": "Kế hoạch Bảo mật T01/2027",
+      "owner": "Em Phong DEV + PO/PM",
+      "priority": "P0",
+      "status": "todo",
+      "dueDate": "2027-01-10",
+      "note": "Gắn lớp đăng nhập nội bộ cho trang quản trị và xác minh repo congdongthethaokli đang đặt Private trên GitHub."
+    },
+    {
+      "id": "td-02-three-safety-locks",
+      "group": "tech_debt",
+      "title": "Bật 3 chốt phòng ngừa dài hạn (Actions cron -85%, .gitignore, .gitattributes LF)",
+      "planRef": "Báo cáo Tài nguyên Q1/2027",
+      "owner": "Em Phong DEV",
+      "priority": "P0",
+      "status": "todo",
+      "dueDate": "2027-01-05",
+      "note": "Giảm tần suất scheduled-publish.yml từ 48 lần/ngày xuống 5-6 khung giờ vàng + fetch-depth: 1; thêm chuẩn LF chống lệch dòng."
+    },
+    {
+      "id": "pm-03-migrate-docs-images",
+      "group": "pm_checklist",
+      "title": "PO/PM tự copy thư mục docs/images/ (20,39 MB) sang Google Drive cá nhân rồi báo dọn khỏi GitHub",
+      "planRef": "Báo cáo Tài nguyên Q1/2027",
+      "owner": "PO/PM",
+      "priority": "P1",
+      "status": "todo",
+      "dueDate": "2027-01-12",
+      "note": "PO/PM tự thao tác trên máy tính (không cần cấp quyền Drive cho AI), sau đó báo em Phong gỡ ảnh PNG Canva khỏi kho Git."
+    },
+    {
+      "id": "td-04-vercel-analytics-klitrack",
+      "group": "tech_debt",
+      "title": "Triển khai Vercel Analytics + wrapper kliTrack (sẵn sàng cắm mã GA4 trong Keystatic)",
+      "planRef": "Kế hoạch Analytics 3 Tháng",
+      "owner": "Em Phong DEV + Anh Giang",
+      "priority": "P1",
+      "status": "todo",
+      "dueDate": "2027-01-15",
+      "note": "Đo lường mục tiêu 300 lượt truy cập tự nhiên & 50 tương tác theo Kiến trúc 3 đường ống đã duyệt."
+    },
+    {
+      "id": "pm-05-clean-base64-md-drive",
+      "group": "pm_checklist",
+      "title": "Dọn 12 file .md cũ dính Base64 (700 KB–1,5 MB) & tách Kho Mật Cấp 3 trên Drive",
+      "planRef": "Kế hoạch Nguồn Nội Dung T01/2027",
+      "owner": "Chị Đông + Anh Trô",
+      "priority": "P1",
+      "status": "todo",
+      "dueDate": "2027-01-15",
+      "note": "Lọc sạch Base64 rác để gom thành 6 File Master siêu nhẹ nạp lại vào NotebookLM và tách SĐT đối tác ra Kho Mật."
+    },
+    {
+      "id": "pm-06-fix-jfif-and-quota-ritual",
+      "group": "pm_checklist",
+      "title": "Xử lý 2 file ảnh lỗi .jfif tồn đọng & thiết lập lịch soi 2 đồng hồ mùng 01 & 15 hàng tháng",
+      "planRef": "Báo cáo Tài nguyên Q1/2027",
+      "owner": "Chị Đông + Anh Trô",
+      "priority": "P1",
+      "status": "todo",
+      "dueDate": "2027-01-15",
+      "note": "Chuyển đổi 2 file .jfif (bài đa dạng hóa tập luyện & bài Maika) sang .jpg chuẩn và chụp đồng hồ Vercel/GitHub định kỳ."
+    },
+    {
+      "id": "td-07-voucher-missions",
+      "group": "tech_debt",
+      "title": "Mở hạng mục Voucher / Quà tặng miễn phí theo nhiệm vụ tương tác (tham khảo MoMo)",
+      "planRef": "Kế hoạch Voucher & Quà Tặng",
+      "owner": "Anh Giang + Em Phong DEV",
+      "priority": "P2",
+      "status": "todo",
+      "dueDate": "2027-02-10",
+      "note": "Tăng giữ chân hội viên quay lại website làm nhiệm vụ tương tác nhận quà/ưu đãi tập thử từ đối tác CLB."
+    },
+    {
+      "id": "td-08-separate-media-r2",
+      "group": "tech_debt",
+      "title": "Tách tầng Media sự kiện (Lookbook, Workshop) sang Cloudflare R2 Free (10 GB) / Drive CDN",
+      "planRef": "Báo cáo Tài nguyên Q1/2027",
+      "owner": "Em Phong DEV",
+      "priority": "P2",
+      "status": "todo",
+      "dueDate": "2027-02-20",
+      "note": "Đảm bảo các album sự kiện năm 2027 không còn đẩy ảnh gốc vào kho GitHub, giữ mỗi bản Deploy nhẹ dưới 25 MB."
+    },
+    {
+      "id": "td-09-moi-luc-moi-noi-phase2",
+      "group": "tech_debt",
+      "title": "Nâng cấp Mọi lúc Mọi nơi GĐ2: Voice-to-Note 0đ (>50 users) + IndexedDB (30 note/ngày)",
+      "planRef": "Kế hoạch Mọi lúc Mọi nơi",
+      "owner": "Em Phong DEV",
+      "priority": "P2",
+      "status": "todo",
+      "dueDate": "2027-03-10",
+      "note": "Kích hoạt Web Speech API (vi-VN) khi vượt 50 người dùng thật và chuyển tầng lưu cục bộ sang IndexedDB (50 MB–1 GB+)."
+    },
+    {
+      "id": "pm-10-skill-content-social",
+      "group": "pm_checklist",
+      "title": "Triển khai lệnh /content-social (xuất nhanh bản đăng Zalo Group & Facebook từ bài .mdoc)",
+      "planRef": "Đề Xuất Bộ Skills Content Kli",
+      "owner": "Anh Trô + Anh Giang",
+      "priority": "P2",
+      "status": "todo",
+      "dueDate": "2027-03-20",
+      "note": "Đợi PO/PM chốt yêu cầu kỹ thuật content chi tiết hơn cho từng kênh Zalo/Facebook rồi triển khai GĐ2."
+    },
+    {
+      "id": "td-11-compress-public-images",
+      "group": "tech_debt",
+      "title": "Nén 28 ảnh > 500 KB trong public/images/ (giảm 44,92 MB ➔ 10,23 MB, tiết kiệm 88,3%)",
+      "planRef": "Báo cáo Tài nguyên Q1/2027",
+      "owner": "Em Phong DEV",
+      "priority": "P0",
+      "status": "done",
+      "dueDate": "2026-12-29",
+      "note": "Đã nén xong 28/28 ảnh, tự giữ chiều EXIF iPhone, cập nhật đồng bộ 26 file bài viết/CLB, 0 link gãy."
+    }
+  ]
+}
