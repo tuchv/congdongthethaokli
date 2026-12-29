@@ -1,0 +1,27 @@
+{
+  "name": "HyperFit Premier Wellness — Vincom Long Biên",
+  "region": "ha-noi",
+  "area": "long-bien",
+  "areaName": "Long Biên",
+  "sport": "gym",
+  "address": "Tầng 5, TTTM Vincom Plaza Long Biên, TP. Hà Nội",
+  "phone": "0399486665",
+  "priceRange": "Liên hệ trực tiếp CLB (Có đăng ký tập thử miễn phí)",
+  "rating": "4.8",
+  "reviewsCount": 20,
+  "badge": "Wellness & Pool 3.000m²",
+  "supportCali": "Đang triển khai chiến dịch Rebuild Trust (vòng quay tặng gói 12 tháng cho hội viên sở hữu thẻ tại Royal City, Times City, Landmark 81 — kiểm tra lại hiệu lực sau 01/01/2027)",
+  "specialOffer": "Đăng ký tập thử miễn phí tại hyperfit.vn/dang-ky-tap-thu-hyperfit/ · Chiến dịch Rebuild Trust (còn 5 ngày cuối tính từ 27/12/2026, cần xác minh lại khi hết hạn)",
+  "description": "Tổ hợp Wellness & Pool quy mô 3.000m² tọa lạc tại Tầng 5 Vincom Plaza Long Biên. Quy tụ đầy đủ Gym, KickFit – Boxing, các lớp Group X (BodyPump, BodyCombat, BodyBalance, Zumba, Cycling, Yoga, HIIT), phòng máy Pilates, giãn cơ trị liệu và bể bơi điện phân muối chuẩn 5 sao kèm bể sục Jacuzzi, xông hơi khô – ướt.",
+  "notes": "Đối chiếu từ website chính thức hyperfit.vn ngày 29/12/2026. Website chưa công bố giờ mở cửa chung (riêng lịch Pilates hoạt động 09:00–20:00) và bảng giá niêm yết công khai; vui lòng liên hệ hotline 0399486665 hoặc email hyperfitvn@gmail.com để cập nhật chi tiết.",
+  "facilities": [
+    "Quy mô 3.000m² tại Tầng 5 Vincom Long Biên",
+    "Bể bơi điện phân muối chuẩn 5 sao",
+    "Bể sục Jacuzzi & Xông hơi khô – ướt (Sauna)",
+    "Gym, KickFit, Boxing & Đo chỉ số InBody",
+    "Group X (BodyPump, BodyCombat, BodyBalance, Zumba, Cycling, Yoga)",
+    "Phòng máy Pilates & Giãn cơ trị liệu / Recovery",
+    "Ứng dụng HyperFit App đặt lịch (iOS & Android)"
+  ],
+  "isFeatured": true
+}
