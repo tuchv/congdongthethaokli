@@ -1,27 +1,29 @@
 ---
-title: >-
-  Phân Tích Giao Diện Lịch Tuần Thông Minh Của GX Việt Cho Hội Viên Mê Từng Bộ Môn
+title: Phân Tích Giao Diện Đặt Lịch Tập Của GX Việt Cho Hội Viên Mê Từng Bộ Môn
 summary: >-
-  Bóc tách 5 điểm UX tinh tế trên gxviet.com/#lich-tap giúp hội viên chỉ theo đuổi 1 bộ môn (BodyCombat, BodyPump, Cycling...) lọc lớp, đọc độ nóng chỗ ngồi và xem lịch mobile cực nhanh.
+  Bóc tách 5 điểm UX tinh tế trên gxviet.com/#lich-tap giúp hội viên chỉ theo
+  đuổi 1 bộ môn (BodyCombat, BodyPump, Cycling...) lọc lớp, đọc độ nóng chỗ ngồi
+  và xem lịch mobile cực nhanh.
 publishedDate: 2026-12-31
 author: Ban Biên Tập Kli
-status: draft
+status: scheduled
 scheduledDate: 2026-12-31
 scheduledTime: '12:00'
 category: group-x
 tags:
-  - UX Lịch Tập
+  - Lịch Tập
   - GX Việt
   - Group X
   - Đặt Lịch Thông Minh
   - Trải Nghiệm Hội Viên
+coverImage: >-
+  /images/posts/phan-tich-giao-dien-dat-lich-tap-cua-gx-viet-cho-hoi-vien-me-tung-bo-mon/coverImage.png
 isFeatured: false
 featuredPosition: '3'
 venueReview:
   isReviewPost: false
   overallRating: '5.0'
 ---
-
 Với hội viên Group X, một trong những rào cản khó chịu nhất mỗi đầu tuần là phải "căng mắt" dò bảng lịch PDF hoặc ảnh chụp tĩnh hàng chục lớp chi chít chỉ để tìm xem bộ môn tủ của mình (như `BODYCOMBAT`, `BODYPUMP` hay `CYCLING`) diễn ra vào những khung giờ nào. Qua khảo sát trực tiếp trải nghiệm thực tế trên **`https://gxviet.com/#lich-tap`** (cả bản máy tính lẫn màn hình điện thoại `390×844` ngày **29/12/2026**), giao diện lịch tuần của GX Việt cho thấy **5 thiết kế UX rất đáng học hỏi** dành riêng cho nhóm hội viên đam mê từng bộ môn riêng lẻ.
 
 {% callout
@@ -33,7 +35,7 @@ Với hội viên Group X, một trong những rào cản khó chịu nhất m�
 
 Điểm thông minh lớn nhất trên `gxviet.com/#lich-tap` nằm ở cách trang xử lý khi người dùng bấm chọn 1 bộ môn đơn lẻ (ví dụ bấm chip **`BODYCOMBAT`**):
 
-- **Không ẩn biến mất các lớp khác:** Thay vì xóa sạch lưới 7 ngày khiến bảng lịch bị co rúm và mất mốc thời gian, hệ thống gắn trạng thái làm mờ (`.dim`) cho các lớp không khớp, giữ các thẻ **`BODYCOMBAT` sáng rực nổi bật trên nền lưới cũ**.
+- **Không ẩn biến mất các lớp khác:** Thay vì xóa sạch lưới 7 ngày khiến bảng lịch bị co rúm và mất mốc thời gian, hệ thống gắn trạng thái làm mờ (`.dim`) cho các lớp không khớp, giữ các thẻ **`BODYCOMBAT`** **sáng rực nổi bật trên nền lưới cũ**.
 - **Hiển thị bộ đếm kết quả tức thì:** Ngay cạnh ô chọn HLV xuất hiện nhãn **`7 lớp phù hợp`** kèm nút **`Bỏ lọc ×`** 1 chạm.
 - **Lợi ích thực tế cho hội viên:** Chỉ trong 1 giây liếc mắt, người mê `BODYCOMBAT` vừa thấy đủ 7 khung giờ cả tuần, vừa nhận ra ngay lớp liền trước/liền sau của mình là gì (ví dụ tối Thứ Bảy có thể ghép đôi `17:10 BODYPUMP` + `18:20 BODYCOMBAT`) mà không cần chuyển qua lại nhiều tab.
 
@@ -42,14 +44,14 @@ Với hội viên Group X, một trong những rào cản khó chịu nhất m�
 Thay vì dùng ô gõ chữ tìm kiếm (dễ gõ sai chính tả trên điện thoại khi đang đi đường), GX Việt thiết kế thanh **chip lọc 1 chạm** phân cụm rõ theo từng phòng (`GX STUDIO` và `CYCLING STUDIO`) kèm chip gộp **`Les Mills`** (`21 lớp`):
 
 - **Mã màu đồng nhất từ chip lọc đến vạch dọc trên thẻ lớp:** Chấm màu nhỏ trên nút lọc khớp chính xác với vạch màu cạnh trái của thẻ lớp trong bảng — ví dụ `BODYPUMP` (đỏ đậm `#aa1714`), `BODYCOMBAT` (xanh oliu `#9cca5a`), `BODYBALANCE` (xanh lá `#5ea236`), `BODY JAM` (vàng `#ffdd01`), `CYCLING` (cam đất `#df6b3a`) và `FREE SPIN` (xanh cyan `#00c7fc`).
-- **Tự động lọc bỏ bộ môn không mở lớp tuần đó:** Dù CLB có tổng cộng 16 bộ môn, thanh lọc trên `#lich-tap` chỉ hiện **10 chip bộ môn thực sự có lớp trong tuần `28/12–03/01`** (tự ẩn `ZUMBA`, `YOGA`, `HIIT CYCLE` khi tuần đó là 0 lớp), giúp hội viên không bao giờ bấm nhầm vào bộ môn trống lịch.
+- **Tự động lọc bỏ bộ môn không mở lớp tuần đó:** Dù CLB có tổng cộng 16 bộ môn, thanh lọc trên `#lich-tap` chỉ hiện **10 chip bộ môn thực sự có lớp trong tuần** **`28/12–03/01`** (tự ẩn `ZUMBA`, `YOGA`, `HIIT CYCLE` khi tuần đó là 0 lớp), giúp hội viên không bao giờ bấm nhầm vào bộ môn trống lịch.
 
 ## 3. Lọc Kép "Bộ Môn + HLV" (Logic AND) & Lối Tắt Nhảy Từ Khối "Hôm Nay"
 
 Rất nhiều hội viên Group X không chỉ trung thành với 1 bộ môn mà còn đi tập theo "gu" của **1 Huấn luyện viên cụ thể**. Giao diện giải quyết gọn bằng 2 lớp thao tác:
 
 - **Kết hợp 2 chiều mượt mà:** Bấm chip **`BODYCOMBAT`** + chọn HLV **`Liam`** trong danh sách 23 HLV có lịch tuần ➔ bảng lịch lập tức khoanh vùng đúng **`2 lớp phù hợp`** (tối T3 29/12 & tối T7 02/01).
-- **Lối tắt nhảy ngữ cảnh thông minh:** Ở đầu trang (khối **Hôm nay**) và mục **Đội ngũ HLV (`#hlv`)**, bấm vào bất kỳ lớp nào hoặc nút *"Xem lịch →"* của HLV sẽ tự động cuộn thẳng xuống `#lich-tap` và **bật sẵn bộ lọc tương ứng** — cắt giảm tối đa số cú chạm.
+- **Lối tắt nhảy ngữ cảnh thông minh:** Ở đầu trang (khối **Hôm nay**) và mục **Đội ngũ HLV (****`#hlv`****)**, bấm vào bất kỳ lớp nào hoặc nút *"Xem lịch →"* của HLV sẽ tự động cuộn thẳng xuống `#lich-tap` và **bật sẵn bộ lọc tương ứng** — cắt giảm tối đa số cú chạm.
 - **Nút nhảy nhanh giữa 2 phòng:** Ngay tiêu đề mỗi khu vực có nút chuyển tầng **`CYCLING STUDIO ↓`** / **`GX STUDIO ↑`** giúp người tập cả 2 phòng không phải cuộn tay dài trên màn hình.
 
 ## 4. Trải Nghiệm Mobile Tinh Tế: Chấm Màu Theo Ngày & Bộ Đếm Tự Động Biến Đổi
@@ -65,6 +67,7 @@ Khi chuyển sang màn hình điện thoại (`390×844`), bảng lưới 7 cộ
 Mỗi thẻ lớp tương lai hiển thị ngay tỷ lệ **`chỗ đã đặt / tổng chỗ`** kèm **thanh tiến trình màu bên dưới** (`12/27`, `25/27`, hay cảnh báo **`Hết chỗ · 30/30`**), trong khi các lớp đã kết thúc tự động chuyển xám và lớp gần nhất được đóng khung viền đỏ gắn nhãn **`Tiếp theo`**.
 
 Ở góc độ trải nghiệm người mới chưa có tài khoản, có 2 chi tiết nhỏ nếu được bổ sung sẽ càng hoàn hảo hơn:
+
 - Cho phép bấm vào thẻ lớp ở trạng thái khách xem trước để mở pop-up mô tả ngắn độ khó / dụng cụ cần chuẩn bị trước khi hiện nút *"Đăng nhập để đặt lớp"*.
 - Bổ sung nhãn *"Nghỉ Tết Dương lịch"* ngay trên cột Thứ Sáu `01/01` ở bản máy tính (hiện bản di động đã ghi rõ `Nghỉ · Không có lớp`, còn bản máy tính để ô trắng).
 
@@ -81,5 +84,5 @@ Mỗi thẻ lớp tương lai hiển thị ngay tỷ lệ **`chỗ đã đặt /
    style="primary" /%}
 
 ## Nguồn Đối Chiếu & Tham Khảo
-- Khảo sát trực tiếp giao diện Desktop & Mobile (`390×844`) của **`https://gxviet.com/#lich-tap`** vào ngày **29/12/2026**.
-- Đối chiếu mục lớp học `#bo-mon`, đội ngũ `#hlv` và lịch hôm nay `#todayBox` trên website chính thức **Cộng Đồng GX Việt**.
+
+- Khảo sát website chính thức **Cộng Đồng GX Việt**.
